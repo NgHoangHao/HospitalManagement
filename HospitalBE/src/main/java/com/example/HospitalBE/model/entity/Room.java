@@ -1,4 +1,6 @@
 package com.example.HospitalBE.model.entity;
+import com.example.HospitalBE.model.enums.schedule.RoomStatus;
+import com.example.HospitalBE.model.enums.schedule.RoomType;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -33,7 +35,7 @@ class Room {
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
-    private Status status;
+    private RoomStatus status;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -55,11 +57,7 @@ class Room {
         updatedAt = LocalDateTime.now();
     }
 
-    public enum RoomType {
-        CONSULTATION, TREATMENT, LAB, SURGERY, OTHER
-    }
 
-    public enum Status {
-        ACTIVE, INACTIVE
-    }
+
+
 }

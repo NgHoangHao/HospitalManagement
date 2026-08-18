@@ -1,5 +1,6 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.model.enums.schedule.Day;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -29,7 +30,7 @@ public class Schedule {
 
     @Column(length = 20)
     @Enumerated(EnumType.STRING)
-    private DayOfWeek dayOfWeek;
+    private Day dayOfWeek;
 
     @Column(nullable = false)
     private LocalTime startTime;
@@ -63,7 +64,5 @@ public class Schedule {
         updatedAt = LocalDateTime.now();
     }
 
-    public enum DayOfWeek {
-        MON, TUE, WED, THU, FRI, SAT, SUN
-    }
+
 }

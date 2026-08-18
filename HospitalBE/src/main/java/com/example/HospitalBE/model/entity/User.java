@@ -1,5 +1,7 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.model.enums.user.Gender;
+import com.example.HospitalBE.model.enums.user.UserStatus;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -45,7 +47,7 @@ public class User {
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
-    private Status status;
+    private UserStatus status;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -86,11 +88,7 @@ public class User {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-    public enum Status {
-        ACTIVE, INACTIVE
-    }
-    public enum Gender {
-        MALE, FEMALE, OTHER
-    }
+
+
 
 }

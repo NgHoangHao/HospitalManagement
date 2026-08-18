@@ -1,5 +1,6 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.model.enums.queue.QueueStatus;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -45,7 +46,5 @@ public class Queue {
         updatedAt = LocalDateTime.now();
     }
 
-    public enum QueueStatus {
-        RESERVED, WAITING, CALLED, IN_CONSULTATION, COMPLETED, CANCELLED
-    }
+
 }

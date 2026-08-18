@@ -1,10 +1,11 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.model.enums.payment.PaymentMethod;
+import com.example.HospitalBE.model.enums.payment.PaymentStatus;
 import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -54,11 +55,7 @@ public class Payment {
         updatedAt = LocalDateTime.now();
     }
 
-    public enum PaymentMethod {
-        CASH, CREDIT_CARD, BANK_TRANSFER
-    }
 
-    public enum PaymentStatus {
-        PENDING, FAILED, SUCCESS, REFUNDED
-    }
+
+
 }
