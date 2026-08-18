@@ -1,5 +1,6 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.model.enums.record.TestStatus;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -52,7 +53,5 @@ public class TestResult {
         updatedAt = LocalDateTime.now();
     }
 
-    public enum TestStatus {
-        DRAFT, COMPLETED
-    }
+
 }

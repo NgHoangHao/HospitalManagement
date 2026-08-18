@@ -1,5 +1,6 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.model.enums.schedule.DepartmentStatus;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -26,7 +27,7 @@ public class Department {
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
-    private Status status;
+    private DepartmentStatus status;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

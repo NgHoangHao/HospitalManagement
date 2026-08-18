@@ -1,4 +1,5 @@
 package com.example.HospitalBE.model.entity;
+import com.example.HospitalBE.model.enums.payment.InvoiceStatus;
 import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -65,7 +66,5 @@ public class Invoice {
         updatedAt = LocalDateTime.now();
     }
 
-    public enum InvoiceStatus {
-        PENDING, PAID, PARTIAL, REFUNDED, CANCELLED
-    }
+
 }

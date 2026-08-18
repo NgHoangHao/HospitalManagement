@@ -1,4 +1,6 @@
 package com.example.HospitalBE.model.entity;
+import com.example.HospitalBE.model.enums.schedule.AppointmentStatus;
+import com.example.HospitalBE.model.enums.schedule.SlotType;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -73,12 +75,7 @@ public class Appointment {
         updatedAt = LocalDateTime.now();
     }
 
-    public enum SlotType {
-        IN_PERSON, ONLINE
-    }
 
-    public enum AppointmentStatus {
-        PENDING, PAYMENT, CONFIRMED, CHECKED_IN, IN_CONSULTATION,
-        COMPLETED, CANCELLED, NO_SHOW
-    }
+
+
 }
