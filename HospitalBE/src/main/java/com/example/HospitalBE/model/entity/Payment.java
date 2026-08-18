@@ -55,7 +55,7 @@ public class Payment {
     }
 
     public enum PaymentMethod {
-        CASH, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, INSURANCE
+        CASH, CREDIT_CARD, BANK_TRANSFER
     }
 
     public enum PaymentStatus {
