@@ -30,7 +30,7 @@ public class User {
     private String phone;
 
     @Column(nullable = false, length = 255)
-    private String passwordHash;
+    private String password;
 
     @Column(name = "date_of_birth")
     private LocalDateTime dateOfBirth;
