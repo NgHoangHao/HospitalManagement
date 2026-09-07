@@ -46,7 +46,7 @@ export function Sidebar({ className }: SidebarProps) {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-denim-500 text-white font-bold text-base shadow-sm">
               M
             </div>
-            <span className="font-bold text-xl text-denim-950 tracking-tight">Medlink</span>
+            <span className="font-bold text-xl text-denim-950 tracking-tight">SMARTCARE</span>
           </Link>
         </div>
 
