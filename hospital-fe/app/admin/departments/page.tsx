@@ -1,0 +1,100 @@
+"use client";
+
+import React, { useState } from "react";
+import { Sidebar } from "@/components/admin/layout/Sidebar";
+import { DashboardHeader } from "@/components/admin/layout/DashboardHeader";
+import { Footer } from "@/components/admin/layout/Footer";
+import { DepartmentSummaryCards } from "@/components/admin/departments/DepartmentSummaryCards";
+import { StaffBreakdownChart } from "@/components/admin/departments/StaffBreakdownChart";
+import { DepartmentToolbar } from "@/components/admin/departments/DepartmentToolbar";
+import { DepartmentGrid } from "@/components/admin/departments/DepartmentGrid";
+import { useDepartments } from "@/src/hooks/useDepartments";
+import { cn } from "@/lib/utils";
+
+export default function DepartmentsPage() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const {
+    departments,
+    allCount,
+    staffBreakdown,
+    stats,
+    loading,
+    searchQuery,
+    setSearchQuery,
+    staffFilter,
+    setStaffFilter,
+    locationFilter,
+    setLocationFilter,
+    resetFilters,
+  } = useDepartments();
+
+  return (
+    <div className="min-h-screen bg-[#FAFCFF] font-sans antialiased text-gray-900">
+      {/* Fixed Left Sidebar */}
+      <Sidebar
+        className={cn(
+          "transition-transform duration-300 ease-in-out z-40",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        )}
+      />
+
+      {/* Main Content Area */}
+      <div className="lg:pl-64 flex flex-col min-h-screen">
+        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">
+          {/* Section 1: Page Header Title */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
+                Departments
+              </h1>
+              <p className="text-xs text-gray-500 font-medium">
+                Manage hospital clinical divisions, specialty teams, and staffing distribution
+              </p>
+            </div>
+          </div>
+
+          {/* Section 2: Top Summary Cards (180px Desktop) + Staff Breakdown Chart */}
+          <div className="grid grid-cols-1 lg:grid-cols-[180px_1fr] gap-4 lg:gap-5 items-stretch">
+            <DepartmentSummaryCards stats={stats} />
+            <StaffBreakdownChart data={staffBreakdown} />
+          </div>
+
+          {/* Section 3: Search & Filter Toolbar */}
+          <DepartmentToolbar
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            staffFilter={staffFilter}
+            onStaffFilterChange={setStaffFilter}
+            locationFilter={locationFilter}
+            onLocationFilterChange={setLocationFilter}
+            onReset={resetFilters}
+            totalCount={departments.length}
+          />
+
+          {/* Section 4: 4-Column Department Grid */}
+          <DepartmentGrid
+            departments={departments}
+            onCardClick={(id) => {
+              console.log("Navigating to department details:", id);
+            }}
+          />
+
+          {/* Section 5: Footer */}
+          <Footer />
+        </main>
+      </div>
+
+      {/* Mobile Sidebar Overlay Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-gray-900/40 backdrop-blur-xs lg:hidden transition-opacity"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+    </div>
+  );
+}

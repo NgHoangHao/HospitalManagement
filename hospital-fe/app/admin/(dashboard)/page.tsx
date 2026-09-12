@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { DashboardHeader } from "@/components/layout/DashboardHeader";
-import { RightSidebar } from "@/components/layout/RightSidebar";
-import { StatCard } from "@/components/dashboard/StatCard";
-import { PatientAgeChart } from "@/components/dashboard/PatientAgeChart";
-import { DepartmentChart } from "@/components/dashboard/DepartmentChart";
-import { RevenueChart } from "@/components/dashboard/RevenueChart";
-import { ReportsPanel } from "@/components/dashboard/ReportsPanel";
-import { AppointmentTable } from "@/components/dashboard/AppointmentTable";
+import { Sidebar } from "@/components/admin/layout/Sidebar";
+import { DashboardHeader } from "@/components/admin/layout/DashboardHeader";
+import { RightSidebar } from "@/components/admin/layout/RightSidebar";
+import { StatCard } from "@/components/admin/dashboard/StatCard";
+import { PatientAgeChart } from "@/components/admin/dashboard/PatientAgeChart";
+import { DepartmentChart } from "@/components/admin/dashboard/DepartmentChart";
+import { RevenueChart } from "@/components/admin/dashboard/RevenueChart";
+import { ReportsPanel } from "@/components/admin/dashboard/ReportsPanel";
+import { AppointmentTable } from "@/components/admin/dashboard/AppointmentTable";
 import { dashboardStats, ageChartData, departments, revenueChartData } from "@/src/data/dashboard";
 import { appointments } from "@/src/data/appointments";
 import { reports } from "@/src/data/reports";
