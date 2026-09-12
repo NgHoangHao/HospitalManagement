@@ -1334,22 +1334,22 @@ function Footer() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
-  // return (
-  //   <div className="min-h-screen bg-white">
-  //     <Navbar />
-  //     <main>
-  //       <HeroSection />
-  //       <LogoSection />
-  //       <StatsSection />
-  //       <FeaturesSection />
-  //       <HowItWorksSection />
-  //       <PricingSection />
-  //       <TestimonialsSection />
-  //       <FAQSection />
-  //       <CTASection />
-  //     </main>
-  //     <Footer />
-  //   </div>
-  // );
-  return <Dashboard/>;
+  return (
+    <div className="min-h-screen bg-white">
+      <Navbar />
+      <main>
+        <HeroSection />
+        <LogoSection />
+        <StatsSection />
+        <FeaturesSection />
+        <HowItWorksSection />
+        <PricingSection />
+        <TestimonialsSection />
+        <FAQSection />
+        <CTASection />
+      </main>
+      <Footer />
+    </div>
+  );
+  // return <Dashboard/>;
 }
