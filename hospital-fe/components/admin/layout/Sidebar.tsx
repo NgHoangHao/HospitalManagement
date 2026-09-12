@@ -20,15 +20,15 @@ import {
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Appointments", href: "/appointments", icon: Calendar },
-  { name: "Patients", href: "/patients", icon: Users },
-  { name: "Doctors", href: "/doctors", icon: Stethoscope },
-  { name: "Departments", href: "/departments", icon: Building2 },
-  { name: "Calendar", href: "/calendar", icon: CalendarDays },
-  { name: "Inventory", href: "/inventory", icon: Box },
-  { name: "Messages", href: "/messages", icon: MessageSquare },
-  { name: "Payment", href: "/payment", icon: CreditCard },
+  { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { name: "Appointments", href: "/admin/appointments", icon: Calendar },
+  { name: "Patients", href: "/admin/patients", icon: Users },
+  { name: "Doctors", href: "/admin/doctors", icon: Stethoscope },
+  { name: "Departments", href: "/admin/departments", icon: Building2 },
+  { name: "Calendar", href: "/admin/calendar", icon: CalendarDays },
+  { name: "Inventory", href: "/admin/inventory", icon: Box },
+  { name: "Messages", href: "/admin/messages", icon: MessageSquare },
+  { name: "Payment", href: "/admin/payment-management", icon: CreditCard },
 ];
 
 interface SidebarProps {
@@ -52,7 +52,10 @@ export function Sidebar({ className }: SidebarProps) {
 
         <nav className="flex-1 space-y-1 p-4 overflow-y-auto" aria-label="Main navigation">
           {navigation.map((item) => {
-            const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const isActive =
+              pathname === item.href ||
+              pathname.endsWith(item.href) ||
+              (item.href !== "/admin" && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.name}

@@ -38,11 +38,6 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </Button>
-
-          <div className="hidden lg:block">
-            <h1 className="text-xl font-bold text-denim-950 tracking-tight">Dashboard</h1>
-            <p className="text-xs text-muted-foreground font-medium">Hello James, welcome back!</p>
-          </div>
         </div>
 
         <div className="relative w-full max-w-md hidden md:block">
