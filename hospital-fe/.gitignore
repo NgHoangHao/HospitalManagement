@@ -43,3 +43,6 @@ next-env.d.ts
 .opencode
 .agents
 .codegraph
+register.md
+patients.md
+prompt.md
