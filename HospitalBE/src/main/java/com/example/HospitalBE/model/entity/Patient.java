@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import java.util.List;
 import java.util.UUID;
 
+import com.example.HospitalBE.model.enums.user.PatientStatus;
+
 @Entity
 @Table(name = "patients")
 @Data
@@ -28,6 +30,11 @@ public class Patient {
 
     @Column(length = 100)
     private String healthInsuranceCode;
+
+    @Builder.Default
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private PatientStatus status = PatientStatus.UNVERIFIED;
 
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Appointment> appointments;
