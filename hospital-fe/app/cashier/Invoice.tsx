@@ -1,12 +1,6 @@
 "use client"
 import React from 'react';
 import { 
-  LayoutDashboard, 
-  FileText, 
-  FilePlus, 
-  Users, 
-  Settings, 
-  LogOut,
   Bell,
   Search,
   SlidersHorizontal,
@@ -30,47 +24,7 @@ const invoices = [
 export default function InvoiceList() {
   return (
     <div className="flex h-screen bg-gray-50/50 font-sans">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-100 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-3 px-6 py-8">
-            <div className="bg-teal-500 text-white p-1.5 rounded-lg flex items-center justify-center font-bold text-xl h-9 w-9">
-              M
-            </div>
-            <span className="text-xl font-bold text-gray-800">Medlink</span>
-          </div>
-          
-          {/* <nav className="px-4 space-y-1.5 mt-2">
-            <a href="#" className="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors">
-              <LayoutDashboard size={20} />
-              <span className="font-medium text-[15px]">Dashboard</span>
-            </a>
-            <a href="#" className="flex items-center gap-3 px-4 py-3 bg-teal-600 text-white rounded-xl shadow-sm transition-colors">
-              <FileText size={20} />
-              <span className="font-medium text-[15px]">Invoice List</span>
-            </a>
-            <a href="#" className="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors">
-              <FilePlus size={20} />
-              <span className="font-medium text-[15px]">Generate Invoice</span>
-            </a>
-            <a href="#" className="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors">
-              <Users size={20} />
-              <span className="font-medium text-[15px]">Patients</span>
-            </a>
-            <a href="#" className="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors mt-2">
-              <Settings size={20} />
-              <span className="font-medium text-[15px]">Settings</span>
-            </a>
-          </nav> */}
-        </div>
-        
-        <div className="p-4 mb-4">
-          <a href="#" className="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors">
-            <LogOut size={20} />
-            <span className="font-medium text-[15px]">Logout</span>
-          </a>
-        </div>
-      </aside>
+
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden bg-[#f8fafc]">
@@ -204,7 +158,6 @@ export default function InvoiceList() {
                 </tbody>
               </table>
             </div>
-
           </div>
         </div>
       </main>
