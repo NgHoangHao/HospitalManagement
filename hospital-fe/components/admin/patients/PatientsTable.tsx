@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { PatientListItem } from "@/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface PatientsTableProps {
   patients: PatientListItem[];
@@ -89,13 +90,16 @@ export function PatientsTable({
                       href={`/admin/patient-management/${patient.id}`}
                       className="flex items-center gap-3 group-hover:text-primary transition-colors"
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-secondary-foreground font-bold text-xs flex-shrink-0 ring-1 ring-border">
-                        {patient.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")
-                          .slice(0, patient.name.length - 1)}
-                      </div>
+                      <Avatar>
+                        <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
+                          {(() => {
+                            const words = patient.name.trim().split(" ");
+                            const firstLetter = words[0]?.[0] || "";
+                            const lastLetter = words.length > 1 ? words[words.length - 1]?.[0] : "";
+                            return (firstLetter + lastLetter).toUpperCase();
+                          })()}
+                        </AvatarFallback>
+                      </Avatar>
                       <div>
                         <p className="font-semibold text-foreground group-hover:text-primary transition-colors leading-tight">
                           {patient.name}
