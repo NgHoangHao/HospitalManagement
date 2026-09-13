@@ -1,14 +1,14 @@
 import React from "react";
-import { Plus } from "lucide-react";
+import Image from "next/image";
 
 export function LoginBrand() {
   return (
     <div className="flex items-center gap-3">
       <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#38BDB3] text-white shadow-xs">
-        <Plus className="h-5 w-5 stroke-[2.5]" aria-hidden="true" />
+        <Image src="/icon.png" alt="Logo" width={32} height={32} className="rounded-xl" />
       </div>
       <span className="text-xl font-bold tracking-tight text-slate-800">
-        Medlink
+        SMARTCARE HMS
       </span>
     </div>
   );

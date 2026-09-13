@@ -211,7 +211,7 @@ export function AppointmentsTable({
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         <Avatar>
-                          <AvatarFallback className="bg-teal-100/70 text-teal-800 font-bold text-xs">
+                          <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
                             {item.initials}
                           </AvatarFallback>
                         </Avatar>

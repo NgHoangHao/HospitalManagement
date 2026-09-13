@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -50,9 +51,7 @@ export function Sidebar({ className }: SidebarProps) {
       <div className="flex h-full flex-col">
         <div className="flex h-16 items-center justify-between px-5 border-b border-sidebar-border">
           <Link href="/admin" className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground font-bold text-base shadow-sm">
-              M
-            </div>
+            <Image src="/icon.png" alt="Logo" width={32} height={32} className="rounded-xl" />
             <span className="font-bold text-xl text-sidebar-foreground tracking-tight">
               SMARTCARE
             </span>
@@ -66,6 +65,7 @@ export function Sidebar({ className }: SidebarProps) {
           {navigation.map((item) => {
             const isActive =
               pathname === item.href ||
+              (item.name === "Doctors" && pathname.includes("doctor-management")) ||
               pathname.endsWith(item.href) ||
               (item.href !== "/admin" && pathname.startsWith(item.href));
             return (

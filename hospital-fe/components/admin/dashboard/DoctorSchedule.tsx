@@ -40,7 +40,12 @@ export function DoctorSchedule() {
             {/* Avatar */}
             <Avatar>
               <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
-                {doctor.avatar || doctor.name.charAt(0)}
+                {(() => {
+                  const words = doctor.name.trim().split(" ");
+                  const firstLetter = words[0]?.[0] || "";
+                  const lastLetter = words.length > 1 ? words[words.length - 1]?.[0] : "";
+                  return (firstLetter + lastLetter).toUpperCase();
+                })()}
               </AvatarFallback>
             </Avatar>
 

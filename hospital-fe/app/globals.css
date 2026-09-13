@@ -69,13 +69,13 @@
   --card-foreground: #1a2332;
   --popover: #ffffff;
   --popover-foreground: #1a2332;
-  --primary: #3abfb1;
+  --primary: #00BBA7;
   --primary-foreground: #ffffff;
-  --secondary: #e8f8f7;
-  --secondary-foreground: #1a7a72;
+  --secondary: #e6f8f6;
+  --secondary-foreground: #008779;
   --muted: #edf2f7;
   --muted-foreground: #8a97a8;
-  --accent: #3abfb1;
+  --accent: #00BBA7;
   --accent-foreground: #ffffff;
   --destructive: #e05252;
   --destructive-foreground: #ffffff;
@@ -85,8 +85,8 @@
   --switch-background: #c5d0da;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #3abfb1;
-  --chart-1: #3abfb1;
+  --ring: #00BBA7;
+  --chart-1: #00BBA7;
   --chart-2: #2d9e92;
   --chart-3: #a8e6e1;
   --chart-4: #f59e42;
@@ -94,12 +94,12 @@
   --radius: 0.75rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #1a2332;
-  --sidebar-primary: #3abfb1;
+  --sidebar-primary: #00BBA7;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f8f7;
-  --sidebar-accent-foreground: #1a7a72;
+  --sidebar-accent: #e6f8f6;
+  --sidebar-accent-foreground: #008779;
   --sidebar-border: rgba(0, 0, 0, 0.06);
-  --sidebar-ring: #3abfb1;
+  --sidebar-ring: #00BBA7;
   font-family: 'Inter', 'DM Sans', sans-serif;
 }
 
@@ -158,4 +158,19 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Custom Doctor Module Helpers */
+.bg-status-available {
+  background-color: #E6F8F6;
+  color: #008779;
+}
+
+.bg-status-unavailable {
+  background-color: #FEEFEF;
+  color: #E05252;
+}
+
+.coral-hero-bg {
+  background: linear-gradient(135deg, #FF7E7D 0%, #FF6464 100%);
 }
