@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Dashboard from "@/app/cashier/Dashboard";
 import {
   motion,
   useInView,
@@ -1350,4 +1351,5 @@ export default function LandingPage() {
       <Footer />
     </div>
   );
+  // return <Dashboard/>;
 }
