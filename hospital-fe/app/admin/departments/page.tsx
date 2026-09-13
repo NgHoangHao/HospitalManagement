@@ -30,7 +30,7 @@ export default function DepartmentsPage() {
   } = useDepartments();
 
   return (
-    <div className="min-h-screen bg-[#FAFCFF] font-sans antialiased text-gray-900">
+    <div className="min-h-screen bg-background font-sans antialiased text-foreground">
       {/* Fixed Left Sidebar */}
       <Sidebar
         className={cn(
@@ -90,7 +90,7 @@ export default function DepartmentsPage() {
       {/* Mobile Sidebar Overlay Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-gray-900/40 backdrop-blur-xs lg:hidden transition-opacity"
+          className="fixed inset-0 z-30 bg-foreground/40 backdrop-blur-xs lg:hidden transition-opacity"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />

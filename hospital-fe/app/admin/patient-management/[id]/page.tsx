@@ -1,0 +1,159 @@
+"use client";
+
+import React, { useState, useEffect, use } from "react";
+import Link from "next/link";
+import { ArrowLeft, UserX } from "lucide-react";
+import { Sidebar } from "@/components/admin/layout/Sidebar";
+import { DashboardHeader } from "@/components/admin/layout/DashboardHeader";
+import { Footer } from "@/components/admin/layout/Footer";
+import { PatientProfileHeader } from "@/components/admin/patients/PatientProfileHeader";
+import { PatientDigitalCard } from "@/components/admin/patients/PatientDigitalCard";
+import { PatientVitalsCards } from "@/components/admin/patients/PatientVitalsCards";
+import { BloodPressureChart } from "@/components/admin/patients/BloodPressureChart";
+import { MedicalInfoSection } from "@/components/admin/patients/MedicalInfoSection";
+import { PrescriptionTable } from "@/components/admin/patients/PrescriptionTable";
+import { HealthReportsList } from "@/components/admin/patients/HealthReportsList";
+import { PatientNoteCard } from "@/components/admin/patients/PatientNoteCard";
+import { PatientAppointmentsTable } from "@/components/admin/patients/PatientAppointmentsTable";
+import { getPatientById } from "@/services/patient.service";
+import { PatientDetail } from "@/types/patient";
+
+interface PageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default function PatientDetailPage({ params }: PageProps) {
+  const { id } = use(params);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [patient, setPatient] = useState<PatientDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getPatientById(id).then((data) => {
+      setPatient(data);
+      setLoading(false);
+    });
+  }, [id]);
+
+  return (
+    <div className="min-h-screen bg-background font-sans antialiased text-foreground">
+      {/* Sidebar */}
+      <Sidebar
+        className={`transition-transform duration-300 ease-in-out z-40 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
+      />
+
+      {/* Main Content Container */}
+      <div className="lg:pl-64 flex flex-col min-h-screen">
+        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">
+          {/* Breadcrumb & Navigation Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/admin/patient-management"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground hover:bg-muted transition-colors"
+                aria-label="Back to patients list"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+              <div>
+                <nav className="text-xs text-muted-foreground mb-0.5">
+                  <span>Patients</span> / <span className="text-foreground font-medium">Patient Details</span>
+                </nav>
+                <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+                  Patient Overview
+                </h1>
+              </div>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex h-64 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
+              <div className="flex items-center gap-3 text-muted-foreground text-sm">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                <span>Loading patient record...</span>
+              </div>
+            </div>
+          ) : !patient ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-12 text-center shadow-sm">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-500 mb-3">
+                <UserX className="h-6 w-6" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground">Patient Not Found</h3>
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+                No patient record matches ID <span className="font-mono font-semibold">#{id}</span>.
+              </p>
+              <Link
+                href="/admin/patient-management"
+                className="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
+              >
+                Back to Patients List
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-5 lg:space-y-6">
+              {/* Row 1: Profile Summary Card + Digital Membership Card */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+                <div className="lg:col-span-8">
+                  <PatientProfileHeader patient={patient} />
+                </div>
+                <div className="lg:col-span-4">
+                  <PatientDigitalCard
+                    memberCard={patient.memberCard}
+                    patientName={patient.name}
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Vitals Cards */}
+              <PatientVitalsCards vitals={patient.vitals} />
+
+              {/* Row 3: Blood Pressure Chart + Medical Conditions */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+                <div className="lg:col-span-7">
+                  <BloodPressureChart data={patient.bloodPressureData} />
+                </div>
+                <div className="lg:col-span-5">
+                  <MedicalInfoSection
+                    conditions={patient.conditions}
+                    allergies={patient.allergies}
+                  />
+                </div>
+              </div>
+
+              {/* Row 4: Prescriptions & Health Reports */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+                <div className="lg:col-span-8">
+                  <PrescriptionTable medications={patient.medications} />
+                </div>
+                <div className="lg:col-span-4">
+                  <HealthReportsList reports={patient.healthReports} />
+                </div>
+              </div>
+
+              {/* Row 5: Doctor's Clinical Note */}
+              <PatientNoteCard doctorNote={patient.doctorNote} />
+
+              {/* Row 6: Appointments History & Upcoming */}
+              <PatientAppointmentsTable appointments={patient.appointments} />
+            </div>
+          )}
+        </main>
+
+        <Footer />
+      </div>
+
+      {/* Mobile Drawer Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-foreground/40 backdrop-blur-xs lg:hidden transition-opacity"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+    </div>
+  );
+}

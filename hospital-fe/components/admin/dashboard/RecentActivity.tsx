@@ -1,9 +1,6 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity } from "@/types";
-import { recentActivities } from "@/src/data/activities";
 import {
   UserPlus,
   CalendarClock,
@@ -11,44 +8,70 @@ import {
   UserCheck,
   Receipt,
 } from "lucide-react";
+import { recentActivities } from "@/src/data/activities";
 import { cn } from "@/lib/utils";
 
-const iconMap = {
+const activityIconMap: Record<string, React.ElementType> = {
   "user-plus": UserPlus,
   "calendar-clock": CalendarClock,
   "file-text": FileText,
   "user-check": UserCheck,
   receipt: Receipt,
-} as const;
+};
 
 export function RecentActivity() {
   return (
-    <Card className="border border-denim-200 bg-white shadow-xs rounded-2xl">
-      <CardHeader className="pb-2 pt-5 px-5">
-        <CardTitle className="text-base font-bold text-denim-950">Recent Activity</CardTitle>
-      </CardHeader>
-      <CardContent className="p-5 pt-2 space-y-3">
-        {recentActivities.map((activity) => {
-          const Icon = iconMap[activity.icon as keyof typeof iconMap] || UserPlus;
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold text-foreground">
+          Recent Activity
+        </h3>
+        <button className="text-xs text-primary font-medium hover:underline">
+          View all
+        </button>
+      </div>
+
+      <div className="space-y-1">
+        {recentActivities.slice(0, 5).map((activity, index) => {
+          const Icon = activityIconMap[activity.icon] || FileText;
           return (
             <div
               key={activity.id}
-              className="flex items-start gap-3 p-3 bg-denim-50/40 border border-denim-100/60 rounded-xl hover:bg-denim-50 transition-colors"
+              className="flex items-start gap-3 py-2.5 px-1 rounded-lg hover:bg-muted/30 transition-colors cursor-pointer"
             >
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-xl shrink-0 bg-denim-50 text-denim-500 border border-denim-200/60"
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
+              {/* Icon with timeline line */}
+              <div className="relative flex flex-col items-center">
+                <div
+                  className={cn(
+                    "flex h-8 w-8 items-center justify-center rounded-lg bg-muted/60 flex-shrink-0",
+                    activity.iconColor
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                </div>
+                {index < Math.min(recentActivities.length, 5) - 1 && (
+                  <div className="w-px h-4 bg-border mt-1" />
+                )}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-denim-950 leading-snug">{activity.title}</p>
-                <p className="text-[11px] text-denim-800/70 font-medium truncate mt-0.5">{activity.subtitle}</p>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0 pt-0.5">
+                <p className="text-sm text-foreground leading-snug">
+                  {activity.title}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {activity.subtitle}
+                </p>
               </div>
-              <span className="text-[10px] font-semibold text-denim-800/60 shrink-0 mt-0.5">{activity.time}</span>
+
+              {/* Time */}
+              <span className="text-[11px] text-muted-foreground flex-shrink-0 pt-1">
+                {activity.time}
+              </span>
             </div>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

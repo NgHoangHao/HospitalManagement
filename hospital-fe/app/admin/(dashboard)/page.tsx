@@ -10,7 +10,12 @@ import { DepartmentChart } from "@/components/admin/dashboard/DepartmentChart";
 import { RevenueChart } from "@/components/admin/dashboard/RevenueChart";
 import { ReportsPanel } from "@/components/admin/dashboard/ReportsPanel";
 import { AppointmentTable } from "@/components/admin/dashboard/AppointmentTable";
-import { dashboardStats, ageChartData, departments, revenueChartData } from "@/src/data/dashboard";
+import {
+  dashboardStats,
+  ageChartData,
+  departments,
+  revenueChartData,
+} from "@/src/data/dashboard";
 import { appointments } from "@/src/data/appointments";
 import { reports } from "@/src/data/reports";
 import { cn } from "@/lib/utils";
@@ -19,11 +24,11 @@ export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#FAFCFF] font-sans antialiased text-denim-950">
+    <div className="min-h-screen bg-background font-sans antialiased text-foreground">
       {/* Fixed Left Sidebar */}
       <Sidebar
         className={cn(
-          "transition-transform duration-300 ease-in-out",
+          "transition-transform duration-300 ease-in-out z-40",
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       />
@@ -72,7 +77,7 @@ export default function DashboardPage() {
       {/* Mobile Sidebar Overlay Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-denim-950/40 backdrop-blur-xs lg:hidden transition-opacity"
+          className="fixed inset-0 z-30 bg-foreground/40 backdrop-blur-xs lg:hidden transition-opacity"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />

@@ -1,6 +1,6 @@
 import React from "react";
-import { LoginImagePanel } from "@/components/auth/LoginImagePanel";
-import { LoginForm } from "@/components/auth/LoginForm";
+import { LoginImagePanel } from "@/components/auth/login/LoginImagePanel";
+import { LoginForm } from "@/components/auth/login/LoginForm";
 
 export default function LoginPage() {
   return (

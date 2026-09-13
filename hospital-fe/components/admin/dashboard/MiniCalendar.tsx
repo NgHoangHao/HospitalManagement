@@ -1,131 +1,132 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export function MiniCalendar() {
-  const [currentDate, setCurrentDate] = useState(new Date(2035, 2, 1)); // March 2035
-  const selectedDay = 8;
-  const highlightedDay = 20;
+  const today = new Date();
+  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+  const [currentYear, setCurrentYear] = useState(today.getFullYear());
+  const [selectedDate, setSelectedDate] = useState(today.getDate());
 
-  const getDaysInMonth = (date: Date) => {
-    return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  };
+  const calendarDays = useMemo(() => {
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
 
-  const getFirstDayOfMonth = (date: Date) => {
-    return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
-  };
+    const days: { day: number; isCurrentMonth: boolean }[] = [];
 
-  const daysInMonth = getDaysInMonth(currentDate);
-  const firstDayIndex = getFirstDayOfMonth(currentDate);
-  const prevMonthDays = getDaysInMonth(new Date(currentDate.getFullYear(), currentDate.getMonth(), 0));
-
-  const prevMonth = () => {
-    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
-  };
-
-  const nextMonth = () => {
-    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-  };
-
-  const renderDays = () => {
-    const days = [];
-
-    // Previous month days
-    for (let i = firstDayIndex - 1; i >= 0; i--) {
-      days.push(
-        <button
-          key={`prev-${i}`}
-          className="h-8 w-8 text-xs text-muted-foreground/40 rounded-full transition-colors disabled:cursor-not-allowed"
-          disabled
-        >
-          {prevMonthDays - i}
-        </button>
-      );
+    // Previous month trailing days
+    for (let i = firstDay - 1; i >= 0; i--) {
+      days.push({ day: daysInPrevMonth - i, isCurrentMonth: false });
     }
 
     // Current month days
-    for (let day = 1; day <= daysInMonth; day++) {
-      const isSelected = day === selectedDay;
-      const isHighlighted = day === highlightedDay;
-      days.push(
-        <button
-          key={`curr-${day}`}
-          className={cn(
-            "h-8 w-8 text-xs rounded-full transition-all flex items-center justify-center mx-auto font-medium",
-            isSelected && "bg-denim-500 text-white font-bold shadow-xs",
-            isHighlighted && !isSelected && "bg-denim-100 text-denim-700 font-bold",
-            !isSelected && !isHighlighted && "text-denim-950 hover:bg-denim-50"
-          )}
-          disabled={isSelected || isHighlighted}
-        >
-          {day}
-        </button>
-      );
+    for (let i = 1; i <= daysInMonth; i++) {
+      days.push({ day: i, isCurrentMonth: true });
     }
 
-    // Next month days to fill the grid (6 rows * 7 days = 42 cells)
-    const totalCells = 42;
-    const remainingCells = totalCells - days.length;
-    for (let i = 1; i <= remainingCells; i++) {
-      days.push(
-        <button
-          key={`next-${i}`}
-          className="h-8 w-8 text-xs text-muted-foreground/40 rounded-full transition-colors disabled:cursor-not-allowed"
-          disabled
-        >
-          {i}
-        </button>
-      );
+    // Next month leading days
+    const remaining = 42 - days.length;
+    for (let i = 1; i <= remaining; i++) {
+      days.push({ day: i, isCurrentMonth: false });
     }
 
     return days;
+  }, [currentMonth, currentYear]);
+
+  const goToPrevMonth = () => {
+    if (currentMonth === 0) {
+      setCurrentMonth(11);
+      setCurrentYear(currentYear - 1);
+    } else {
+      setCurrentMonth(currentMonth - 1);
+    }
   };
 
+  const goToNextMonth = () => {
+    if (currentMonth === 11) {
+      setCurrentMonth(0);
+      setCurrentYear(currentYear + 1);
+    } else {
+      setCurrentMonth(currentMonth + 1);
+    }
+  };
+
+  const isToday = (day: number, isCurrentMonth: boolean) =>
+    isCurrentMonth &&
+    day === today.getDate() &&
+    currentMonth === today.getMonth() &&
+    currentYear === today.getFullYear();
+
   return (
-    <Card className="border border-denim-200 bg-white shadow-xs rounded-2xl">
-      <CardHeader className="pb-2 pt-5 px-5">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base font-bold text-denim-950">
-            {MONTHS[currentDate.getMonth()]} {currentDate.getFullYear()}
-          </CardTitle>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={prevMonth}
-              className="p-1 hover:bg-denim-50 rounded-lg text-denim-800 transition-colors"
-              aria-label="Previous month"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              onClick={nextMonth}
-              className="p-1 hover:bg-denim-50 rounded-lg text-denim-800 transition-colors"
-              aria-label="Next month"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-sm font-semibold text-foreground">
+          {MONTHS[currentMonth]} {currentYear}
+        </h3>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={goToPrevMonth}
+            className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+            aria-label="Previous month"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            onClick={goToNextMonth}
+            className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+            aria-label="Next month"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Day headers */}
+      <div className="grid grid-cols-7 gap-0 mb-1">
+        {DAYS.map((day) => (
+          <div
+            key={day}
+            className="text-center text-[11px] font-medium text-muted-foreground py-1"
+          >
+            {day}
           </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0 pt-2">
-        <div className="grid grid-cols-7 gap-1 px-4 pb-4 text-center">
-          {DAYS.map((day) => (
-            <div key={day} className="text-[11px] font-bold text-denim-800/70 py-1 uppercase tracking-wider">
-              {day}
-            </div>
-          ))}
-          {renderDays()}
-        </div>
-      </CardContent>
-    </Card>
+        ))}
+      </div>
+
+      {/* Days grid */}
+      <div className="grid grid-cols-7 gap-0">
+        {calendarDays.map((item, i) => (
+          <button
+            key={i}
+            onClick={() => {
+              if (item.isCurrentMonth) setSelectedDate(item.day);
+            }}
+            className={cn(
+              "h-8 w-full text-xs rounded-lg transition-colors",
+              !item.isCurrentMonth && "text-muted-foreground/40",
+              item.isCurrentMonth && "text-foreground hover:bg-muted",
+              isToday(item.day, item.isCurrentMonth) &&
+                "bg-primary text-primary-foreground font-semibold hover:bg-primary/90",
+              item.isCurrentMonth &&
+                selectedDate === item.day &&
+                !isToday(item.day, item.isCurrentMonth) &&
+                "bg-secondary text-secondary-foreground font-semibold"
+            )}
+          >
+            {item.day}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

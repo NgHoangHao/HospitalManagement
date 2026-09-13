@@ -5,75 +5,80 @@ import {
   PieChart,
   Pie,
   Cell,
-  Tooltip,
-  Legend,
   ResponsiveContainer,
+  Tooltip,
 } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Department } from "@/types";
-import { cn } from "@/lib/utils";
 
-export function DepartmentChart({ data }: { data: Department[] }) {
-  const total = data.reduce((acc, d) => acc + d.value, 0);
+interface DepartmentChartProps {
+  data: Department[];
+}
+
+export function DepartmentChart({ data }: DepartmentChartProps) {
+  const total = data.reduce((sum, d) => sum + d.value, 0);
 
   return (
-    <Card className="border border-denim-200 bg-white shadow-xs rounded-2xl">
-      <CardHeader className="pb-1 pt-5 px-5">
-        <CardTitle className="text-base font-bold text-denim-950">Patient by Departments</CardTitle>
-      </CardHeader>
-      <CardContent className="px-5 pb-5">
-        <div className="relative h-[220px] flex items-center justify-center">
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">
+            Department Overview
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Patient distribution by department
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-5">
+        <div className="h-[180px] w-[180px] flex-shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={data}
                 cx="50%"
                 cy="50%"
-                innerRadius={65}
-                outerRadius={90}
+                innerRadius={50}
+                outerRadius={80}
+                paddingAngle={2}
                 dataKey="value"
-                nameKey="name"
-                label={false}
-                paddingAngle={3}
+                strokeWidth={0}
               >
                 {data.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} stroke="#FFFFFF" strokeWidth={2} />
+                  <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "white",
-                  border: "1px solid #c2daf5",
+                  backgroundColor: "var(--card)",
+                  border: "1px solid var(--border)",
                   borderRadius: "12px",
-                  boxShadow: "0 4px 12px rgba(41, 125, 206, 0.08)",
+                  fontSize: "12px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
                 }}
-                formatter={(value: number | undefined, name: string) => [value ?? 0, name]}
-                labelStyle={{ color: "#102541", fontWeight: 700 }}
+                formatter={(value) => [`${Number(value ?? 0).toLocaleString()} patients`, ""]}
               />
             </PieChart>
           </ResponsiveContainer>
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="text-center">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">All Patients</p>
-              <p className="text-2xl font-extrabold text-denim-950">{total.toLocaleString()}</p>
-            </div>
-          </div>
         </div>
-        <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+
+        <div className="flex-1 space-y-2.5 min-w-0">
           {data.map((dept) => (
-            <div key={dept.name} className="flex items-center gap-2 p-1.5 rounded-lg bg-denim-50/50 border border-denim-100/60">
+            <div key={dept.name} className="flex items-center gap-2.5">
               <span
-                className="h-2.5 w-2.5 rounded-full shrink-0"
+                className="h-2.5 w-2.5 rounded-full flex-shrink-0"
                 style={{ backgroundColor: dept.color }}
               />
-              <div className="min-w-0 flex-1">
-                <p className="text-denim-800/80 truncate font-medium text-[11px]">{dept.name}</p>
-                <p className="text-denim-950 font-bold text-xs">{dept.value.toLocaleString()}</p>
-              </div>
+              <span className="text-xs text-muted-foreground truncate flex-1">
+                {dept.name}
+              </span>
+              <span className="text-xs font-semibold text-foreground tabular-nums">
+                {Math.round((dept.value / total) * 100)}%
+              </span>
             </div>
           ))}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

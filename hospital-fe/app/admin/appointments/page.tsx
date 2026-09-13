@@ -31,7 +31,7 @@ export default function AppointmentsPage() {
     handleDelete,
   } = useAppointments();
   return (
-    <div className="min-h-screen bg-[#FAFCFF] font-sans antialiased text-gray-900">
+    <div className="min-h-screen bg-background font-sans antialiased text-foreground">
       {/* Fixed Left Sidebar */}
       <Sidebar
         className={cn(

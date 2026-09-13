@@ -11,110 +11,86 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AgeChartData } from "@/types";
-import { cn } from "@/lib/utils";
 
-const COLORS = {
-  children: "#297dce",
-  teens: "#509ae0",
-  adults: "#8dbcec",
-};
+interface PatientAgeChartProps {
+  data: AgeChartData[];
+}
 
-export function PatientAgeChart({ data }: { data: AgeChartData[] }) {
-  const [period, setPeriod] = React.useState("This Week");
-
-  const handlePeriodChange = (value: string | null) => {
-    if (value) setPeriod(value);
-  };
-
+export function PatientAgeChart({ data }: PatientAgeChartProps) {
   return (
-    <Card className="border border-denim-200 bg-white shadow-xs rounded-2xl">
-      <CardHeader className="flex flex-row items-center justify-between pb-2 pt-5 px-5">
-        <CardTitle className="text-base font-bold text-denim-950">Patient by Age Stages</CardTitle>
-        <Select value={period} onValueChange={handlePeriodChange}>
-          <SelectTrigger className="w-[120px] h-8 text-xs font-medium border-denim-200 bg-denim-50/50 text-denim-950 rounded-lg">
-            <SelectValue placeholder="This Week" />
-          </SelectTrigger>
-          <SelectContent className="rounded-xl border-denim-200">
-            <SelectItem value="This Week">This Week</SelectItem>
-            <SelectItem value="Last Week">Last Week</SelectItem>
-            <SelectItem value="This Month">This Month</SelectItem>
-          </SelectContent>
-        </Select>
-      </CardHeader>
-      <CardContent className="px-5 pb-5">
-        <div className="flex items-baseline justify-between mb-3">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Total Patients</p>
-            <p className="text-xl font-bold text-denim-950">
-              {data.reduce((acc, d) => acc + d.children + d.teens + d.adults, 0)}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 text-xs font-medium text-denim-800/80">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS.children }} />
-              Children
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS.teens }} />
-              Teens
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS.adults }} />
-              Adults
-            </span>
-          </div>
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">
+            Patient Age Stages
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Weekly breakdown by age group
+          </p>
         </div>
+        <select className="text-xs text-muted-foreground bg-muted/60 border border-border rounded-lg px-2.5 py-1.5 outline-none focus:ring-1 focus:ring-primary">
+          <option>This Week</option>
+          <option>Last Week</option>
+          <option>This Month</option>
+        </select>
+      </div>
 
-        <div className="h-[250px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4edfa" vertical={false} />
-              <XAxis type="number" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64748B" }} />
-              <YAxis
-                dataKey="day"
-                type="category"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11, fill: "#174375", fontWeight: 500 }}
-                width={36}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "white",
-                  border: "1px solid #c2daf5",
-                  borderRadius: "12px",
-                  boxShadow: "0 4px 12px rgba(41, 125, 206, 0.08)",
-                }}
-                labelStyle={{ color: "#102541", fontWeight: 700 }}
-              />
-              <Bar
-                dataKey="children"
-                name="Children"
-                fill={COLORS.children}
-                radius={[0, 4, 4, 0]}
-                maxBarSize={16}
-              />
-              <Bar
-                dataKey="teens"
-                name="Teens"
-                fill={COLORS.teens}
-                radius={[0, 4, 4, 0]}
-                maxBarSize={16}
-              />
-              <Bar
-                dataKey="adults"
-                name="Adults"
-                fill={COLORS.adults}
-                radius={[0, 4, 4, 0]}
-                maxBarSize={16}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </CardContent>
-    </Card>
+      <div className="h-[240px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data}
+            barCategoryGap="20%"
+            barGap={3}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+            <XAxis
+              dataKey="day"
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              axisLine={false}
+              tickLine={false}
+              width={30}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "12px",
+                fontSize: "12px",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+              }}
+            />
+            <Legend
+              iconType="circle"
+              iconSize={8}
+              wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+            />
+            <Bar
+              dataKey="children"
+              name="Children"
+              fill="var(--chart-1)"
+              radius={[4, 4, 0, 0]}
+            />
+            <Bar
+              dataKey="teens"
+              name="Teens"
+              fill="var(--chart-3)"
+              radius={[4, 4, 0, 0]}
+            />
+            <Bar
+              dataKey="adults"
+              name="Adults"
+              fill="var(--chart-2)"
+              radius={[4, 4, 0, 0]}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
