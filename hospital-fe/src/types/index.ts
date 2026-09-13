@@ -95,3 +95,6 @@ export interface RevenueChartData {
   income: number;
   expense: number;
 }
+
+export * from "./room";
+export * from "./patient";

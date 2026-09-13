@@ -1,48 +1,58 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AgendaEvent } from "@/types";
 import { agendaEvents } from "@/src/data/activities";
 import { cn } from "@/lib/utils";
 
 export function Agenda() {
   return (
-    <Card className="border border-denim-200 bg-white shadow-xs rounded-2xl">
-      <CardHeader className="pb-2 pt-5 px-5">
-        <CardTitle className="text-base font-bold text-denim-950">Agenda</CardTitle>
-      </CardHeader>
-      <CardContent className="p-5 pt-2 space-y-3">
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold text-foreground">Agenda</h3>
+        <button className="text-xs text-primary font-medium hover:underline">
+          View all
+        </button>
+      </div>
+
+      <div className="space-y-3">
         {agendaEvents.map((event) => (
           <div
             key={event.id}
-            className="flex items-center gap-3 p-3 bg-denim-50/50 border border-denim-100/70 rounded-xl hover:bg-denim-50 transition-colors"
+            className="flex items-start gap-3 group cursor-pointer"
           >
-            <div
-              className={cn(
-                "flex h-11 w-11 flex-col items-center justify-center rounded-xl shrink-0 text-white font-bold shadow-xs",
-                event.color || "bg-denim-500"
-              )}
-            >
-              <span className="text-[10px] uppercase font-semibold leading-tight opacity-90">
+            {/* Date badge */}
+            <div className="flex flex-col items-center justify-center h-12 w-12 rounded-xl bg-muted/60 flex-shrink-0">
+              <span className="text-[10px] font-medium text-muted-foreground uppercase leading-none">
                 {event.day}
               </span>
-              <span className="text-sm font-extrabold leading-tight">
-                {event.date.split(" ")[0]}
+              <span className="text-lg font-bold text-foreground leading-tight">
+                {event.date}
               </span>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-bold text-denim-500 uppercase tracking-wider">
-                {event.type}
-              </p>
-              <p className="text-xs font-bold text-denim-950 truncate leading-snug">
+
+            {/* Event info */}
+            <div className="flex-1 min-w-0 pt-0.5">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span
+                  className={cn(
+                    "inline-block h-1.5 w-1.5 rounded-full flex-shrink-0",
+                    event.color
+                  )}
+                />
+                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+                  {event.type}
+                </span>
+              </div>
+              <p className="text-sm font-medium text-foreground leading-snug truncate group-hover:text-primary transition-colors">
                 {event.title}
               </p>
-              <p className="text-[11px] text-muted-foreground font-medium mt-0.5">{event.time}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {event.time}
+              </p>
             </div>
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

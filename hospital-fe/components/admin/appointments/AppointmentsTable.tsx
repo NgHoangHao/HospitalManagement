@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SortField } from "@/src/hooks/useAppointments";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface AppointmentsTableProps {
   appointments: Appointment[];
@@ -209,9 +210,11 @@ export function AppointmentsTable({
                     {/* Patient Cell */}
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100/70 text-teal-800 font-bold text-xs">
-                          {item.initials}
-                        </div>
+                        <Avatar>
+                          <AvatarFallback className="bg-teal-100/70 text-teal-800 font-bold text-xs">
+                            {item.initials}
+                          </AvatarFallback>
+                        </Avatar>
                         <div>
                           <p className="font-semibold text-gray-900 text-xs">
                             {item.patientName}

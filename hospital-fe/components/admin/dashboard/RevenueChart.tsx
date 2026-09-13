@@ -2,8 +2,8 @@
 
 import React from "react";
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -11,94 +11,91 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RevenueChartData } from "@/types";
-import { cn } from "@/lib/utils";
 
-export function RevenueChart({ data }: { data: RevenueChartData[] }) {
-  const [period, setPeriod] = React.useState("Last Year");
+interface RevenueChartProps {
+  data: RevenueChartData[];
+}
 
-  const handlePeriodChange = (value: string | null) => {
-    if (value) setPeriod(value);
-  };
-
+export function RevenueChart({ data }: RevenueChartProps) {
   return (
-    <Card className="border border-denim-200 bg-white shadow-xs rounded-2xl">
-      <CardHeader className="flex flex-row items-center justify-between pb-2 pt-5 px-5">
-        <CardTitle className="text-base font-bold text-denim-950">Revenue</CardTitle>
-        <Select value={period} onValueChange={handlePeriodChange}>
-          <SelectTrigger className="w-[120px] h-8 text-xs font-medium border-denim-200 bg-denim-50/50 text-denim-950 rounded-lg">
-            <SelectValue placeholder="Last Year" />
-          </SelectTrigger>
-          <SelectContent className="rounded-xl border-denim-200">
-            <SelectItem value="Last Year">Last Year</SelectItem>
-            <SelectItem value="This Year">This Year</SelectItem>
-            <SelectItem value="Last 6 Months">Last 6 Months</SelectItem>
-          </SelectContent>
-        </Select>
-      </CardHeader>
-      <CardContent className="px-5 pb-5">
-        <div className="flex items-center gap-4 mb-4 text-xs font-medium text-denim-800/80">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-denim-500" />
-            Income
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-            Expense
-          </span>
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">
+            Revenue Overview
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Income vs Expense (monthly)
+          </p>
         </div>
-        <div className="h-[240px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 10, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4edfa" vertical={false} />
-              <XAxis
-                dataKey="month"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11, fill: "#64748B" }}
-                dy={6}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11, fill: "#64748B" }}
-                tickFormatter={(value) => `$${value / 1000}k`}
-                domain={[0, "auto"]}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "white",
-                  border: "1px solid #c2daf5",
-                  borderRadius: "12px",
-                  boxShadow: "0 4px 12px rgba(41, 125, 206, 0.08)",
-                }}
-                labelStyle={{ color: "#102541", fontWeight: 700 }}
-                formatter={(value: number | undefined, name: string) => [`$${value ?? 0}`, name]}
-              />
-              <Line
-                type="monotone"
-                dataKey="income"
-                name="Income"
-                stroke="#297dce"
-                strokeWidth={2.5}
-                dot={false}
-                activeDot={{ r: 6, stroke: "#297dce", strokeWidth: 2, fill: "white" }}
-              />
-              <Line
-                type="monotone"
-                dataKey="expense"
-                name="Expense"
-                stroke="#DC2626"
-                strokeWidth={2.5}
-                dot={false}
-                activeDot={{ r: 6, stroke: "#DC2626", strokeWidth: 2, fill: "white" }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </CardContent>
-    </Card>
+        <select className="text-xs text-muted-foreground bg-muted/60 border border-border rounded-lg px-2.5 py-1.5 outline-none focus:ring-1 focus:ring-primary">
+          <option>This Year</option>
+          <option>Last Year</option>
+        </select>
+      </div>
+
+      <div className="h-[240px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data}>
+            <defs>
+              <linearGradient id="incomeGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="expenseGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--chart-4)" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="var(--chart-4)" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+            <XAxis
+              dataKey="month"
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              axisLine={false}
+              tickLine={false}
+              width={40}
+              tickFormatter={(v) => `$${v}`}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "12px",
+                fontSize: "12px",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+              }}
+              formatter={(value) => [`$${Number(value ?? 0).toLocaleString()}`, ""]}
+            />
+            <Legend
+              iconType="circle"
+              iconSize={8}
+              wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+            />
+            <Area
+              type="monotone"
+              dataKey="income"
+              name="Income"
+              stroke="var(--chart-1)"
+              strokeWidth={2}
+              fill="url(#incomeGradient)"
+            />
+            <Area
+              type="monotone"
+              dataKey="expense"
+              name="Expense"
+              stroke="var(--chart-4)"
+              strokeWidth={2}
+              fill="url(#expenseGradient)"
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
