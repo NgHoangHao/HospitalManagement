@@ -10,8 +10,8 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { DepartmentRevenue } from "@/src/types/payment";
-import { formatVND } from "@/src/services/payment.service";
+import { DepartmentRevenue } from "@/admin/types/payment";
+import { formatVND } from "@/admin/services/payment.service";
 
 interface RevenueByDepartmentChartProps {
   data: DepartmentRevenue[];

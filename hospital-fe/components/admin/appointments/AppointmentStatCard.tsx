@@ -10,7 +10,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
-import { AppointmentStat } from "@/src/types/appointment";
+import { AppointmentStat } from "@/admin/types/appointment";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 

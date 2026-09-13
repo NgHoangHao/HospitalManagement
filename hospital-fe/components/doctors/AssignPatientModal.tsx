@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { X, UserPlus, Check } from "lucide-react";
-import { DoctorListItem } from "@/types/doctor";
+import { DoctorListItem } from "@/admin/types/doctor";
 
 interface AssignPatientModalProps {
   doctor: DoctorListItem | null;

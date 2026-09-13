@@ -11,7 +11,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { AgeChartData } from "@/types";
+import { AgeChartData } from "@/admin/types";
 
 interface PatientAgeChartProps {
   data: AgeChartData[];

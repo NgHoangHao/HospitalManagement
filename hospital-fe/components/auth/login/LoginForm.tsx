@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { LoginBrand } from "./LoginBrand";
 import { PasswordInput } from "./PasswordInput";
 import { SocialLoginButton } from "./SocialLoginButton";
-import { useLogin } from "@/src/hooks/useLogin";
+import { useLogin } from "@/admin/hooks/useLogin";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

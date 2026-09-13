@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { StatusTabOption } from "@/src/hooks/usePayments";
+import { StatusTabOption } from "@/admin/hooks/usePayments";
 import { cn } from "@/lib/utils";
 
 interface PaymentTableToolbarProps {

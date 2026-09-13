@@ -2,7 +2,7 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
-import { PatientStatus, MedicationStatus, AppointmentStatus } from "@/types/patient";
+import { PatientStatus, MedicationStatus, AppointmentStatus } from "@/admin/types/patient";
 
 interface PatientStatusBadgeProps {
   status: PatientStatus | MedicationStatus | AppointmentStatus | string;

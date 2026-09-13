@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { Calendar } from "lucide-react";
-import { PatientAppointment } from "@/types/patient";
+import { PatientAppointment } from "@/admin/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { cn } from "@/lib/utils";
 

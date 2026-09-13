@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import { Department } from "@/types";
+import { Department } from "@/admin/types";
 
 interface DepartmentChartProps {
   data: Department[];

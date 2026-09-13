@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PaymentStatusSummary } from "@/src/types/payment";
+import { PaymentStatusSummary } from "@/admin/types/payment";
 
 interface PaymentStatusBreakdownProps {
   breakdown: PaymentStatusSummary[];

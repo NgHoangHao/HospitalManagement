@@ -7,7 +7,7 @@ import { CalendarToolbar } from "@/components/admin/calendar/CalendarToolbar";
 import { CalendarGrid } from "@/components/admin/calendar/CalendarGrid";
 import { ScheduleDetailDialog } from "@/components/admin/calendar/ScheduleDetailDialog";
 import { NewScheduleDialog } from "@/components/admin/calendar/NewScheduleDialog";
-import { useCalendar } from "@/src/hooks/useCalendar";
+import { useCalendar } from "@/admin/hooks/useCalendar";
 import { cn } from "@/lib/utils";
 
 export default function CalendarPage() {

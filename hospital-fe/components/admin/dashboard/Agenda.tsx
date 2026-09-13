@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { agendaEvents } from "@/src/data/activities";
+import { agendaEvents } from "@/admin/data/activities";
 import { cn } from "@/lib/utils";
 
 export function Agenda() {

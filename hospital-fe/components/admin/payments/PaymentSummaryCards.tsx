@@ -2,8 +2,8 @@
 
 import React from "react";
 import { TrendingUp, Clock, AlertCircle, CreditCard } from "lucide-react";
-import { PaymentMetrics } from "@/src/types/payment";
-import { formatVND } from "@/src/services/payment.service";
+import { PaymentMetrics } from "@/admin/types/payment";
+import { formatVND } from "@/admin/services/payment.service";
 
 interface PaymentSummaryCardsProps {
   metrics: PaymentMetrics | null;

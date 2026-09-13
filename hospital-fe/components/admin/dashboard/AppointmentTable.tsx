@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Eye, MoreHorizontal } from "lucide-react";
-import { Appointment } from "@/types";
+import { Appointment } from "@/admin/types";
 import { cn } from "@/lib/utils";
 
 interface AppointmentTableProps {

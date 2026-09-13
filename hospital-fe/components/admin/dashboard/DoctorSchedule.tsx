@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { doctors, doctorScheduleSummary } from "@/src/data/doctors";
+import { doctors, doctorScheduleSummary } from "@/admin/data/doctors";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 

@@ -8,7 +8,7 @@ import {
   Plus,
   ChevronDown,
 } from "lucide-react";
-import { Room, CalendarViewMode } from "@/src/types/calendar";
+import { Room, CalendarViewMode } from "@/admin/types/calendar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

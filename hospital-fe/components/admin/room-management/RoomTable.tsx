@@ -1,7 +1,7 @@
 import React from "react";
 import { Eye, Edit2 } from "lucide-react";
-import { Room } from "@/types/room";
-import { STATUS_CONFIG } from "@/data/rooms";
+import { Room } from "@/admin/types/room";
+import { STATUS_CONFIG } from "@/admin/data/rooms";
 import { TYPE_CONFIG } from "./RoomTypeOverview";
 
 interface RoomTableProps {

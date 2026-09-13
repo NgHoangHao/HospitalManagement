@@ -10,7 +10,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { AppointmentTrendsData } from "@/src/types/appointment";
+import { AppointmentTrendsData } from "@/admin/types/appointment";
 import {
   Select,
   SelectContent,

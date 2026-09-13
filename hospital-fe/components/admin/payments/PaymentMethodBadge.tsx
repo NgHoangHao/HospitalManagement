@@ -1,6 +1,6 @@
 import React from "react";
 import { QrCode, CreditCard, Wallet, Landmark } from "lucide-react";
-import { PaymentMethod } from "@/src/types/payment";
+import { PaymentMethod } from "@/admin/types/payment";
 import { cn } from "@/lib/utils";
 
 interface PaymentMethodBadgeProps {

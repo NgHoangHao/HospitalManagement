@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { DoctorScheduleItem } from "@/types/doctor";
+import { DoctorScheduleItem } from "@/admin/types/doctor";
 import { MoreHorizontal, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 
 interface AppointmentScheduleWidgetProps {

@@ -15,8 +15,8 @@ import { PrescriptionTable } from "@/components/admin/patients/PrescriptionTable
 import { HealthReportsList } from "@/components/admin/patients/HealthReportsList";
 import { PatientNoteCard } from "@/components/admin/patients/PatientNoteCard";
 import { PatientAppointmentsTable } from "@/components/admin/patients/PatientAppointmentsTable";
-import { getPatientById } from "@/services/patient.service";
-import { PatientDetail } from "@/types/patient";
+import { getPatientById } from "@/admin/services/patient.service";
+import { PatientDetail } from "@/admin/types/patient";
 
 interface PageProps {
   params: Promise<{ id: string }>;

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { DoctorFeedbackItem } from "@/types/doctor";
+import { DoctorFeedbackItem } from "@/admin/types/doctor";
 import { Star, MoreHorizontal } from "lucide-react";
 
 interface DoctorFeedbackListProps {

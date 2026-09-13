@@ -8,7 +8,7 @@ import {
   Accessibility,
   MoreHorizontal,
 } from "lucide-react";
-import { Report } from "@/types";
+import { Report } from "@/admin/types";
 import { cn } from "@/lib/utils";
 
 const reportIconMap: Record<string, React.ElementType> = {

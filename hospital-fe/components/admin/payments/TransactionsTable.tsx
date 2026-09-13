@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Transaction } from "@/src/types/payment";
+import { Transaction } from "@/admin/types/payment";
 import { PaymentStatusBadge } from "./PaymentStatusBadge";
 import { PaymentMethodBadge } from "./PaymentMethodBadge";
-import { formatVND } from "@/src/services/payment.service";
+import { formatVND } from "@/admin/services/payment.service";
 
 interface TransactionsTableProps {
   transactions: Transaction[];

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { FileEdit } from "lucide-react";
-import { PatientDetail } from "@/types/patient";
+import { PatientDetail } from "@/admin/types/patient";
 
 interface PatientNoteCardProps {
   doctorNote: PatientDetail["doctorNote"];

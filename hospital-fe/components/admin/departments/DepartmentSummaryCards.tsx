@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Building2, Stethoscope, Users, MoreVertical } from "lucide-react";
-import { DepartmentStat } from "@/src/types/department";
+import { DepartmentStat } from "@/admin/types/department";
 import { Button } from "@/components/ui/button";
 
 interface DepartmentSummaryCardsProps {

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Room, ScheduleItem } from "@/src/types/calendar";
+import { Room, ScheduleItem } from "@/admin/types/calendar";
 import {
   Dialog,
   DialogContent,

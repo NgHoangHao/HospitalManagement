@@ -8,7 +8,7 @@ import {
   TrendingUp,
   TrendingDown,
 } from "lucide-react";
-import { DashboardStat } from "@/types";
+import { DashboardStat } from "@/admin/types";
 import { cn } from "@/lib/utils";
 
 const iconMap: Record<string, React.ElementType> = {

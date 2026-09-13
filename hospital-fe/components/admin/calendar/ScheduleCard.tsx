@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Clock } from "lucide-react";
-import { ScheduleItem } from "@/src/types/calendar";
+import { ScheduleItem } from "@/admin/types/calendar";
 import { cn } from "@/lib/utils";
 
 interface ScheduleCardProps {

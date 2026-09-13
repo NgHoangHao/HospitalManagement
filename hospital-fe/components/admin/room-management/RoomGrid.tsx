@@ -1,5 +1,5 @@
 import React from "react";
-import { Room } from "@/types/room";
+import { Room } from "@/admin/types/room";
 import { RoomCard } from "./RoomCard";
 
 interface RoomGridProps {
