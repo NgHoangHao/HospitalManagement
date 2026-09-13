@@ -1,0 +1,157 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  CalendarPlus,
+  Calendar,
+  Users,
+  CreditCard,
+  FileText,
+  MessageSquare,
+  Bell,
+  User,
+  LogOut,
+  PhoneCall,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const patientNavigation = [
+  { name: "Dashboard", href: "/patient/dashboard", icon: LayoutDashboard },
+  { name: "Đặt lịch khám", href: "/patient/appointments/booking", icon: CalendarPlus },
+  { name: "Lịch hẹn", href: "/patient/appointments", icon: Calendar },
+  { name: "Hàng đợi Live", href: "/patient/queue", icon: Users, badge: "Live" },
+  { name: "Viện phí & QR", href: "/patient/billing", icon: CreditCard },
+  { name: "Sổ bệnh án", href: "/patient/records", icon: FileText },
+  { name: "Tư vấn Bác sĩ", href: "/patient/chat", icon: MessageSquare },
+  { name: "Thông báo", href: "/patient/notifications", icon: Bell },
+  { name: "Hồ sơ cá nhân", href: "/patient/profile", icon: User },
+];
+
+interface PatientSidebarProps {
+  className?: string;
+  onClose?: () => void;
+}
+
+export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
+  const pathname = usePathname();
+
+  return (
+    <aside
+      className={cn(
+        "fixed left-0 top-0 z-40 h-screen w-64 border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-300 flex flex-col",
+        className
+      )}
+    >
+      {/* Top Logo Section */}
+      <div className="flex h-16 items-center justify-between px-5 border-b border-sidebar-border flex-shrink-0">
+        <Link href="/patient/dashboard" className="flex items-center gap-3">
+          <Image src="/icon.png" alt="Logo" width={32} height={32} className="rounded-xl" />
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-xl text-sidebar-foreground tracking-tight">
+                SMARTCARE
+              </span>
+            </div>
+            <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider -mt-1">
+              Cổng Bệnh Nhân
+            </p>
+          </div>
+        </Link>
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            aria-label="Đóng menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Navigation Links */}
+      <nav
+        className="flex-1 space-y-1 p-4 overflow-y-auto"
+        aria-label="Patient navigation"
+      >
+        {patientNavigation.map((item) => {
+          const isActive =
+            pathname === item.href ||
+            (item.href !== "/patient/dashboard" && pathname.startsWith(item.href));
+
+          return (
+            <Link
+              key={item.name}
+              href={item.href}
+              onClick={onClose}
+              className={cn(
+                "flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150 group",
+                isActive
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm font-semibold"
+                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              )}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <div className="flex items-center gap-3">
+                <item.icon
+                  className={cn(
+                    "h-5 w-5 transition-colors",
+                    isActive
+                      ? "text-sidebar-primary-foreground"
+                      : "text-sidebar-foreground/60 group-hover:text-sidebar-accent-foreground"
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{item.name}</span>
+              </div>
+
+              {item.badge && (
+                <span
+                  className={cn(
+                    "px-1.5 py-0.2 rounded-full text-[10px] font-bold uppercase tracking-wider",
+                    isActive
+                      ? "bg-white text-primary"
+                      : "bg-rose-500 text-white animate-pulse"
+                  )}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Bottom Emergency Card & Sign Out */}
+      <div className="border-t border-sidebar-border p-4 space-y-3 flex-shrink-0">
+        <div className="relative rounded-xl bg-sidebar-accent/50 p-3.5 border border-sidebar-border">
+          <div className="flex items-center gap-2 text-sidebar-accent-foreground mb-1 font-semibold text-xs">
+            <PhoneCall className="h-4 w-4 text-sidebar-primary" />
+            <span>Hỗ trợ Y tế 24/7</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground mb-2 leading-relaxed">
+            Tổng đài cấp cứu & tư vấn sức khỏe bệnh viện
+          </p>
+          <a
+            href="tel:19001234"
+            className="block text-center w-full rounded-lg bg-sidebar-primary px-3 py-1.5 text-xs font-bold text-sidebar-primary-foreground hover:bg-sidebar-primary/90 transition-colors shadow-sm"
+          >
+            Hotline: 1900 1234
+          </a>
+        </div>
+
+        <Link
+          href="/login"
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+        >
+          <LogOut className="h-4 w-4 text-sidebar-foreground/50" />
+          <span>Đăng xuất</span>
+        </Link>
+      </div>
+    </aside>
+  );
+}

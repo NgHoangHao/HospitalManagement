@@ -1,0 +1,171 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Search,
+  Bell,
+  Settings,
+  User,
+  ChevronDown,
+  Menu,
+  ShieldCheck,
+  LogOut,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { patientService } from "@/patient/services/patientService";
+import { PatientProfile, NotificationItem } from "@/patient/types";
+
+interface PatientHeaderProps {
+  onMenuClick?: () => void;
+}
+
+export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [profile, setProfile] = useState<PatientProfile | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  useEffect(() => {
+    patientService.getProfile().then(setProfile);
+    patientService.getNotifications().then(setNotifications);
+  }, []);
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  return (
+    <header className="sticky top-0 z-30 h-16 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+      <div className="flex h-full items-center justify-between px-4 lg:px-6">
+        {/* Left: Mobile Toggle & Search */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden text-foreground hover:bg-muted rounded-xl"
+            onClick={onMenuClick}
+            aria-label="Mở menu"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+
+          {/* Search bar matching Admin */}
+          <div className="relative w-full max-w-md hidden md:block">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Tìm kiếm bác sĩ, chuyên khoa, dịch vụ khám..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-10 rounded-xl bg-muted/60 border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-primary focus-visible:border-primary text-xs"
+            />
+          </div>
+        </div>
+
+        {/* Right: Notifications, Settings, Profile */}
+        <div className="flex items-center gap-2">
+          {/* Notifications */}
+          <Link href="/patient/notifications">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative text-foreground hover:bg-muted rounded-xl"
+              aria-label="Thông báo"
+            >
+              <Bell className="h-5 w-5 text-muted-foreground" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 flex h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white animate-pulse" />
+              )}
+            </Button>
+          </Link>
+
+          {/* Profile / Settings link */}
+          <Link href="/patient/profile">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-foreground hover:bg-muted rounded-xl hidden sm:inline-flex"
+              aria-label="Cài đặt hồ sơ"
+            >
+              <Settings className="h-5 w-5 text-muted-foreground" />
+            </Button>
+          </Link>
+
+          {/* User Profile Badge matching Admin layout */}
+          <div className="flex items-center gap-3 ml-2 pl-3 border-l border-border">
+            <Avatar className="w-9 h-9 border border-border">
+              {profile?.avatar && <AvatarImage src={profile.avatar} alt={profile.fullName} />}
+              <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
+                {profile?.fullName ? profile.fullName.slice(-2).toUpperCase() : "AK"}
+              </AvatarFallback>
+            </Avatar>
+
+            <div className="text-left hidden sm:block">
+              <p className="text-sm font-semibold text-foreground leading-tight">
+                {profile?.fullName || "Hoàng Anh Kiệt"}
+              </p>
+              <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+                <span className="text-[10px] font-bold text-primary bg-secondary px-1.5 py-0.2 rounded">
+                  Bệnh nhân
+                </span>
+                <span>• Mã: {profile?.id || "PAT-00101"}</span>
+              </p>
+            </div>
+
+            {/* Dropdown Menu */}
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors outline-hidden"
+                aria-label="Menu bệnh nhân"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-xl border-border bg-card shadow-lg p-1.5">
+                <DropdownMenuLabel className="font-normal px-2.5 py-2">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-semibold text-foreground">{profile?.fullName}</p>
+                    <p className="text-xs text-muted-foreground">{profile?.email}</p>
+                    <p className="text-[11px] text-primary font-medium">BHYT: {profile?.healthInsuranceNumber}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-border" />
+                <DropdownMenuItem
+                  onClick={() => router.push("/patient/profile")}
+                  className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
+                >
+                  <User className="mr-2 h-4 w-4 text-primary" />
+                  <span>Hồ sơ cá nhân & CCCD</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => router.push("/patient/records")}
+                  className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
+                >
+                  <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
+                  <span>Sổ bệnh án & Đơn thuốc</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="bg-border" />
+                <DropdownMenuItem
+                  onClick={() => router.push("/login")}
+                  className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 rounded-lg cursor-pointer px-2 py-1.5 text-xs font-semibold flex items-center"
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Đăng xuất</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
