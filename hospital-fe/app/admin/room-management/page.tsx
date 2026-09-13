@@ -12,8 +12,8 @@ import {
   StatusFilterOption,
   FloorFilterOption,
   ViewMode,
-} from "@/types/room";
-import { roomData } from "@/data/rooms";
+} from "@/admin/types/room";
+import { roomData } from "@/admin/data/rooms";
 import { RoomStatsCards } from "@/components/admin/room-management/RoomStatsCards";
 import { RoomTypeOverview } from "@/components/admin/room-management/RoomTypeOverview";
 import { RoomToolbar } from "@/components/admin/room-management/RoomToolbar";

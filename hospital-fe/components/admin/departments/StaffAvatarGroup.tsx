@@ -1,5 +1,5 @@
 import React from "react";
-import { StaffAvatar } from "@/src/types/department";
+import { StaffAvatar } from "@/admin/types/department";
 import { cn } from "@/lib/utils";
 
 interface StaffAvatarGroupProps {

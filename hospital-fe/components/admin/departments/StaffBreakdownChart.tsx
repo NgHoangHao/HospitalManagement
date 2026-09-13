@@ -10,7 +10,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { StaffBreakdown } from "@/src/types/department";
+import { StaffBreakdown } from "@/admin/types/department";
 
 interface StaffBreakdownChartProps {
   data: StaffBreakdown[];

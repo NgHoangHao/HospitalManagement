@@ -16,8 +16,8 @@ import { DoctorPerformanceGauge } from "@/components/doctors/DoctorPerformanceGa
 import { DoctorStatTile } from "@/components/doctors/DoctorStatTile";
 import { DoctorFeedbackList } from "@/components/doctors/DoctorFeedbackList";
 
-import { getDoctorById } from "@/services/doctor.service";
-import { DoctorDetail } from "@/types/doctor";
+import { getDoctorById } from "@/admin/services/doctor.service";
+import { DoctorDetail } from "@/admin/types/doctor";
 import { ChevronLeft, Calendar, Users, AlertCircle, ArrowLeft } from "lucide-react";
 
 export default function DoctorDetailPage() {

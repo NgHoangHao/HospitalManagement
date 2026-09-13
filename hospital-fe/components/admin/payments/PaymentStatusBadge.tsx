@@ -1,5 +1,5 @@
 import React from "react";
-import { PaymentStatus } from "@/src/types/payment";
+import { PaymentStatus } from "@/admin/types/payment";
 import { cn } from "@/lib/utils";
 
 interface PaymentStatusBadgeProps {

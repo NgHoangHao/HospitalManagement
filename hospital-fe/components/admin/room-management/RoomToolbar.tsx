@@ -4,8 +4,8 @@ import {
   StatusFilterOption,
   FloorFilterOption,
   ViewMode,
-} from "@/types/room";
-import { ROOM_STATUSES, FLOORS } from "@/data/rooms";
+} from "@/admin/types/room";
+import { ROOM_STATUSES, FLOORS } from "@/admin/data/rooms";
 
 interface RoomToolbarProps {
   search: string;

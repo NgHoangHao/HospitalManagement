@@ -8,7 +8,7 @@ import {
   UserCheck,
   Receipt,
 } from "lucide-react";
-import { recentActivities } from "@/src/data/activities";
+import { recentActivities } from "@/admin/data/activities";
 import { cn } from "@/lib/utils";
 
 const activityIconMap: Record<string, React.ElementType> = {

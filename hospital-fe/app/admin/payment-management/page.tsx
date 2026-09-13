@@ -9,7 +9,7 @@ import { RevenueByDepartmentChart } from "@/components/admin/payments/RevenueByD
 import { PaymentStatusBreakdown } from "@/components/admin/payments/PaymentStatusBreakdown";
 import { PaymentTableToolbar } from "@/components/admin/payments/PaymentTableToolbar";
 import { TransactionsTable } from "@/components/admin/payments/TransactionsTable";
-import { usePayments } from "@/src/hooks/usePayments";
+import { usePayments } from "@/admin/hooks/usePayments";
 import { cn } from "@/lib/utils";
 
 export default function PaymentsPage() {

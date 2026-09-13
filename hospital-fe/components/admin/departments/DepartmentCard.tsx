@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { MapPin, Building2 } from "lucide-react";
-import { Department } from "@/src/types/department";
+import { Department } from "@/admin/types/department";
 import { StaffAvatarGroup } from "./StaffAvatarGroup";
 import { cn } from "@/lib/utils";
 import Image from "next/image";

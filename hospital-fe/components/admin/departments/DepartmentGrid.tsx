@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Department } from "@/src/types/department";
+import { Department } from "@/admin/types/department";
 import { DepartmentCard } from "./DepartmentCard";
 
 interface DepartmentGridProps {

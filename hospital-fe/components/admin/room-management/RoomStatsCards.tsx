@@ -1,6 +1,6 @@
 import React from "react";
 import { DoorOpen, CheckSquare, BedDouble, Wrench } from "lucide-react";
-import { Room } from "@/types/room";
+import { Room } from "@/admin/types/room";
 
 interface RoomStatsCardsProps {
   rooms: Room[];

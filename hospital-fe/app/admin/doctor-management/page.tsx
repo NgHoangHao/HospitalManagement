@@ -9,9 +9,9 @@ import { DepartmentFilterTabs } from "@/components/doctors/DepartmentFilterTabs"
 import { DoctorCard } from "@/components/doctors/DoctorCard";
 import { AddDoctorModal } from "@/components/doctors/AddDoctorModal";
 import { AssignPatientModal } from "@/components/doctors/AssignPatientModal";
-import { useDoctors } from "@/hooks/useDoctors";
-import { getDoctors, addDoctor } from "@/services/doctor.service";
-import { DoctorListItem } from "@/types/doctor";
+import { useDoctors } from "@/admin/hooks/useDoctors";
+import { getDoctors, addDoctor } from "@/admin/services/doctor.service";
+import { DoctorListItem } from "@/admin/types/doctor";
 import { Stethoscope, RefreshCw } from "lucide-react";
 
 export default function DoctorsDirectoryPage() {

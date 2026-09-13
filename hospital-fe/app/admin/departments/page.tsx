@@ -8,7 +8,7 @@ import { DepartmentSummaryCards } from "@/components/admin/departments/Departmen
 import { StaffBreakdownChart } from "@/components/admin/departments/StaffBreakdownChart";
 import { DepartmentToolbar } from "@/components/admin/departments/DepartmentToolbar";
 import { DepartmentGrid } from "@/components/admin/departments/DepartmentGrid";
-import { useDepartments } from "@/src/hooks/useDepartments";
+import { useDepartments } from "@/admin/hooks/useDepartments";
 import { cn } from "@/lib/utils";
 
 export default function DepartmentsPage() {

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Search, Filter, RotateCcw } from "lucide-react";
-import { Gender, PatientType } from "@/types/patient";
+import { Gender, PatientType } from "@/admin/types/patient";
 
 interface PatientsTableToolbarProps {
   searchQuery: string;

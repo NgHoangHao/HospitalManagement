@@ -6,9 +6,9 @@ import { DashboardHeader } from "@/components/admin/layout/DashboardHeader";
 import { Footer } from "@/components/admin/layout/Footer";
 import { PatientsTableToolbar } from "@/components/admin/patients/PatientsTableToolbar";
 import { PatientsTable } from "@/components/admin/patients/PatientsTable";
-import { usePatients } from "@/hooks/usePatients";
-import { getPatients } from "@/services/patient.service";
-import { PatientListItem } from "@/types/patient";
+import { usePatients } from "@/admin/hooks/usePatients";
+import { getPatients } from "@/admin/services/patient.service";
+import { PatientListItem } from "@/admin/types/patient";
 import { UserPlus } from "lucide-react";
 
 export default function PatientManagementPage() {

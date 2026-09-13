@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Phone, Mail, MapPin, HeartHandshake, ShieldCheck } from "lucide-react";
-import { PatientDetail } from "@/types/patient";
+import { PatientDetail } from "@/admin/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 
 interface PatientProfileHeaderProps {

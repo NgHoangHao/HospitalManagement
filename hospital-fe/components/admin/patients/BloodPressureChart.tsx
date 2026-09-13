@@ -11,7 +11,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { BloodPressurePoint } from "@/types/patient";
+import { BloodPressurePoint } from "@/admin/types/patient";
 
 interface BloodPressureChartProps {
   data: BloodPressurePoint[];

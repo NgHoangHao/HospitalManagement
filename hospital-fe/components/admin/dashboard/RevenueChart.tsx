@@ -11,7 +11,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { RevenueChartData } from "@/types";
+import { RevenueChartData } from "@/admin/types";
 
 interface RevenueChartProps {
   data: RevenueChartData[];

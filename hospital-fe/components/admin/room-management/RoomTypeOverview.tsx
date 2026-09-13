@@ -7,7 +7,7 @@ import {
   ClipboardList,
   Zap,
 } from "lucide-react";
-import { Room, RoomType, TypeFilterOption } from "@/types/room";
+import { Room, RoomType, TypeFilterOption } from "@/admin/types/room";
 
 interface RoomTypeOverviewProps {
   rooms: Room[];

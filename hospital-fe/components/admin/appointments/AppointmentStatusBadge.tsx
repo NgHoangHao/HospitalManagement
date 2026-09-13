@@ -1,5 +1,5 @@
 import React from "react";
-import { AppointmentStatus } from "@/src/types/appointment";
+import { AppointmentStatus } from "@/admin/types/appointment";
 import { cn } from "@/lib/utils";
 
 interface AppointmentStatusBadgeProps {

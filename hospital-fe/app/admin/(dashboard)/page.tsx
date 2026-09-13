@@ -15,9 +15,9 @@ import {
   ageChartData,
   departments,
   revenueChartData,
-} from "@/src/data/dashboard";
-import { appointments } from "@/src/data/appointments";
-import { reports } from "@/src/data/reports";
+} from "@/admin/data/dashboard";
+import { appointments } from "@/admin/data/appointments";
+import { reports } from "@/admin/data/reports";
 import { cn } from "@/lib/utils";
 
 export default function DashboardPage() {

@@ -10,7 +10,7 @@ import {
   FileText,
   Calendar as CalendarIcon,
 } from "lucide-react";
-import { ScheduleItem, Room } from "@/src/types/calendar";
+import { ScheduleItem, Room } from "@/admin/types/calendar";
 import {
   Dialog,
   DialogContent,

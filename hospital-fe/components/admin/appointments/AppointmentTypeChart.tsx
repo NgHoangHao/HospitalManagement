@@ -2,7 +2,7 @@
 
 import React from "react";
 import { MoreVertical } from "lucide-react";
-import { AppointmentTypeCategory } from "@/src/types/appointment";
+import { AppointmentTypeCategory } from "@/admin/types/appointment";
 import { Button } from "@/components/ui/button";
 
 interface AppointmentTypeChartProps {

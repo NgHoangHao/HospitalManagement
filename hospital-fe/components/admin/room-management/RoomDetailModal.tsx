@@ -1,7 +1,7 @@
 import React from "react";
 import { X, CheckSquare, Edit2 } from "lucide-react";
-import { Room, RoomStatus } from "@/types/room";
-import { STATUS_CONFIG } from "@/data/rooms";
+import { Room, RoomStatus } from "@/admin/types/room";
+import { STATUS_CONFIG } from "@/admin/data/rooms";
 import { TYPE_CONFIG } from "./RoomTypeOverview";
 
 interface RoomDetailModalProps {

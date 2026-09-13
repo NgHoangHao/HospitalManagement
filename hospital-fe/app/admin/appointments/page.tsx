@@ -6,7 +6,7 @@ import { AppointmentStats } from "@/components/admin/appointments/AppointmentSta
 import { AppointmentTrendsChart } from "@/components/admin/appointments/AppointmentTrendsChart";
 import { AppointmentTypeChart } from "@/components/admin/appointments/AppointmentTypeChart";
 import { AppointmentsTable } from "@/components/admin/appointments/AppointmentsTable";
-import { useAppointments } from "@/src/hooks/useAppointments";
+import { useAppointments } from "@/admin/hooks/useAppointments";
 import { cn } from "@/lib/utils";
 export default function AppointmentsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AppointmentStat } from "@/src/types/appointment";
+import { AppointmentStat } from "@/admin/types/appointment";
 import { AppointmentStatCard } from "./AppointmentStatCard";
 
 interface AppointmentStatsProps {

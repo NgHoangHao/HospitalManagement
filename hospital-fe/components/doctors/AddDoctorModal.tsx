@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, UserPlus, Loader2 } from "lucide-react";
-import { DoctorListItem, DoctorAvailabilityStatus } from "@/types/doctor";
+import { DoctorListItem, DoctorAvailabilityStatus } from "@/admin/types/doctor";
 
 interface AddDoctorModalProps {
   isOpen: boolean;

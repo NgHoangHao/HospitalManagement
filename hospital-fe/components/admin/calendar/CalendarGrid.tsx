@@ -5,7 +5,7 @@ import {
   ScheduleItem,
   CalendarViewMode,
   DaySlotInfo,
-} from "@/src/types/calendar";
+} from "@/admin/types/calendar";
 import { ScheduleCard } from "./ScheduleCard";
 import { cn } from "@/lib/utils";
 

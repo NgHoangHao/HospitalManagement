@@ -9,7 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { StaffFilterOption } from "@/src/hooks/useDepartments";
+import { StaffFilterOption } from "@/admin/hooks/useDepartments";
 import { cn } from "@/lib/utils";
 
 interface DepartmentToolbarProps {

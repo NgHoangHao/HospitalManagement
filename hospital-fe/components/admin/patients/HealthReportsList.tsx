@@ -2,7 +2,7 @@
 
 import React from "react";
 import { FileText, Download } from "lucide-react";
-import { HealthReport } from "@/types/patient";
+import { HealthReport } from "@/admin/types/patient";
 
 interface HealthReportsListProps {
   reports: HealthReport[];

@@ -13,7 +13,7 @@ import {
   XCircle,
   Trash2,
 } from "lucide-react";
-import { Appointment, AppointmentStatus } from "@/src/types/appointment";
+import { Appointment, AppointmentStatus } from "@/admin/types/appointment";
 import { AppointmentStatusBadge } from "./AppointmentStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SortField } from "@/src/hooks/useAppointments";
+import { SortField } from "@/admin/hooks/useAppointments";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface AppointmentsTableProps {
