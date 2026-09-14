@@ -13,6 +13,7 @@ interface PatientsTableProps {
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
   onToggleSelectAll: () => void;
+  basePath?: string;
 }
 
 export function PatientsTable({
@@ -20,6 +21,7 @@ export function PatientsTable({
   selectedIds,
   onToggleSelect,
   onToggleSelectAll,
+  basePath = "/admin/patient-management",
 }: PatientsTableProps) {
   const allSelected = patients.length > 0 && selectedIds.length === patients.length;
 
@@ -87,7 +89,7 @@ export function PatientsTable({
                   {/* Name & ID */}
                   <td className="px-4 py-3.5">
                     <Link
-                      href={`/admin/patient-management/${patient.id}`}
+                      href={`${basePath}/${patient.id}`}
                       className="flex items-center gap-3 group-hover:text-primary transition-colors"
                     >
                       <Avatar>
@@ -161,7 +163,7 @@ export function PatientsTable({
                   {/* Arrow Action */}
                   <td className="px-4 py-3.5 text-center">
                     <Link
-                      href={`/admin/patient-management/${patient.id}`}
+                      href={`${basePath}/${patient.id}`}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                       aria-label={`View details for ${patient.name}`}
                     >
