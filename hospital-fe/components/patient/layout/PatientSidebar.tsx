@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ImageIcon } from "@/public/image";
 
 const patientNavigation = [
   { name: "Dashboard", href: "/patient/dashboard", icon: LayoutDashboard },
@@ -50,7 +51,7 @@ export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
       {/* Top Logo Section */}
       <div className="flex h-16 items-center justify-between px-5 border-b border-sidebar-border flex-shrink-0">
         <Link href="/patient/dashboard" className="flex items-center gap-3">
-          <Image src="/icon.png" alt="Logo" width={32} height={32} className="rounded-xl" />
+          <Image src={ImageIcon} alt="Logo" width={32} height={32} className="rounded-xl" />
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-xl text-sidebar-foreground tracking-tight">

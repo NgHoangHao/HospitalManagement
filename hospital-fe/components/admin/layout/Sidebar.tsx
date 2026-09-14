@@ -20,6 +20,7 @@ import {
 import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import { ImageIcon } from "@/public/image";
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -51,7 +52,7 @@ export function Sidebar({ className }: SidebarProps) {
       <div className="flex h-full flex-col">
         <div className="flex h-16 items-center justify-between px-5 border-b border-sidebar-border">
           <Link href="/admin" className="flex items-center gap-3">
-            <Image src="/icon.png" alt="Logo" width={32} height={32} className="rounded-xl" />
+            <Image src={ImageIcon} alt="Logo" width={32} height={32} className="rounded-xl" />
             <span className="font-bold text-xl text-sidebar-foreground tracking-tight">
               SMARTCARE
             </span>

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -104,9 +105,13 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
           {/* User Profile Badge matching Admin layout */}
           <div className="flex items-center gap-3 ml-2 pl-3 border-l border-border">
             <Avatar className="w-9 h-9 border border-border">
-              {profile?.avatar && <AvatarImage src={profile.avatar} alt={profile.fullName} />}
+              {profile?.avatar && (
+                <AvatarImage src={profile.avatar} alt={profile.fullName} />
+              )}
               <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
-                {profile?.fullName ? profile.fullName.slice(-2).toUpperCase() : "AK"}
+                {profile?.fullName
+                  ? profile.fullName.slice(-2).toUpperCase()
+                  : "AK"}
               </AvatarFallback>
             </Avatar>
 
@@ -130,37 +135,48 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
               >
                 <ChevronDown className="h-4 w-4" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl border-border bg-card shadow-lg p-1.5">
-                <DropdownMenuLabel className="font-normal px-2.5 py-2">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-semibold text-foreground">{profile?.fullName}</p>
-                    <p className="text-xs text-muted-foreground">{profile?.email}</p>
-                    <p className="text-[11px] text-primary font-medium">BHYT: {profile?.healthInsuranceNumber}</p>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator className="bg-border" />
-                <DropdownMenuItem
-                  onClick={() => router.push("/patient/profile")}
-                  className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
-                >
-                  <User className="mr-2 h-4 w-4 text-primary" />
-                  <span>Hồ sơ cá nhân & CCCD</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push("/patient/records")}
-                  className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
-                >
-                  <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
-                  <span>Sổ bệnh án & Đơn thuốc</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-border" />
-                <DropdownMenuItem
-                  onClick={() => router.push("/login")}
-                  className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 rounded-lg cursor-pointer px-2 py-1.5 text-xs font-semibold flex items-center"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Đăng xuất</span>
-                </DropdownMenuItem>
+              <DropdownMenuContent
+                align="end"
+                className="w-56 rounded-xl border-border bg-card shadow-lg p-1.5"
+              >
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="font-normal px-2.5 py-2">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-semibold text-foreground">
+                        {profile?.fullName}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {profile?.email}
+                      </p>
+                      <p className="text-[11px] text-primary font-medium">
+                        BHYT: {profile?.healthInsuranceNumber}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-border" />
+                  <DropdownMenuItem
+                    onClick={() => router.push("/patient/profile")}
+                    className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
+                  >
+                    <User className="mr-2 h-4 w-4 text-primary" />
+                    <span>Hồ sơ cá nhân & CCCD</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => router.push("/patient/records")}
+                    className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
+                  >
+                    <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
+                    <span>Sổ bệnh án & Đơn thuốc</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-border" />
+                  <DropdownMenuItem
+                    onClick={() => router.push("/login")}
+                    className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 rounded-lg cursor-pointer px-2 py-1.5 text-xs font-semibold flex items-center"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Đăng xuất</span>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
