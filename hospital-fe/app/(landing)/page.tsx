@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import Dashboard from "@/app/cashier/Dashboard";
+import Dashboard from "@/app/cashier/(dashboard)/page";
 import {
   motion,
   useInView,
@@ -1334,22 +1334,22 @@ function Footer() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
-  return (
-    <div className="min-h-screen bg-white">
-      <Navbar />
-      <main>
-        <HeroSection />
-        <LogoSection />
-        <StatsSection />
-        <FeaturesSection />
-        <HowItWorksSection />
-        <PricingSection />
-        <TestimonialsSection />
-        <FAQSection />
-        <CTASection />
-      </main>
-      <Footer />
-    </div>
-  );
-  // return <Dashboard/>;
+  // return (
+  //   <div className="min-h-screen bg-white">
+  //     <Navbar />
+  //     <main>
+  //       <HeroSection />
+  //       <LogoSection />
+  //       <StatsSection />
+  //       <FeaturesSection />
+  //       <HowItWorksSection />
+  //       <PricingSection />
+  //       <TestimonialsSection />
+  //       <FAQSection />
+  //       <CTASection />
+  //     </main>
+  //     <Footer />
+  //   </div>
+  // );
+  return <Dashboard/>;
 }
