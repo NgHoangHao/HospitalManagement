@@ -25,6 +25,9 @@ class Room {
     @Column(nullable = false, unique = true, length = 20)
     private String roomNumber;
 
+    @Column(nullable = false, length = 20)
+    private String floor;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
