@@ -4,8 +4,8 @@ import React, { useState, useEffect } from "react";
 import { Sidebar } from "@/components/cashier/layout/Sidebar";
 import { DashboardHeader } from "@/components/cashier/layout/Header";
 import { Footer } from "@/components/cashier/layout/Footer";
-import { PatientsTableToolbar } from "@/components/admin/patients/PatientsTableToolbar";
-import { PatientsTable } from "@/components/admin/patients/PatientsTable";
+import { PatientsTableToolbar } from "@/components/cashier/patients/PatientsTableToolbar";
+import { PatientsTable } from "@/components/cashier/patients/PatientsTable";
 import { usePatients } from "@/admin/hooks/usePatients";
 import { getPatients } from "@/admin/services/patient.service";
 import { PatientListItem } from "@/admin/types/patient";
@@ -106,7 +106,6 @@ export default function PatientManagementPage() {
               selectedIds={selectedIds}
               onToggleSelect={toggleSelectPatient}
               onToggleSelectAll={toggleSelectAll}
-              basePath="/cashier/patient-management"
             />
           )}
         </main>

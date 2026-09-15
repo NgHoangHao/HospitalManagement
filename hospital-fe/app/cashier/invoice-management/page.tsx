@@ -54,7 +54,7 @@ export default function InvoiceListPage() {
 
                 <main className="flex-1 flex flex-col overflow-hidden bg-[#f8fafc]">
                     {/* Header */}
-                    <InvoiceHeader />
+                    {/* <InvoiceHeader /> */}
 
                     {/* Content */}
                     <div className="flex-1 overflow-auto p-4 lg:p-8">
