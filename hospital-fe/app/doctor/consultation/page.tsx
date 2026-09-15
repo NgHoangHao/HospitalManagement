@@ -1,0 +1,133 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import {
+  Stethoscope,
+  Users,
+  ArrowRight,
+  PhoneCall,
+  Clock,
+  ShieldAlert,
+} from 'lucide-react';
+import { doctorService } from '@/src/doctor/services/doctorService';
+import { QueuePatient } from '@/src/doctor/types';
+
+export default function DoctorConsultationIndexPage() {
+  const [queue, setQueue] = useState<QueuePatient[]>([]);
+
+  useEffect(() => {
+    setQueue(doctorService.getQueue());
+  }, []);
+
+  const activePatient = queue.find((p) => p.status === 'in_consultation');
+  const waitingPatients = queue.filter((p) => p.status === 'waiting');
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
+            <Stethoscope className="w-7 h-7 text-primary" />
+            Clinical Desk Hub
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Select an active patient or start a consultation from the waiting room.
+          </p>
+        </div>
+      </div>
+
+      {/* Active Consultation Spotlight */}
+      {activePatient ? (
+        <div className="rounded-3xl bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-card border border-emerald-500/30 p-6 sm:p-8 shadow-md">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <img
+                src={activePatient.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop'}
+                alt={activePatient.patientName}
+                className="w-16 h-16 rounded-2xl object-cover ring-2 ring-emerald-500/40"
+              />
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  ● Active in Consultation Room 302
+                </span>
+                <h2 className="text-xl font-bold text-foreground mt-0.5">
+                  {activePatient.patientName} ({activePatient.ticketNumber})
+                </h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Complaint: "{activePatient.chiefComplaint}"
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href={`/doctor/consultation/${activePatient.ticketId}`}
+              className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-900/30 transition-all active:scale-95"
+            >
+              <span>Continue Consultation Desk</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-3xl bg-card border border-border p-8 text-center shadow-sm">
+          <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
+            <Stethoscope className="w-6 h-6" />
+          </div>
+          <h2 className="text-lg font-bold text-foreground">No Consultation In Progress</h2>
+          <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
+            Choose a waiting patient below or head to the Live Queue Controller to announce the next ticket.
+          </p>
+          <div className="mt-4">
+            <Link
+              href="/doctor/queue"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-md shadow-primary/20 hover:bg-primary/90 transition-all"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span>Go to Queue Controller</span>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Waiting List for Quick Access */}
+      <div className="rounded-3xl bg-card border border-border p-6 shadow-sm">
+        <h3 className="text-base font-bold text-foreground mb-4">Waiting Room Directory</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {waitingPatients.map((patient) => (
+            <div
+              key={patient.ticketId}
+              className="p-4 rounded-2xl bg-muted/40 border border-border hover:border-primary/40 transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-mono font-bold text-primary text-sm">{patient.ticketNumber}</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-background border border-border text-muted-foreground">
+                    {patient.priority}
+                  </span>
+                </div>
+                <h4 className="font-bold text-foreground text-sm">{patient.patientName}</h4>
+                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">"{patient.chiefComplaint}"</p>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-border flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground">{patient.checkInTime}</span>
+                <Link
+                  href={`/doctor/consultation/${patient.ticketId}`}
+                  className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-colors"
+                >
+                  Start Exam
+                </Link>
+              </div>
+            </div>
+          ))}
+          {waitingPatients.length === 0 && (
+            <div className="col-span-full py-8 text-center text-xs text-muted-foreground">
+              No patients currently waiting.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
