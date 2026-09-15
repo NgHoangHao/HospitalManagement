@@ -41,20 +41,20 @@ export default function BillingListPage() {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Đã thanh toán
+            Paid
           </span>
         );
       case "PENDING":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
             <Clock className="w-3.5 h-3.5" />
-            Chờ thanh toán
+            Pending Payment
           </span>
         );
       case "CANCELLED":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
-            Đã hủy
+            Cancelled
           </span>
         );
     }
@@ -64,13 +64,13 @@ export default function BillingListPage() {
     if (type === "INITIAL") {
       return (
         <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200">
-          GIAI ĐOẠN 1: Phí khám ban đầu
+          STAGE 1: Consultation Deposit
         </span>
       );
     }
     return (
       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200">
-        GIAI ĐOẠN 2: Quyết toán viện phí & Thuốc
+        STAGE 2: Treatment & Pharmacy Settlement
       </span>
     );
   };
@@ -80,9 +80,9 @@ export default function BillingListPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Viện Phí & Hóa Đơn</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Billing & Invoices</h1>
           <p className="text-xs text-slate-500">
-            Quản lý minh bạch 2 giai đoạn thanh toán: Phí khám ban đầu (để cấp số) và Quyết toán viện phí (sau khám)
+            Transparent two-phase payment management: Initial consultation fee (ticket issuance) and Post-visit settlement
           </p>
         </div>
       </div>
@@ -92,23 +92,23 @@ export default function BillingListPage() {
         <div className="space-y-1">
           <span className="font-bold text-teal-900 flex items-center gap-1.5 text-sm">
             <ShieldCheck className="w-4 h-4 text-teal-600" />
-            Cơ chế Thanh toán Chuẩn Medlink
+            Medlink Two-Phase Payment Protocol
           </span>
-          <p className="text-slate-600">
-            • <strong>Phí khám ban đầu:</strong> Thanh toán trước để xác nhận lịch và nhận số thứ tự khám tự động.
+          <p className="text-slate-600 leading-relaxed">
+            • <strong>Stage 1 - Initial Consultation:</strong> Pay upfront to confirm your booking and generate your electronic queue number.
             <br />
-            • <strong>Quyết toán cuối:</strong> Sau khi khám, bác sĩ chỉ định thuốc & xét nghiệm ➔ Quét VietQR để hoàn tất và nhận đơn thuốc.
+            • <strong>Stage 2 - Treatment Settlement:</strong> Following doctor examination, prescribed medications & tests are ordered ➔ Scan VietQR to finalize settlement.
           </p>
         </div>
       </div>
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
-        <span className="text-xs font-bold text-slate-400 mr-2">Giai đoạn:</span>
+        <span className="text-xs font-bold text-slate-400 mr-2">Phase:</span>
         {[
-          { key: "ALL", label: "Tất cả giai đoạn" },
-          { key: "INITIAL", label: "Phí khám ban đầu (Stage 1)" },
-          { key: "FINAL", label: "Quyết toán sau khám (Stage 2)" },
+          { key: "ALL", label: "All Phases" },
+          { key: "INITIAL", label: "Consultation Deposit (Stage 1)" },
+          { key: "FINAL", label: "Treatment Settlement (Stage 2)" },
         ].map((t) => (
           <button
             key={t.key}
@@ -141,24 +141,24 @@ export default function BillingListPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   {getTypeBadge(inv.type)}
                   {getStatusBadge(inv.status)}
-                  <span className="text-xs text-slate-400 font-mono">Mã: {inv.code}</span>
+                  <span className="text-xs text-slate-400 font-mono">Code: {inv.code}</span>
                 </div>
 
                 <h3 className="font-bold text-slate-900 text-base">{inv.title}</h3>
 
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                  <span>Khoa: <strong>{inv.departmentName || "Đa khoa"}</strong></span>
-                  <span>Bác sĩ: <strong>{inv.doctorName || "Hệ thống"}</strong></span>
-                  <span>Thời gian: {inv.createdAt}</span>
+                  <span>Department: <strong>{inv.departmentName || "General Medicine"}</strong></span>
+                  <span>Attending: <strong>{inv.doctorName || "Staff Specialist"}</strong></span>
+                  <span>Date: {inv.createdAt}</span>
                 </div>
 
                 {/* Items Summary */}
                 <div className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl space-y-1">
-                  <span className="font-semibold text-slate-700 block text-[11px]">Chi tiết danh mục ({inv.items.length} mục):</span>
+                  <span className="font-semibold text-slate-700 block text-[11px]">Itemized breakdown ({inv.items.length} items):</span>
                   {inv.items.map((itm) => (
                     <div key={itm.id} className="flex justify-between">
                       <span>• {itm.name} (x{itm.quantity})</span>
-                      <span className="font-medium text-slate-700">{itm.totalPrice.toLocaleString("vi-VN")} đ</span>
+                      <span className="font-medium text-slate-700">{itm.totalPrice.toLocaleString("en-US")} VND</span>
                     </div>
                   ))}
                 </div>
@@ -167,9 +167,9 @@ export default function BillingListPage() {
               {/* Amount & Actions */}
               <div className="flex md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 gap-3">
                 <div className="text-left md:text-right">
-                  <span className="text-xs text-slate-400 block">Tổng tiền</span>
+                  <span className="text-xs text-slate-400 block">Total Amount</span>
                   <span className={`text-xl font-black ${inv.status === "PENDING" ? "text-rose-600" : "text-slate-900"}`}>
-                    {inv.totalAmount.toLocaleString("vi-VN")} đ
+                    {inv.totalAmount.toLocaleString("en-US")} VND
                   </span>
                 </div>
 
@@ -185,12 +185,12 @@ export default function BillingListPage() {
                     {inv.status === "PENDING" ? (
                       <>
                         <QrCode className="w-3.5 h-3.5" />
-                        <span>Quét QR Thanh toán</span>
+                        <span>Scan VietQR to Pay</span>
                       </>
                     ) : (
                       <>
                         <Receipt className="w-3.5 h-3.5" />
-                        <span>Xem hóa đơn</span>
+                        <span>View Receipt</span>
                       </>
                     )}
                   </Link>
@@ -202,8 +202,8 @@ export default function BillingListPage() {
       ) : (
         <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-3">
           <CreditCard className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="font-bold text-slate-700">Không có hóa đơn nào phù hợp</h3>
-          <p className="text-xs text-slate-400">Bạn đã thanh toán toàn bộ chi phí hoặc không có hóa đơn trong mục này.</p>
+          <h3 className="font-bold text-slate-700">No Matching Invoices Found</h3>
+          <p className="text-xs text-slate-400">All medical fees have been settled or no invoices match your filter criteria.</p>
         </div>
       )}
     </div>

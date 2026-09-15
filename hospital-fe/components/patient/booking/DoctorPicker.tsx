@@ -18,7 +18,7 @@ export const DoctorPicker: React.FC<DoctorPickerProps> = ({
   if (doctors.length === 0) {
     return (
       <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">
-        Hiện tại chưa có bác sĩ trực trong danh mục này. Vui lòng chọn khoa khác.
+        No doctors currently available in this department. Please select another department.
       </div>
     );
   }
@@ -55,7 +55,7 @@ export const DoctorPicker: React.FC<DoctorPickerProps> = ({
                 <div className="flex items-center gap-1 text-xs font-bold text-amber-500">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                   <span>{doc.rating}</span>
-                  <span className="text-slate-400 font-normal">({doc.reviewCount} đánh giá)</span>
+                  <span className="text-slate-400 font-normal">({doc.reviewCount} reviews)</span>
                 </div>
                 <h4 className="font-bold text-slate-900 text-base">
                   {doc.title} {doc.name}
@@ -63,7 +63,7 @@ export const DoctorPicker: React.FC<DoctorPickerProps> = ({
                 <p className="text-xs text-teal-700 font-medium">{doc.departmentName}</p>
                 <div className="flex items-center gap-1.5 text-xs text-slate-500">
                   <MapPin className="w-3 h-3 text-slate-400" />
-                  <span>Phòng khám: <strong>{doc.roomNumber}</strong></span>
+                  <span>Clinic Room: <strong>{doc.roomNumber}</strong></span>
                 </div>
               </div>
             </div>
@@ -78,9 +78,9 @@ export const DoctorPicker: React.FC<DoctorPickerProps> = ({
                 <span>{doc.availableDays.join(", ")}</span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">Phí khám</span>
+                <span className="text-[10px] text-slate-400 block">Consultation Fee</span>
                 <span className="font-bold text-teal-700 text-sm">
-                  {doc.consultationFee.toLocaleString("vi-VN")} đ
+                  {doc.consultationFee.toLocaleString("en-US")} VND
                 </span>
               </div>
             </div>

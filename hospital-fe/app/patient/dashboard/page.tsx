@@ -72,20 +72,20 @@ export default function PatientDashboardPage() {
             {queueTicket ? (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 animate-pulse">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
-                Live Hôm Nay
+                Live Today
               </span>
             ) : (
-              <span className="text-[10px] font-semibold text-muted-foreground">Chưa có vé</span>
+              <span className="text-[10px] font-semibold text-muted-foreground">No Ticket</span>
             )}
           </div>
           <div className="mt-3">
-            <p className="text-xs text-muted-foreground font-medium">Số thứ tự của bạn</p>
+            <p className="text-xs text-muted-foreground font-medium">Your Queue Number</p>
             <h3 className="text-2xl font-black text-foreground mt-0.5">
               {queueTicket ? queueTicket.ticketNumber : "—"}
             </h3>
             <p className="text-xs text-primary font-semibold mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5" />
-              <span>{queueTicket ? `Đang phục vụ: ${queueTicket.currentServing}` : "Sẵn sàng nhận số mới"}</span>
+              <span>{queueTicket ? `Now Serving: ${queueTicket.currentServing}` : "Ready for next appointment"}</span>
             </p>
           </div>
         </div>
@@ -97,16 +97,16 @@ export default function PatientDashboardPage() {
               <CalendarIcon className="w-5 h-5" />
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground">
-              Lịch khám
+              Schedule
             </span>
           </div>
           <div className="mt-3">
-            <p className="text-xs text-muted-foreground font-medium">Lịch hẹn sắp tới</p>
+            <p className="text-xs text-muted-foreground font-medium">Upcoming Appointment</p>
             <h3 className="text-2xl font-black text-foreground mt-0.5">
-              {upcomingAppointment ? "1 Cuộc hẹn" : "0 Cuộc hẹn"}
+              {upcomingAppointment ? "1 Appointment" : "0 Appointments"}
             </h3>
             <p className="text-xs text-muted-foreground mt-1 truncate">
-              {upcomingAppointment ? `${upcomingAppointment.timeSlot} • ${upcomingAppointment.departmentName}` : "Chưa có lịch hẹn mới"}
+              {upcomingAppointment ? `${upcomingAppointment.timeSlot} • ${upcomingAppointment.departmentName}` : "No upcoming visits"}
             </p>
           </div>
         </div>
@@ -119,21 +119,21 @@ export default function PatientDashboardPage() {
             </div>
             {pendingInvoice ? (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                Chờ VietQR
+                Awaiting VietQR
               </span>
             ) : (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                Đã quyết toán
+                Settled
               </span>
             )}
           </div>
           <div className="mt-3">
-            <p className="text-xs text-muted-foreground font-medium">Viện phí cần đóng</p>
+            <p className="text-xs text-muted-foreground font-medium">Pending Hospital Bill</p>
             <h3 className={`text-2xl font-black mt-0.5 ${pendingInvoice ? "text-rose-600" : "text-foreground"}`}>
-              {pendingInvoice ? `${pendingInvoice.totalAmount.toLocaleString("vi-VN")} đ` : "0 đ"}
+              {pendingInvoice ? `${pendingInvoice.totalAmount.toLocaleString("en-US")} VND` : "0 VND"}
             </h3>
             <p className="text-xs text-muted-foreground mt-1 truncate">
-              {pendingInvoice ? "Thuốc & cận lâm sàng" : "Không tồn đọng chi phí"}
+              {pendingInvoice ? "Pharmacy & Diagnostics" : "No outstanding fees"}
             </p>
           </div>
         </div>
@@ -145,16 +145,16 @@ export default function PatientDashboardPage() {
               <Stethoscope className="w-5 h-5" />
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-              Đang trực
+              On Duty
             </span>
           </div>
           <div className="mt-3">
-            <p className="text-xs text-muted-foreground font-medium">Bác sĩ phụ trách</p>
+            <p className="text-xs text-muted-foreground font-medium">Attending Specialist</p>
             <h3 className="text-base font-bold text-foreground mt-0.5 truncate">
-              {upcomingAppointment ? upcomingAppointment.doctorName : "ThS.BS Nguyễn Văn Hùng"}
+              {upcomingAppointment ? upcomingAppointment.doctorName : "Dr. Marcus Vance"}
             </h3>
             <p className="text-xs text-primary font-medium mt-1">
-              {upcomingAppointment ? upcomingAppointment.roomNumber : "Phòng 204 (Khu A)"}
+              {upcomingAppointment ? upcomingAppointment.roomNumber : "Room 204 (Wing A)"}
             </p>
           </div>
         </div>
@@ -178,16 +178,16 @@ export default function PatientDashboardPage() {
                     </span>
                   </div>
                   <h3 className="text-lg font-bold text-foreground mt-1">
-                    Bác sĩ: {queueTicket.doctorName}
+                    Doctor: {queueTicket.doctorName}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Đang phục vụ số: <strong className="text-foreground">{queueTicket.currentServing}</strong> • Phía trước: <strong className="text-primary">{queueTicket.patientsAhead} người</strong> (~{queueTicket.estimatedWaitMinutes} phút)
+                    Now serving ticket: <strong className="text-foreground">{queueTicket.currentServing}</strong> • Ahead: <strong className="text-primary">{queueTicket.patientsAhead} patients</strong> (~{queueTicket.estimatedWaitMinutes} mins)
                   </p>
                 </div>
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between border-t sm:border-t-0 pt-3 sm:pt-0 border-border">
                   <div className="text-left sm:text-right">
-                    <span className="text-[11px] text-muted-foreground block">Số của bạn</span>
+                    <span className="text-[11px] text-muted-foreground block">Your Ticket</span>
                     <span className="text-3xl sm:text-4xl font-black text-primary tracking-tight font-mono">
                       {queueTicket.ticketNumber}
                     </span>
@@ -196,7 +196,7 @@ export default function PatientDashboardPage() {
                     href="/patient/queue"
                     className="mt-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-colors shadow-xs"
                   >
-                    Xem hàng đợi Live
+                    View Live Queue
                   </Link>
                 </div>
               </div>
@@ -210,7 +210,7 @@ export default function PatientDashboardPage() {
                 <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
                 <div>
                   <span className="font-bold text-slate-900 block">{pendingInvoice.title}</span>
-                  <span className="text-slate-500">Viện phí sau khám cần quyết toán: <strong className="text-rose-600 text-sm">{pendingInvoice.totalAmount.toLocaleString("vi-VN")} đ</strong></span>
+                  <span className="text-slate-500">Outpatient settlement due: <strong className="text-rose-600 text-sm">{pendingInvoice.totalAmount.toLocaleString("en-US")} VND</strong></span>
                 </div>
               </div>
               <Link
@@ -218,7 +218,7 @@ export default function PatientDashboardPage() {
                 className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap"
               >
                 <QrCode className="w-3.5 h-3.5" />
-                <span>Quét VietQR Ngay</span>
+                <span>Scan VietQR Now</span>
               </Link>
             </div>
           )}
@@ -226,18 +226,18 @@ export default function PatientDashboardPage() {
           {/* Quick Actions Grid (6 items) */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-foreground">Dịch vụ & Tiện ích nhanh</h2>
-              <span className="text-xs text-muted-foreground">Phục vụ 24/7</span>
+              <h2 className="text-base font-bold text-foreground">Quick Services & Portals</h2>
+              <span className="text-xs text-muted-foreground">Available 24/7</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {[
-                { href: "/patient/appointments/booking", label: "Đặt khám mới", desc: "Chọn khoa & bác sĩ", icon: CalendarPlus },
-                { href: "/patient/queue", label: "Hàng đợi Live", desc: "Xem số gọi trực tiếp", icon: Users, badge: "Live" },
-                { href: "/patient/billing", label: "Viện phí & QR", desc: "Thanh toán 2 giai đoạn", icon: CreditCard },
-                { href: "/patient/records", label: "Sổ bệnh án", desc: "Đơn thuốc & xét nghiệm", icon: FileText },
-                { href: "/patient/chat", label: "Tư vấn Bác sĩ", desc: "Hỏi đáp sau khám", icon: MessageSquare },
-                { href: "/patient/profile", label: "Hồ sơ y tế", desc: "Định danh CCCD & BHYT", icon: ShieldCheck },
+                { href: "/patient/appointments/booking", label: "Book Appointment", desc: "Select specialty & doctor", icon: CalendarPlus },
+                { href: "/patient/queue", label: "Live Queue Board", desc: "Real-time ticket caller", icon: Users, badge: "Live" },
+                { href: "/patient/billing", label: "Billing & Invoices", desc: "Two-phase payments", icon: CreditCard },
+                { href: "/patient/records", label: "Medical Records", desc: "Prescriptions & lab results", icon: FileText },
+                { href: "/patient/chat", label: "Doctor Consult", desc: "Post-visit messaging", icon: MessageSquare },
+                { href: "/patient/profile", label: "Health Profile", desc: "National ID & insurance", icon: ShieldCheck },
               ].map((act) => {
                 const Icon = act.icon;
                 return (
@@ -271,12 +271,12 @@ export default function PatientDashboardPage() {
           {/* Recommended Doctors Grid */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-foreground">Đội ngũ Bác sĩ Chuyên khoa</h2>
+              <h2 className="text-base font-bold text-foreground">Medical Specialists Team</h2>
               <Link
                 href="/patient/appointments/booking"
                 className="text-xs text-primary font-semibold hover:underline flex items-center gap-1"
               >
-                <span>Xem tất cả lịch trống</span>
+                <span>View all available slots</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -305,7 +305,7 @@ export default function PatientDashboardPage() {
                     <h4 className="font-bold text-foreground text-xs truncate">
                       {doc.title} {doc.name}
                     </h4>
-                    <p className="text-[11px] text-muted-foreground">{doc.roomNumber} • Phí: {doc.consultationFee.toLocaleString("vi-VN")} đ</p>
+                    <p className="text-[11px] text-muted-foreground">{doc.roomNumber} • Fee: {doc.consultationFee.toLocaleString("en-US")} VND</p>
                   </div>
                 </div>
               ))}
@@ -318,19 +318,19 @@ export default function PatientDashboardPage() {
           {/* Mini Calendar Widget matching Admin */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="font-bold text-foreground text-sm">Tháng 9, 2026</h3>
-              <span className="text-xs text-primary font-bold">Hôm nay</span>
+              <h3 className="font-bold text-foreground text-sm">September 2026</h3>
+              <span className="text-xs text-primary font-bold">Today</span>
             </div>
 
             {/* Weekday headers */}
             <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted-foreground font-semibold">
-              <span>CN</span>
-              <span>T2</span>
-              <span>T3</span>
-              <span>T4</span>
-              <span>T5</span>
-              <span>T6</span>
-              <span>T7</span>
+              <span>Sun</span>
+              <span>Mon</span>
+              <span>Tue</span>
+              <span>Wed</span>
+              <span>Thu</span>
+              <span>Fri</span>
+              <span>Sat</span>
             </div>
 
             {/* Date Grid */}
@@ -368,21 +368,21 @@ export default function PatientDashboardPage() {
           {/* Agenda / Upcoming Appointment Card */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-border">
-              <h3 className="font-bold text-foreground text-sm">Lịch khám của bạn</h3>
+              <h3 className="font-bold text-foreground text-sm">Your Scheduled Visits</h3>
               <Link href="/patient/appointments" className="text-xs text-primary font-semibold hover:underline">
-                Xem tất cả
+                View all
               </Link>
             </div>
 
             {upcomingAppointment ? (
               <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/40 border border-border">
                 <div className="w-12 h-12 rounded-xl bg-secondary text-primary flex flex-col items-center justify-center font-bold flex-shrink-0">
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground">T9</span>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground">SEP</span>
                   <span className="text-base font-black leading-none">13</span>
                 </div>
                 <div className="space-y-0.5 flex-1 min-w-0">
                   <span className="text-[10px] font-bold text-primary bg-secondary px-1.5 py-0.2 rounded">
-                    Khám chuyên khoa
+                    Specialist Visit
                   </span>
                   <h4 className="font-bold text-foreground text-xs truncate">
                     {upcomingAppointment.doctorTitle} {upcomingAppointment.doctorName}
@@ -393,17 +393,17 @@ export default function PatientDashboardPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground py-2 text-center">Không có lịch khám hôm nay</p>
+              <p className="text-xs text-muted-foreground py-2 text-center">No appointments scheduled today</p>
             )}
           </div>
 
           {/* Doctor Schedule On-Duty Widget (Matching Screenshot) */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-border">
-              <h3 className="font-bold text-foreground text-sm">Bác sĩ đang trực ca</h3>
+              <h3 className="font-bold text-foreground text-sm">On-Duty Medical Staff</h3>
               <span className="text-xs text-emerald-600 font-bold flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                4 Bác sĩ
+                4 Doctors
               </span>
             </div>
 

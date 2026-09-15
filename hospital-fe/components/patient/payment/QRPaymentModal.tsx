@@ -53,7 +53,7 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
   const formattedTime = `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
 
   const bankInfo = {
-    bankName: "MB Bank (Ngân hàng Quân Đội)",
+    bankName: "MB Bank (Military Commercial Joint Stock Bank)",
     accountNumber: "09123456789",
     accountHolder: "BENH VIEN QUOC TE MEDLINK EIU",
     amount,
@@ -88,7 +88,7 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-base">
-                {isFinalPayment ? "Quyết Toán Viện Phí VietQR" : "Thanh Toán Phí Khám Ban Đầu"}
+                {isFinalPayment ? "VietQR Hospital Bill Settlement" : "Initial Consultation Fee Payment"}
               </h3>
               <p className="text-xs text-teal-100">{invoiceCode} • {patientName}</p>
             </div>
@@ -107,11 +107,11 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
           <div className="flex items-center justify-between p-3 rounded-2xl bg-amber-50 border border-amber-200/60 text-xs">
             <div className="flex items-center gap-1.5 text-amber-800 font-medium">
               <ShieldCheck className="w-4 h-4 text-amber-600" />
-              <span>Giao dịch bảo mật 256-bit</span>
+              <span>256-bit Secure Transaction</span>
             </div>
             <div className="flex items-center gap-1 font-bold text-amber-900">
               <Clock className="w-3.5 h-3.5" />
-              <span>Thời gian còn lại: {formattedTime}</span>
+              <span>Time remaining: {formattedTime}</span>
             </div>
           </div>
 
@@ -130,19 +130,19 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
               {/* Fallback QR design if image fails */}
               <div className="hidden w-48 h-48 rounded-lg bg-teal-50 border-2 border-dashed border-teal-300 flex-col items-center justify-center text-teal-700 text-xs p-3 text-center">
                 <QrCode className="w-12 h-12 mb-2 text-teal-600" />
-                <span>Mã VietQR tự động sinh cho hóa đơn <strong>{invoiceCode}</strong></span>
+                <span>Automated VietQR generated for invoice <strong>{invoiceCode}</strong></span>
               </div>
             </div>
 
             <p className="text-xs text-slate-500 text-center max-w-xs">
-              Mở App Ngân hàng bất kỳ (Vietcombank, MB, BIDV, Momo...) quét mã để tự điền số tiền và nội dung.
+              Open your Banking App or E-Wallet (Vietcombank, MB, BIDV, Apple Pay...) to scan and auto-fill amount & details.
             </p>
           </div>
 
           {/* Bank Transfer Details */}
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-slate-500">Ngân hàng thụ hưởng:</span>
+              <span className="text-slate-500">Beneficiary Bank:</span>
               <span className="font-bold text-slate-800 flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 text-teal-600" />
                 MB Bank
@@ -150,14 +150,14 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
             </div>
 
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-slate-500">Số tài khoản:</span>
+              <span className="text-slate-500">Account Number:</span>
               <div className="flex items-center gap-1.5">
                 <span className="font-mono font-bold text-slate-900">{bankInfo.accountNumber}</span>
                 <button
                   type="button"
                   onClick={() => handleCopy(bankInfo.accountNumber, "acc")}
                   className="p-1 rounded text-teal-600 hover:bg-teal-50"
-                  title="Sao chép"
+                  title="Copy"
                 >
                   {copiedField === "acc" ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
@@ -165,21 +165,21 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
             </div>
 
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-slate-500">Số tiền:</span>
+              <span className="text-slate-500">Amount:</span>
               <span className="font-black text-rose-600 text-sm">
-                {amount.toLocaleString("vi-VN")} đ
+                {amount.toLocaleString("en-US")} VND
               </span>
             </div>
 
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-slate-500">Nội dung chuyển khoản:</span>
+              <span className="text-slate-500">Transfer Reference / Memo:</span>
               <div className="flex items-center gap-1.5">
                 <span className="font-mono font-bold text-teal-700">{bankInfo.transferContent}</span>
                 <button
                   type="button"
                   onClick={() => handleCopy(bankInfo.transferContent, "msg")}
                   className="p-1 rounded text-teal-600 hover:bg-teal-50"
-                  title="Sao chép"
+                  title="Copy"
                 >
                   {copiedField === "msg" ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
@@ -195,7 +195,7 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
             onClick={onClose}
             className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-colors"
           >
-            Đóng lại
+            Close
           </button>
           <button
             type="button"
@@ -206,12 +206,12 @@ export const QRPaymentModal: React.FC<QRPaymentModalProps> = ({
             {isProcessing ? (
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Đang xác nhận với Ngân hàng...
+                Verifying with bank network...
               </span>
             ) : (
               <>
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Xác nhận đã chuyển tiền thành công</span>
+                <span>Confirm Payment Transferred</span>
               </>
             )}
           </button>

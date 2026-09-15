@@ -71,7 +71,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
 
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span>{dept.floor}</span>
-              <span className="font-semibold text-teal-700">{dept.activeDoctorsCount} Bác sĩ</span>
+              <span className="font-semibold text-teal-700">{dept.activeDoctorsCount} Doctors</span>
             </div>
           </button>
         );
