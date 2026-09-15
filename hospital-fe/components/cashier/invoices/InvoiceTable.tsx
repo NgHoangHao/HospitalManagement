@@ -3,6 +3,7 @@
 import {
     MoreVertical,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 import { Invoice } from '@/src/cashier/types/invoice';
 
@@ -15,6 +16,7 @@ interface InvoiceTableProps {
 export function InvoiceTable({
     invoices,
 }: InvoiceTableProps) {
+    const router = useRouter();
 
     if (invoices.length === 0) {
         return (
@@ -76,7 +78,8 @@ export function InvoiceTable({
 
                         <tr
                             key={invoice.id}
-                            className="hover:bg-gray-50/50 transition-colors bg-white"
+                            onClick={() => router.push(`/cashier/invoice-management/${invoice.id}`)}
+                            className="hover:bg-gray-50/50 transition-colors bg-white cursor-pointer"
                         >
 
                             <td className="py-4 px-6 text-[14px] font-bold text-teal-600">
