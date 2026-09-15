@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import Dashboard from "@/app/cashier/(dashboard)/page";
+import Dashboard from "@/app/department-manager/(dashboard)/page";
 import {
   motion,
   useInView,
