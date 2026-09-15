@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { InvoiceStatus, PaymentStatus } from '@/src/cashier/types/invoice';
 import { InvoiceHeader } from '@/components/cashier/invoices/InvoiceHeader';
 import { InvoiceFilters } from '@/components/cashier/invoices/InvoiceFilters';
@@ -11,6 +12,7 @@ import { DashboardHeader } from '@/components/cashier/layout/Header';
 import { Footer } from '@/components/cashier/layout/Footer';
 
 export default function InvoiceListPage() {
+    const router = useRouter();
     const { invoices, loading } = useInvoices();
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState<InvoiceStatus | 'All Status'>('All Status');
@@ -32,7 +34,7 @@ export default function InvoiceListPage() {
     }, [invoices, search, status, paymentStatus]);
 
     const handleGenerateInvoice = () => {
-        console.log('Generate Invoice clicked');
+        router.push('/cashier/invoice-management/create');
     };
 
     if (loading) {

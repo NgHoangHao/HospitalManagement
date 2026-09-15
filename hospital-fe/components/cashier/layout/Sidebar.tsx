@@ -60,7 +60,7 @@ export function Sidebar({ className }: SidebarProps) {
               pathname === item.href ||
               (item.name === "Doctors" && pathname.includes("doctor-management")) ||
               pathname.endsWith(item.href) ||
-              (item.href !== "/admin" && pathname.startsWith(item.href));
+              (item.href !== "/admin" && item.href !== "/cashier" && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.name}
