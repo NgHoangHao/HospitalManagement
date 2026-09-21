@@ -3,7 +3,6 @@ import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -28,12 +27,7 @@ public class InvoiceDetail {
 
     @Column(precision = 18, scale = 2)
     private BigDecimal unitPrice;
-
-    @Column
-    private Integer quantity;
-
-    @Column(precision = 18, scale = 2)
-    private BigDecimal totalPrice;
+    
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
