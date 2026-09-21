@@ -62,7 +62,7 @@ export default function QueueTrackerPage() {
     return (
       <div className="py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-slate-500">Đang đồng bộ trạng thái hàng đợi thời gian thực...</p>
+        <p className="text-sm text-slate-500">Synchronizing real-time queue status...</p>
       </div>
     );
   }
@@ -73,15 +73,15 @@ export default function QueueTrackerPage() {
         <div className="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
           <Users className="w-7 h-7" />
         </div>
-        <h2 className="text-lg font-bold text-slate-800">Không Có Vé Chờ Hôm Nay</h2>
+        <h2 className="text-lg font-bold text-slate-800">No Active Queue Ticket Today</h2>
         <p className="text-xs text-slate-500 leading-relaxed">
-          Bạn chưa có số thứ tự trong hàng đợi. Vui lòng đặt lịch khám và hoàn tất thanh toán ban đầu để hệ thống cấp số tự động.
+          You do not currently have a waiting ticket. Please book a doctor appointment and complete initial payment to generate a live queue ticket automatically.
         </p>
         <Link
           href="/patient/appointments/booking"
           className="inline-block px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-md shadow-teal-600/20 transition-all"
         >
-          Đặt khám & Nhận số ngay
+          Book & Receive Ticket Now
         </Link>
       </div>
     );
@@ -94,10 +94,10 @@ export default function QueueTrackerPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold mb-1">
             <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />
-            <span>Hàng Đợi Trực Tuyến Thời Gian Thực</span>
+            <span>Real-Time Electronic Queue System</span>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Theo Dõi Số Thứ Tự Khám</h1>
-          <p className="text-xs text-slate-500">Cập nhật liên tục trực tiếp từ màn hình trước cửa phòng khám</p>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Live Clinic Queue Tracker</h1>
+          <p className="text-xs text-slate-500">Continuously synchronized with LED display monitors outside clinic rooms</p>
         </div>
 
         {/* Demo Controller Button for Examiners/Grading */}
@@ -106,10 +106,10 @@ export default function QueueTrackerPage() {
             type="button"
             onClick={handleSimulateNextCall}
             className="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition-all active:scale-95"
-            title="Nhấn để mô phỏng bác sĩ gọi số tiếp theo"
+            title="Click to simulate doctor advancing the queue"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Mô phỏng gọi số kế tiếp</span>
+            <span>Simulate Next Call</span>
           </button>
         </div>
       </div>
@@ -122,9 +122,9 @@ export default function QueueTrackerPage() {
               <BellRing className="w-6 h-6 text-white animate-pulse" />
             </div>
             <div>
-              <h3 className="font-extrabold text-base sm:text-lg">ĐÃ ĐẾN LƯỢT KHÁM CỦA BẠN!</h3>
+              <h3 className="font-extrabold text-base sm:text-lg">IT IS YOUR TURN NOW!</h3>
               <p className="text-xs text-emerald-100">
-                Xin mời số <strong>{ticket.ticketNumber} ({ticket.patientName})</strong> tiến vào{" "}
+                Ticket number <strong>{ticket.ticketNumber} ({ticket.patientName})</strong>, please proceed into{" "}
                 <strong>{ticket.roomNumber} ({ticket.floor})</strong>.
               </p>
             </div>
@@ -133,7 +133,7 @@ export default function QueueTrackerPage() {
             onClick={() => setIsCallingMe(false)}
             className="px-3 py-1.5 rounded-xl bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50"
           >
-            Đã nhận diện
+            Acknowledge
           </button>
         </div>
       )}
@@ -149,14 +149,14 @@ export default function QueueTrackerPage() {
             <h2 className="text-xl sm:text-2xl font-bold">{ticket.roomNumber} • {ticket.floor}</h2>
             <p className="text-xs text-slate-400 flex items-center gap-1.5">
               <Stethoscope className="w-3.5 h-3.5 text-teal-400" />
-              <span>Bác sĩ phụ trách: <strong className="text-white">{ticket.doctorName}</strong></span>
+              <span>Attending Doctor: <strong className="text-white">{ticket.doctorName}</strong></span>
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Phòng khám đang hoạt động
+              Clinic Actively Operating
             </span>
           </div>
         </div>
@@ -166,25 +166,25 @@ export default function QueueTrackerPage() {
           {/* Currently Serving */}
           <div className="bg-slate-800/60 rounded-3xl p-6 border border-slate-700/60 flex flex-col items-center justify-center text-center space-y-2 relative overflow-hidden">
             <div className="absolute top-3 left-4 text-[10px] uppercase font-bold tracking-wider text-slate-400">
-              Đang phục vụ tại phòng
+              Now Serving in Clinic
             </div>
             <span className="text-6xl sm:text-7xl font-black text-amber-400 tracking-tight font-mono">
               {ticket.currentServing}
             </span>
-            <p className="text-xs text-slate-400">Bệnh nhân đang trong phòng khám</p>
+            <p className="text-xs text-slate-400">Patient currently in consultation room</p>
           </div>
 
           {/* Your Number */}
           <div className="bg-gradient-to-br from-teal-900/60 to-cyan-900/60 rounded-3xl p-6 border-2 border-teal-500/50 flex flex-col items-center justify-center text-center space-y-2 relative overflow-hidden shadow-inner">
             <div className="absolute top-3 left-4 text-[10px] uppercase font-bold tracking-wider text-teal-300">
-              Số thứ tự của bạn
+              Your Queue Number
             </div>
             <span className="text-6xl sm:text-7xl font-black text-white tracking-tight font-mono">
               {ticket.ticketNumber}
             </span>
             <div className="flex items-center gap-1.5 text-xs text-teal-200">
               <CheckCircle2 className="w-4 h-4 text-teal-400" />
-              <span>Bệnh nhân: <strong>{ticket.patientName}</strong></span>
+              <span>Patient: <strong>{ticket.patientName}</strong></span>
             </div>
           </div>
         </div>
@@ -192,21 +192,21 @@ export default function QueueTrackerPage() {
         {/* Live Wait Stats Bar */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-800 text-center">
           <div className="p-4 rounded-2xl bg-slate-800/40">
-            <span className="text-xs text-slate-400 block">Số người chờ phía trước</span>
+            <span className="text-xs text-slate-400 block">Patients Ahead of You</span>
             <span className="text-2xl font-black text-white mt-1 block">
-              {ticket.patientsAhead > 0 ? `${ticket.patientsAhead} người` : "Đang đến lượt!"}
+              {ticket.patientsAhead > 0 ? `${ticket.patientsAhead} patients` : "Your turn now!"}
             </span>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-800/40">
-            <span className="text-xs text-slate-400 block">Thời gian chờ dự kiến</span>
+            <span className="text-xs text-slate-400 block">Estimated Wait Time</span>
             <span className="text-2xl font-black text-teal-400 mt-1 block">
-              ~{ticket.estimatedWaitMinutes} phút
+              ~{ticket.estimatedWaitMinutes} mins
             </span>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-800/40 col-span-2 sm:col-span-1">
-            <span className="text-xs text-slate-400 block">Âm thanh gọi loa</span>
+            <span className="text-xs text-slate-400 block">Audio Announcement</span>
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundEnabled)}
@@ -215,7 +215,7 @@ export default function QueueTrackerPage() {
               }`}
             >
               <Volume2 className="w-3.5 h-3.5" />
-              <span>{soundEnabled ? "Đang bật chuông" : "Đã tắt"}</span>
+              <span>{soundEnabled ? "Chime Active" : "Muted"}</span>
             </button>
           </div>
         </div>
@@ -223,24 +223,24 @@ export default function QueueTrackerPage() {
 
       {/* Patient Guidelines & Queue Flow */}
       <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
-        <h3 className="font-bold text-slate-900 text-base">Quy Trình Khám & Lưu Ý Tại Phòng Khám</h3>
+        <h3 className="font-bold text-slate-900 text-base">Clinic Instructions & Waiting Protocol</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div className="p-4 rounded-2xl bg-slate-50 space-y-1.5 border border-slate-100">
-            <span className="font-bold text-teal-700 block">1. Khi còn 2 - 3 người:</span>
+            <span className="font-bold text-teal-700 block">1. When 2 - 3 patients ahead:</span>
             <p className="text-slate-600 leading-relaxed">
-              Xin mời di chuyển đến sảnh chờ trước cửa <strong>{ticket.roomNumber} ({ticket.floor})</strong> để chuẩn bị sẵn sàng.
+              Please move to the waiting area outside <strong>{ticket.roomNumber} ({ticket.floor})</strong> to prepare.
             </p>
           </div>
           <div className="p-4 rounded-2xl bg-slate-50 space-y-1.5 border border-slate-100">
-            <span className="font-bold text-teal-700 block">2. Khi màn hình hiện số bạn:</span>
+            <span className="font-bold text-teal-700 block">2. When your number is called:</span>
             <p className="text-slate-600 leading-relaxed">
-              Loa thông báo sẽ xướng tên. Bạn gõ cửa và tiến vào phòng gặp bác sĩ <strong>{ticket.doctorName}</strong>.
+              The electronic chime will sound. Please knock and enter to consult with Dr. <strong>{ticket.doctorName}</strong>.
             </p>
           </div>
           <div className="p-4 rounded-2xl bg-slate-50 space-y-1.5 border border-slate-100">
-            <span className="font-bold text-teal-700 block">3. Sau khi khám xong:</span>
+            <span className="font-bold text-teal-700 block">3. After examination:</span>
             <p className="text-slate-600 leading-relaxed">
-              Bác sĩ sẽ gửi đơn thuốc và chỉ định viện phí. Bạn mở mục <strong>Viện phí & Hóa đơn</strong> để quét mã thanh toán đợt cuối.
+              Your prescription and treatment orders will be finalized. Open <strong>Billing & Invoices</strong> to pay any remaining fees.
             </p>
           </div>
         </div>

@@ -30,9 +30,9 @@ export default function MedicalRecordsListPage() {
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Sổ Sức Khỏe & Bệnh Án Điện Tử</h1>
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Electronic Health & Medical Records</h1>
         <p className="text-xs text-slate-500">
-          Tra cứu toàn diện hồ sơ bệnh án, lịch sử khám bệnh, đơn thuốc và kết quả xét nghiệm cận lâm sàng
+          Comprehensive lookup of clinical consultation records, visit history, prescriptions, and laboratory/diagnostic imaging findings
         </p>
       </div>
 
@@ -51,23 +51,23 @@ export default function MedicalRecordsListPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-900 text-base">{record.departmentName}</h3>
-                    <p className="text-xs text-slate-400">Mã bệnh án: {record.code} • Ngày khám: {record.visitDate}</p>
+                    <p className="text-xs text-slate-400">Record Code: {record.code} • Visit Date: {record.visitDate}</p>
                   </div>
                 </div>
 
                 <span className="text-xs font-semibold text-slate-600">
-                  Bác sĩ: <strong>{record.doctorTitle} {record.doctorName}</strong>
+                  Attending Doctor: <strong>{record.doctorTitle} {record.doctorName}</strong>
                 </span>
               </div>
 
               {/* Diagnosis and Symptoms */}
               <div className="space-y-1.5 text-xs">
                 <div>
-                  <span className="font-bold text-slate-500">Chẩn đoán y khoa: </span>
+                  <span className="font-bold text-slate-500">Clinical Diagnosis: </span>
                   <span className="font-bold text-teal-800 text-sm">{record.diagnosis}</span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-500">Triệu chứng ghi nhận: </span>
+                  <span className="font-bold text-slate-500">Reported Symptoms: </span>
                   <span className="text-slate-700">{record.symptoms}</span>
                 </div>
               </div>
@@ -75,20 +75,20 @@ export default function MedicalRecordsListPage() {
               {/* Vitals Summary Pill Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-2xl">
                 <div>
-                  <span className="text-slate-400 text-[10px] block">Huyết áp</span>
+                  <span className="text-slate-400 text-[10px] block">Blood Pressure</span>
                   <span className="font-bold text-slate-800">{record.vitals.bloodPressure}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 text-[10px] block">Nhịp tim</span>
+                  <span className="text-slate-400 text-[10px] block">Heart Rate</span>
                   <span className="font-bold text-slate-800">{record.vitals.heartRate} bpm</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 text-[10px] block">Thân nhiệt</span>
+                  <span className="text-slate-400 text-[10px] block">Temperature</span>
                   <span className="font-bold text-slate-800">{record.vitals.temperature} °C</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 text-[10px] block">Chỉ số BMI</span>
-                  <span className="font-bold text-teal-700">{record.vitals.bmi} (Bình thường)</span>
+                  <span className="text-slate-400 text-[10px] block">BMI Index</span>
+                  <span className="font-bold text-teal-700">{record.vitals.bmi} (Normal)</span>
                 </div>
               </div>
 
@@ -98,13 +98,13 @@ export default function MedicalRecordsListPage() {
                   {record.prescription && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
                       <Pill className="w-3.5 h-3.5" />
-                      {record.prescription.medicines.length} loại thuốc kê đơn
+                      {record.prescription.medicines.length} Prescribed Medications
                     </span>
                   )}
                   {record.labResults && record.labResults.length > 0 && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 font-medium">
                       <Activity className="w-3.5 h-3.5" />
-                      {record.labResults.length} kết quả xét nghiệm / CĐHA
+                      {record.labResults.length} Lab / Diagnostic Findings
                     </span>
                   )}
                 </div>
@@ -113,7 +113,7 @@ export default function MedicalRecordsListPage() {
                   href={`/patient/records/${record.id}`}
                   className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
                 >
-                  <span>Xem chi tiết hồ sơ & đơn thuốc</span>
+                  <span>View Details & Prescription</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -123,8 +123,8 @@ export default function MedicalRecordsListPage() {
       ) : (
         <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-3">
           <FileText className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="font-bold text-slate-700">Chưa có hồ sơ bệnh án</h3>
-          <p className="text-xs text-slate-400">Kết quả khám bệnh và đơn thuốc sẽ xuất hiện tại đây sau khi hoàn tất buổi khám.</p>
+          <h3 className="font-bold text-slate-700">No Medical Records Found</h3>
+          <p className="text-xs text-slate-400">Your clinical visit summaries, diagnostic findings, and prescriptions will appear here once an appointment is completed.</p>
         </div>
       )}
     </div>

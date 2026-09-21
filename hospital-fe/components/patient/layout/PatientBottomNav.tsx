@@ -15,11 +15,11 @@ export const PatientBottomNav: React.FC = () => {
   const pathname = usePathname();
 
   const tabs = [
-    { href: "/patient/dashboard", label: "Tổng quan", icon: HeartPulse },
-    { href: "/patient/appointments/booking", label: "Đặt khám", icon: CalendarPlus, isPrimary: true },
-    { href: "/patient/queue", label: "Hàng đợi", icon: Users, badge: "Live" },
-    { href: "/patient/billing", label: "Viện phí", icon: CreditCard },
-    { href: "/patient/profile", label: "Cá nhân", icon: User },
+    { href: "/patient/dashboard", label: "Dashboard", icon: HeartPulse },
+    { href: "/patient/appointments/booking", label: "Book", icon: CalendarPlus, isPrimary: true },
+    { href: "/patient/queue", label: "Queue", icon: Users, badge: "Live" },
+    { href: "/patient/billing", label: "Billing", icon: CreditCard },
+    { href: "/patient/profile", label: "Profile", icon: User },
   ];
 
   const isActive = (href: string) => {

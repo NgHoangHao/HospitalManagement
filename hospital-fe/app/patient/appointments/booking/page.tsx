@@ -112,10 +112,10 @@ function BookingContent() {
   const filteredDoctors = doctors.filter((d) => d.departmentId === form.departmentId);
 
   const steps = [
-    { num: 1, label: "Chuyên khoa & Dịch vụ", icon: Stethoscope },
-    { num: 2, label: "Chọn Bác sĩ", icon: UserCheck },
-    { num: 3, label: "Ngày & Giờ khám", icon: Calendar },
-    { num: 4, label: "Xác nhận & Thanh toán", icon: CreditCard },
+    { num: 1, label: "Department & Services", icon: Stethoscope },
+    { num: 2, label: "Select Doctor", icon: UserCheck },
+    { num: 3, label: "Date & Time", icon: Calendar },
+    { num: 4, label: "Review & Pay", icon: CreditCard },
   ];
 
   const handleNextStep = () => {
@@ -147,7 +147,7 @@ function BookingContent() {
     return (
       <div className="py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-slate-500">Đang tải biểu mẫu đặt khám Medlink...</p>
+        <p className="text-sm text-slate-500">Loading Medlink booking module...</p>
       </div>
     );
   }
@@ -157,9 +157,9 @@ function BookingContent() {
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Đặt Lịch Khám Trực Tuyến</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Book Doctor Appointment</h1>
           <p className="text-xs text-slate-500">
-            Cấp số thứ tự hàng đợi tự động sau khi hoàn tất thanh toán phí khám ban đầu
+            Instant live queue ticket issuance upon completing initial consultation payment
           </p>
         </div>
         <Link
@@ -167,7 +167,7 @@ function BookingContent() {
           className="text-xs text-teal-600 hover:underline font-semibold flex items-center gap-1 self-start"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Xem lịch đã đặt</span>
+          <span>View My Appointments</span>
         </Link>
       </div>
 
@@ -211,7 +211,7 @@ function BookingContent() {
       {currentStep === 1 && (
         <div className="space-y-6 animate-in fade-in duration-200">
           <div className="space-y-3">
-            <h2 className="text-base font-bold text-slate-900">1. Chọn Chuyên Khoa Khám</h2>
+            <h2 className="text-base font-bold text-slate-900">1. Select Medical Department</h2>
             <DepartmentPicker
               departments={departments}
               selectedId={form.departmentId}
@@ -228,7 +228,7 @@ function BookingContent() {
           </div>
 
           <div className="space-y-3 pt-2">
-            <h2 className="text-base font-bold text-slate-900">2. Chọn Gói Dịch Vụ Khám</h2>
+            <h2 className="text-base font-bold text-slate-900">2. Select Consultation Package</h2>
             <ServicePicker
               services={filteredServices.length > 0 ? filteredServices : services}
               selectedId={form.serviceId}
@@ -242,7 +242,7 @@ function BookingContent() {
               onClick={handleNextStep}
               className="px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center gap-2 shadow-md shadow-teal-600/20 transition-all"
             >
-              <span>Tiếp theo: Chọn Bác sĩ</span>
+              <span>Next: Select Doctor</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -254,19 +254,19 @@ function BookingContent() {
         <div className="space-y-6 animate-in fade-in duration-200">
           <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/70 flex items-center justify-between text-xs">
             <span>
-              Chuyên khoa đang chọn: <strong>{selectedDepartment?.name}</strong>
+              Selected Department: <strong>{selectedDepartment?.name}</strong>
             </span>
             <button
               type="button"
               onClick={() => setCurrentStep(1)}
               className="text-teal-700 font-bold hover:underline"
             >
-              Đổi khoa
+              Change Department
             </button>
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-base font-bold text-slate-900">Danh sách Bác sĩ phụ trách</h2>
+            <h2 className="text-base font-bold text-slate-900">Available Attending Specialists</h2>
             <DoctorPicker
               doctors={filteredDoctors.length > 0 ? filteredDoctors : doctors}
               selectedId={form.doctorId}
@@ -282,14 +282,14 @@ function BookingContent() {
               onClick={handlePrevStep}
               className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-colors"
             >
-              Quay lại
+              Back
             </button>
             <button
               type="button"
               onClick={handleNextStep}
               className="px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center gap-2 shadow-md shadow-teal-600/20 transition-all"
             >
-              <span>Tiếp theo: Chọn Ngày & Giờ</span>
+              <span>Next: Date & Time</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -329,14 +329,14 @@ function BookingContent() {
               onClick={handlePrevStep}
               className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-colors"
             >
-              Quay lại
+              Back
             </button>
             <button
               type="button"
               onClick={handleNextStep}
               className="px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center gap-2 shadow-md shadow-teal-600/20 transition-all"
             >
-              <span>Tiếp theo: Xác nhận thông tin</span>
+              <span>Next: Review & Confirm</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -348,37 +348,37 @@ function BookingContent() {
         <div className="space-y-6 animate-in fade-in duration-200">
           <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-5">
             <h2 className="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
-              Phiếu Đăng Ký Khám Bệnh
+              Outpatient Consultation Registration
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="p-3.5 rounded-2xl bg-slate-50 space-y-2">
-                <span className="font-bold text-slate-700 block">Thông tin bệnh nhân:</span>
-                <p><strong>Họ tên:</strong> {profile?.fullName}</p>
-                <p><strong>Điện thoại:</strong> {profile?.phone}</p>
-                <p><strong>CCCD/Định danh:</strong> {profile?.identityCardNumber}</p>
-                <p><strong>Số thẻ BHYT:</strong> {profile?.healthInsuranceNumber}</p>
+                <span className="font-bold text-slate-700 block">Patient Details:</span>
+                <p><strong>Full Name:</strong> {profile?.fullName}</p>
+                <p><strong>Phone:</strong> {profile?.phone}</p>
+                <p><strong>National/Citizen ID:</strong> {profile?.identityCardNumber}</p>
+                <p><strong>Health Insurance No:</strong> {profile?.healthInsuranceNumber}</p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50 space-y-2">
-                <span className="font-bold text-slate-700 block">Thông tin lịch khám:</span>
-                <p><strong>Chuyên khoa:</strong> {selectedDepartment?.name}</p>
-                <p><strong>Bác sĩ:</strong> {selectedDoctor?.title} {selectedDoctor?.name}</p>
-                <p><strong>Ngày & Giờ:</strong> {form.date} ({form.timeSlot})</p>
-                <p><strong>Phòng khám:</strong> {selectedDoctor?.roomNumber} ({selectedDepartment?.floor})</p>
+                <span className="font-bold text-slate-700 block">Appointment Details:</span>
+                <p><strong>Department:</strong> {selectedDepartment?.name}</p>
+                <p><strong>Attending Doctor:</strong> {selectedDoctor?.title} {selectedDoctor?.name}</p>
+                <p><strong>Date & Time:</strong> {form.date} ({form.timeSlot})</p>
+                <p><strong>Clinic Room:</strong> {selectedDoctor?.roomNumber} ({selectedDepartment?.floor})</p>
               </div>
             </div>
 
             {/* Symptoms Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">
-                Mô tả sơ bộ triệu chứng hoặc lý do khám (Không bắt buộc):
+                Primary symptoms or reason for consultation (Optional):
               </label>
               <textarea
                 value={form.symptoms}
                 onChange={(e) => setForm((prev) => ({ ...prev, symptoms: e.target.value }))}
                 rows={3}
-                placeholder="Ví dụ: Đau đầu, tức ngực về đêm, ho có đờm..."
+                placeholder="E.g., Persistent headache, mild fever, chest pain, coughing..."
                 className="w-full p-3 rounded-2xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
               />
             </div>
@@ -386,13 +386,13 @@ function BookingContent() {
             {/* Fee summary */}
             <div className="p-4 rounded-2xl bg-gradient-to-br from-teal-50 to-cyan-50 border border-teal-200 flex items-center justify-between">
               <div>
-                <span className="text-xs text-slate-600 block">Phí khám ban đầu cần thanh toán:</span>
+                <span className="text-xs text-slate-600 block">Consultation fee payable:</span>
                 <span className="text-xs text-slate-400">
-                  (Theo quy định, số thứ tự khám sẽ được cấp ngay sau khi hoàn tất giao dịch)
+                  (Per clinic policy, an electronic queue number is issued immediately upon completed payment)
                 </span>
               </div>
               <span className="text-xl font-black text-teal-800">
-                {selectedDoctor?.consultationFee.toLocaleString("vi-VN")} đ
+                {selectedDoctor?.consultationFee.toLocaleString("en-US")} VND
               </span>
             </div>
           </div>
@@ -403,7 +403,7 @@ function BookingContent() {
               onClick={handlePrevStep}
               className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-colors"
             >
-              Quay lại
+              Back
             </button>
             <button
               type="button"
@@ -411,7 +411,7 @@ function BookingContent() {
               className="px-8 py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-teal-600/30 transition-all hover:scale-[1.02] active:scale-95"
             >
               <QrCode className="w-5 h-5" />
-              <span>Quét VietQR Thanh toán & Nhận Số Khám</span>
+              <span>Scan VietQR to Pay & Get Queue Ticket</span>
             </button>
           </div>
         </div>
@@ -425,9 +425,9 @@ function BookingContent() {
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-2xl font-black text-slate-900">Đặt Khám & Thanh Toán Thành Công!</h2>
+            <h2 className="text-2xl font-black text-slate-900">Appointment Booked & Paid Successfully!</h2>
             <p className="text-xs text-slate-500">
-              Giao dịch đã được hệ thống bệnh viện xác nhận. Vé số thứ tự của bạn đã được khởi tạo.
+              Payment verified by hospital billing. Your clinic queue ticket has been issued.
             </p>
           </div>
 
@@ -437,13 +437,13 @@ function BookingContent() {
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-teal-200">
-                  VÉ KHÁM ĐIỆN TỬ
+                  ELECTRONIC QUEUE TICKET
                 </span>
                 <h3 className="text-base font-bold mt-1">{createdTicket.departmentName}</h3>
                 <p className="text-xs text-teal-100">{createdTicket.roomNumber} • {createdTicket.floor}</p>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-teal-200 block">Số thứ tự của bạn</span>
+                <span className="text-[10px] text-teal-200 block">Your Ticket Number</span>
                 <span className="text-4xl font-black tracking-tight text-white">
                   {createdTicket.ticketNumber}
                 </span>
@@ -452,11 +452,11 @@ function BookingContent() {
 
             <div className="mt-6 pt-4 border-t border-teal-600/60 grid grid-cols-2 gap-3 text-xs">
               <div>
-                <span className="text-teal-300 block text-[10px]">Bác sĩ phụ trách:</span>
+                <span className="text-teal-300 block text-[10px]">Attending Doctor:</span>
                 <span className="font-semibold text-white">{createdTicket.doctorName}</span>
               </div>
               <div>
-                <span className="text-teal-300 block text-[10px]">Thời gian hẹn:</span>
+                <span className="text-teal-300 block text-[10px]">Appointment Time:</span>
                 <span className="font-semibold text-white">{form.timeSlot}</span>
               </div>
             </div>
@@ -469,13 +469,13 @@ function BookingContent() {
               className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-teal-600/20 transition-all"
             >
               <Users className="w-4 h-4" />
-              <span>Theo dõi hàng đợi Live</span>
+              <span>Track Live Queue</span>
             </Link>
             <Link
               href="/patient/appointments"
               className="w-full sm:w-auto px-6 py-3 rounded-2xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100 transition-colors"
             >
-              Xem danh sách lịch hẹn
+              View My Appointments
             </Link>
           </div>
         </div>
@@ -488,8 +488,8 @@ function BookingContent() {
         onPaymentSuccess={handlePaymentSuccess}
         amount={selectedDoctor?.consultationFee || 250000}
         invoiceCode={`INIT-${Date.now().toString().slice(-6)}`}
-        title={`Phí khám ban đầu: ${selectedDepartment?.name}`}
-        patientName={profile?.fullName || "Bệnh nhân"}
+        title={`Initial Consultation: ${selectedDepartment?.name}`}
+        patientName={profile?.fullName || "Patient"}
       />
     </div>
   );
@@ -501,7 +501,7 @@ export default function AppointmentBookingPage() {
       fallback={
         <div className="py-20 text-center space-y-3">
           <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-slate-500">Đang khởi tạo hệ thống đặt khám...</p>
+          <p className="text-sm text-slate-500">Initializing booking system...</p>
         </div>
       }
     >

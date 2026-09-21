@@ -24,7 +24,8 @@ export const TimeSlotPicker: React.FC<TimeSlotPickerProps> = ({
     const d = new Date();
     d.setDate(d.getDate() + i);
     const dateStr = d.toISOString().split("T")[0];
-    const dayName = i === 0 ? "Hôm nay" : i === 1 ? "Ngày mai" : `Thứ ${d.getDay() + 1 === 1 ? "CN" : d.getDay() + 1}`;
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const dayName = i === 0 ? "Today" : i === 1 ? "Tomorrow" : dayNames[d.getDay()];
     const displayDate = `${d.getDate()}/${d.getMonth() + 1}`;
     return { dateStr, dayName, displayDate };
   });
@@ -38,7 +39,7 @@ export const TimeSlotPicker: React.FC<TimeSlotPickerProps> = ({
       <div className="space-y-2">
         <label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
           <Calendar className="w-4 h-4 text-teal-600" />
-          <span>1. Chọn ngày khám</span>
+          <span>1. Select Date</span>
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
           {days.map((d) => {
@@ -67,14 +68,14 @@ export const TimeSlotPicker: React.FC<TimeSlotPickerProps> = ({
       {/* Time Slots */}
       <div className="space-y-4">
         <label className="text-sm font-bold text-slate-800">
-          2. Chọn khung giờ khám (Slot 30 phút)
+          2. Select Consultation Slot (30-min window)
         </label>
 
         {/* Morning */}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600">
             <Sun className="w-4 h-4" />
-            <span>Buổi sáng (08:00 - 11:30)</span>
+            <span>Morning (08:00 - 11:30)</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
             {morningSlots.map((slot) => {
@@ -105,7 +106,7 @@ export const TimeSlotPicker: React.FC<TimeSlotPickerProps> = ({
         <div className="space-y-2 pt-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
             <Moon className="w-4 h-4" />
-            <span>Buổi chiều (13:30 - 16:30)</span>
+            <span>Afternoon (13:30 - 16:30)</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
             {afternoonSlots.map((slot) => {

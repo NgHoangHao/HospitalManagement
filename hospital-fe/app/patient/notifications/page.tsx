@@ -66,8 +66,8 @@ export default function NotificationsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Trung Tâm Thông Báo</h1>
-          <p className="text-xs text-slate-500">Cập nhật tức thời về lịch hẹn, số thứ tự hàng đợi và kết quả khám</p>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Notification Center</h1>
+          <p className="text-xs text-slate-500">Real-time alerts regarding doctor visits, live queue status, and clinical reports</p>
         </div>
 
         <button
@@ -76,18 +76,18 @@ export default function NotificationsPage() {
           className="text-xs text-teal-700 hover:text-teal-800 font-bold self-start sm:self-auto flex items-center gap-1"
         >
           <Check className="w-3.5 h-3.5" />
-          <span>Đánh dấu đã đọc tất cả</span>
+          <span>Mark all as read</span>
         </button>
       </div>
 
       {/* Categories Filter */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200">
         {[
-          { key: "ALL", label: "Tất cả" },
-          { key: "QUEUE", label: "Hàng đợi Live" },
-          { key: "BILLING", label: "Viện phí & QR" },
-          { key: "APPOINTMENT", label: "Lịch hẹn" },
-          { key: "RECORD", label: "Kết quả y tế" },
+          { key: "ALL", label: "All" },
+          { key: "QUEUE", label: "Live Queue" },
+          { key: "BILLING", label: "Billing & Payments" },
+          { key: "APPOINTMENT", label: "Appointments" },
+          { key: "RECORD", label: "Clinical Records" },
         ].map((t) => (
           <button
             key={t.key}
@@ -139,7 +139,7 @@ export default function NotificationsPage() {
                     onClick={() => handleMarkAsRead(n.id)}
                     className="p-2 rounded-xl text-teal-600 hover:bg-teal-50 text-xs font-bold transition-colors flex items-center gap-1"
                   >
-                    <span>Xem</span>
+                    <span>View</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </Link>
                 )}
@@ -150,8 +150,8 @@ export default function NotificationsPage() {
       ) : (
         <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-3">
           <Bell className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="font-bold text-slate-700">Không có thông báo nào</h3>
-          <p className="text-xs text-slate-400">Các thông báo cập nhật về khám bệnh sẽ xuất hiện tại đây.</p>
+          <h3 className="font-bold text-slate-700">No Notifications Found</h3>
+          <p className="text-xs text-slate-400">Clinical appointment alerts and medical updates will appear here.</p>
         </div>
       )}
     </div>

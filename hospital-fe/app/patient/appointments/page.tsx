@@ -42,21 +42,21 @@ export default function AppointmentsListPage() {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
             <Clock className="w-3.5 h-3.5" />
-            Sắp diễn ra
+            Upcoming
           </span>
         );
       case "COMPLETED":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Đã hoàn tất khám
+            Completed
           </span>
         );
       case "CANCELLED":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
             <XCircle className="w-3.5 h-3.5" />
-            Đã hủy
+            Cancelled
           </span>
         );
       default:
@@ -69,9 +69,9 @@ export default function AppointmentsListPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Lịch Hẹn Của Tôi</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">My Appointments</h1>
           <p className="text-xs text-slate-500">
-            Theo dõi danh sách các cuộc hẹn khám bệnh, số thứ tự và tình trạng thanh toán phí khám
+            Track and manage your scheduled consultations, queue tickets, and payment statuses
           </p>
         </div>
         <Link
@@ -79,17 +79,17 @@ export default function AppointmentsListPage() {
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-md shadow-teal-600/20 transition-all self-start sm:self-auto"
         >
           <CalendarPlus className="w-4 h-4" />
-          <span>Đặt lịch khám mới</span>
+          <span>Book New Appointment</span>
         </Link>
       </div>
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200">
         {[
-          { key: "ALL", label: "Tất cả" },
-          { key: "UPCOMING", label: "Sắp tới" },
-          { key: "COMPLETED", label: "Đã khám" },
-          { key: "CANCELLED", label: "Đã hủy" },
+          { key: "ALL", label: "All" },
+          { key: "UPCOMING", label: "Upcoming" },
+          { key: "COMPLETED", label: "Completed" },
+          { key: "CANCELLED", label: "Cancelled" },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -132,28 +132,28 @@ export default function AppointmentsListPage() {
                     {apt.doctorTitle} {apt.doctorName}
                   </h3>
                   <p className="text-xs text-slate-500">{apt.serviceName}</p>
-                  <p className="text-xs text-slate-400">Mã lịch hẹn: {apt.code}</p>
+                  <p className="text-xs text-slate-400">Appointment Code: {apt.code}</p>
                 </div>
               </div>
 
               {/* Date, Time & Room */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-2xl md:min-w-[280px]">
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Ngày khám</span>
+                  <span className="text-slate-400 block text-[10px]">Date</span>
                   <span className="font-bold text-slate-800">{apt.date}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Khung giờ</span>
+                  <span className="text-slate-400 block text-[10px]">Time Slot</span>
                   <span className="font-bold text-teal-700">{apt.timeSlot}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Phòng khám</span>
+                  <span className="text-slate-400 block text-[10px]">Clinic Room</span>
                   <span className="font-bold text-slate-800">{apt.roomNumber} ({apt.floor})</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Số thứ tự</span>
+                  <span className="text-slate-400 block text-[10px]">Queue Number</span>
                   <span className="font-black text-teal-800 text-sm">
-                    {apt.queueTicketNumber || "Chưa cấp"}
+                    {apt.queueTicketNumber || "Pending"}
                   </span>
                 </div>
               </div>
@@ -166,7 +166,7 @@ export default function AppointmentsListPage() {
                     className="w-full sm:w-auto px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold text-center transition-colors flex items-center justify-center gap-1.5 shadow-xs"
                   >
                     <Users className="w-3.5 h-3.5" />
-                    <span>Xem số chờ</span>
+                    <span>View Queue</span>
                   </Link>
                 )}
                 {apt.status === "COMPLETED" && (
@@ -175,7 +175,7 @@ export default function AppointmentsListPage() {
                     className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-700 text-xs font-bold text-center transition-colors flex items-center justify-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Xem bệnh án</span>
+                    <span>Medical Record</span>
                   </Link>
                 )}
                 <button
@@ -183,7 +183,7 @@ export default function AppointmentsListPage() {
                   onClick={() => setSelectedApt(apt)}
                   className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold text-center transition-colors"
                 >
-                  Chi tiết
+                  Details
                 </button>
               </div>
             </div>
@@ -194,15 +194,15 @@ export default function AppointmentsListPage() {
           <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
             <CalendarCheck2 className="w-6 h-6" />
           </div>
-          <h3 className="font-bold text-slate-800 text-base">Không có lịch hẹn nào</h3>
+          <h3 className="font-bold text-slate-800 text-base">No Appointments Found</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Bạn hiện tại không có cuộc hẹn khám nào trong mục này. Hãy bấm đặt lịch mới khi có nhu cầu.
+            You do not have any scheduled appointments under this tab. Click below to book an appointment.
           </p>
           <Link
             href="/patient/appointments/booking"
             className="inline-block px-5 py-2.5 bg-teal-600 text-white rounded-2xl text-xs font-bold hover:bg-teal-700 transition-colors shadow-xs"
           >
-            Đặt lịch khám ngay
+            Book Appointment Now
           </Link>
         </div>
       )}
@@ -212,53 +212,53 @@ export default function AppointmentsListPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-100 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-base">Chi Tiết Lịch Hẹn</h3>
+              <h3 className="font-bold text-slate-900 text-base">Appointment Details</h3>
               <button
                 onClick={() => setSelectedApt(null)}
                 className="text-slate-400 hover:text-slate-700 text-xs font-bold"
               >
-                Đóng
+                Close
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Mã lịch hẹn:</span>
+                <span className="text-slate-500">Appointment Code:</span>
                 <span className="font-mono font-bold text-slate-800">{selectedApt.code}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Bác sĩ khám:</span>
+                <span className="text-slate-500">Attending Doctor:</span>
                 <span className="font-bold text-slate-800">{selectedApt.doctorTitle} {selectedApt.doctorName}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Chuyên khoa:</span>
+                <span className="text-slate-500">Department:</span>
                 <span className="font-semibold text-teal-700">{selectedApt.departmentName}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Dịch vụ khám:</span>
+                <span className="text-slate-500">Consultation Package:</span>
                 <span className="font-medium text-slate-800">{selectedApt.serviceName}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Ngày & Giờ:</span>
+                <span className="text-slate-500">Date & Time:</span>
                 <span className="font-bold text-slate-800">{selectedApt.date} ({selectedApt.timeSlot})</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Phòng khám:</span>
+                <span className="text-slate-500">Clinic Room:</span>
                 <span className="font-bold text-slate-800">{selectedApt.roomNumber} ({selectedApt.floor})</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Số thứ tự khám:</span>
-                <span className="font-black text-teal-700 text-sm">{selectedApt.queueTicketNumber || "Chưa cấp"}</span>
+                <span className="text-slate-500">Queue Number:</span>
+                <span className="font-black text-teal-700 text-sm">{selectedApt.queueTicketNumber || "Pending"}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Phí khám ban đầu:</span>
+                <span className="text-slate-500">Consultation Fee:</span>
                 <span className="font-bold text-slate-800">
-                  {selectedApt.consultationFee.toLocaleString("vi-VN")} đ (Đã thanh toán)
+                  {selectedApt.consultationFee.toLocaleString("en-US")} VND (Paid)
                 </span>
               </div>
               {selectedApt.notes && (
                 <div className="py-1.5">
-                  <span className="text-slate-500 block mb-1">Ghi chú triệu chứng:</span>
+                  <span className="text-slate-500 block mb-1">Symptoms / Notes:</span>
                   <p className="bg-slate-50 p-2 rounded-xl text-slate-700 italic">{selectedApt.notes}</p>
                 </div>
               )}
@@ -268,7 +268,7 @@ export default function AppointmentsListPage() {
               onClick={() => setSelectedApt(null)}
               className="w-full py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-colors"
             >
-              Đã hiểu
+              Close Window
             </button>
           </div>
         </div>

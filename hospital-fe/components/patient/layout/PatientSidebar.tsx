@@ -23,14 +23,14 @@ import { ImageIcon } from "@/public/image";
 
 const patientNavigation = [
   { name: "Dashboard", href: "/patient/dashboard", icon: LayoutDashboard },
-  { name: "Đặt lịch khám", href: "/patient/appointments/booking", icon: CalendarPlus },
-  { name: "Lịch hẹn", href: "/patient/appointments", icon: Calendar },
-  { name: "Hàng đợi Live", href: "/patient/queue", icon: Users, badge: "Live" },
-  { name: "Viện phí & QR", href: "/patient/billing", icon: CreditCard },
-  { name: "Sổ bệnh án", href: "/patient/records", icon: FileText },
-  { name: "Tư vấn Bác sĩ", href: "/patient/chat", icon: MessageSquare },
-  { name: "Thông báo", href: "/patient/notifications", icon: Bell },
-  { name: "Hồ sơ cá nhân", href: "/patient/profile", icon: User },
+  { name: "Book Appointment", href: "/patient/appointments/booking", icon: CalendarPlus },
+  { name: "My Appointments", href: "/patient/appointments", icon: Calendar },
+  { name: "Live Queue", href: "/patient/queue", icon: Users, badge: "Live" },
+  { name: "Billing & Invoices", href: "/patient/billing", icon: CreditCard },
+  { name: "Medical Records", href: "/patient/records", icon: FileText },
+  { name: "Doctor Consultation", href: "/patient/chat", icon: MessageSquare },
+  { name: "Notifications", href: "/patient/notifications", icon: Bell },
+  { name: "Personal Profile", href: "/patient/profile", icon: User },
 ];
 
 interface PatientSidebarProps {
@@ -59,7 +59,7 @@ export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
               </span>
             </div>
             <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider -mt-1">
-              Cổng Bệnh Nhân
+              Patient Portal
             </p>
           </div>
         </Link>
@@ -67,7 +67,7 @@ export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
           <button
             onClick={onClose}
             className="lg:hidden p-1.5 rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            aria-label="Đóng menu"
+            aria-label="Close menu"
           >
             <X className="w-5 h-5" />
           </button>
@@ -132,10 +132,10 @@ export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
         <div className="relative rounded-xl bg-sidebar-accent/50 p-3.5 border border-sidebar-border">
           <div className="flex items-center gap-2 text-sidebar-accent-foreground mb-1 font-semibold text-xs">
             <PhoneCall className="h-4 w-4 text-sidebar-primary" />
-            <span>Hỗ trợ Y tế 24/7</span>
+            <span>24/7 Medical Support</span>
           </div>
           <p className="text-[11px] text-muted-foreground mb-2 leading-relaxed">
-            Tổng đài cấp cứu & tư vấn sức khỏe bệnh viện
+            Emergency hotline & clinical advisory
           </p>
           <a
             href="tel:19001234"
@@ -150,7 +150,7 @@ export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
           className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors"
         >
           <LogOut className="h-4 w-4 text-sidebar-foreground/50" />
-          <span>Đăng xuất</span>
+          <span>Sign Out</span>
         </Link>
       </div>
     </aside>

@@ -154,12 +154,12 @@ export const patientService = {
       patientId: profile.id,
       patientName: profile.fullName,
       type: "INITIAL",
-      title: `Phí khám ban đầu (${dept.name} - ${doctor.roomNumber})`,
+      title: `Initial Consultation Fee (${dept.name} - ${doctor.roomNumber})`,
       totalAmount: doctor.consultationFee,
       status: "PAID",
       createdAt: new Date().toISOString().replace("T", " ").slice(0, 16),
       paidAt: new Date().toISOString().replace("T", " ").slice(0, 16),
-      paymentMethod: "VietQR Banking (Đã thanh toán)",
+      paymentMethod: "VietQR Online Banking (Verified)",
       doctorName: `${doctor.title} ${doctor.name}`,
       departmentName: dept.name,
       items: [
@@ -226,7 +226,7 @@ export const patientService = {
             ...inv,
             status: "PAID" as const,
             paidAt: new Date().toISOString().replace("T", " ").slice(0, 16),
-            paymentMethod: "VietQR Banking (Xác nhận thành công)",
+            paymentMethod: "VietQR Online Banking (Payment Verified)",
           }
         : inv
     );

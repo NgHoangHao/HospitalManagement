@@ -222,8 +222,8 @@ export interface PatientProfile {
   phone: string;
   avatar: string;
   dateOfBirth: string;
-  gender: "Nam" | "Nữ" | "Khác";
-  identityCardNumber: string; // CCCD
+  gender: "Male" | "Female" | "Other" | "Nam" | "Nữ" | "Khác";
+  identityCardNumber: string; // National/Citizen ID
   healthInsuranceNumber: string; // Số thẻ BHYT
   address: string;
   bloodGroup: string;

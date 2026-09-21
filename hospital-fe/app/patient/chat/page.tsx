@@ -58,19 +58,19 @@ export default function PatientChatPage() {
     // Optional simulated doctor reply after 1.5s
     setTimeout(async () => {
       const replies = [
-        "Tôi đã nhận được thông tin. Bạn tiếp tục duy trì uống thuốc theo đúng đơn nhé!",
-        "Nếu có biểu hiện chóng mặt bất thường, hãy đến ngay phòng khám để tôi kiểm tra lại.",
-        "Chỉ số như vậy rất tốt. Hẹn gặp bạn ở buổi tái khám tới.",
+        "I have received your update. Please continue your prescribed dosage as instructed.",
+        "If you notice unusual dizziness or chest discomfort, please return to the clinic for a re-check.",
+        "Those readings look very good. See you at your next scheduled visit.",
       ];
       const randomReply = replies[Math.floor(Math.random() * replies.length)];
       const doctorMsg: ChatMessage = {
         id: `MSG-${Date.now()}`,
         conversationId: activeConvId,
         senderId: activeConv?.doctorId || "DOC",
-        senderName: activeConv?.doctorName || "Bác sĩ",
+        senderName: activeConv?.doctorName || "Doctor",
         senderRole: "DOCTOR",
         text: randomReply,
-        timestamp: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        timestamp: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
         isRead: true,
       };
       setMessages((prev) => [...prev, doctorMsg]);
@@ -78,16 +78,16 @@ export default function PatientChatPage() {
   };
 
   const quickPrompts = [
-    "Huyết áp sáng nay của em là 120/80 mmHg ạ.",
-    "Bác sĩ cho em hỏi thuốc uống trước hay sau ăn?",
-    "Em cảm thấy triệu chứng đã giảm nhiều rồi ạ.",
+    "My morning blood pressure was 120/80 mmHg.",
+    "Doctor, should I take this medicine before or after meals?",
+    "My symptoms have significantly improved today.",
   ];
 
   if (loading) {
     return (
       <div className="py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-slate-500">Đang tải cuộc trò chuyện với bác sĩ...</p>
+        <p className="text-sm text-slate-500">Loading conversation with doctor...</p>
       </div>
     );
   }
@@ -96,9 +96,9 @@ export default function PatientChatPage() {
     <div className="max-w-5xl mx-auto space-y-4">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tư Vấn & Trao Đổi Sau Khám</h1>
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Doctor Consultation & Post-Visit Chat</h1>
         <p className="text-xs text-slate-500">
-          Kênh liên lạc trực tiếp với Bác sĩ điều trị để hỏi đáp đơn thuốc và theo dõi tiến trình hồi phục
+          Direct communication channel with your attending physician for prescription inquiries and recovery monitoring
         </p>
       </div>
 
@@ -107,7 +107,7 @@ export default function PatientChatPage() {
         {/* Left Sidebar: Conversation List */}
         <div className="border-r border-slate-100 flex flex-col h-full bg-slate-50/50">
           <div className="p-4 border-b border-slate-100">
-            <h3 className="font-bold text-slate-900 text-sm">Danh Sách Bác Sĩ Của Bạn</h3>
+            <h3 className="font-bold text-slate-900 text-sm">Your Attending Doctors</h3>
           </div>
 
           <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
@@ -147,7 +147,7 @@ export default function PatientChatPage() {
           </div>
 
           <div className="p-3 border-t border-slate-100 text-[11px] text-slate-400 bg-white text-center">
-            Hỗ trợ tư vấn trong khung giờ hành chính
+            Specialist support available during hospital clinic hours
           </div>
         </div>
 
@@ -169,7 +169,7 @@ export default function PatientChatPage() {
                     <span>•</span>
                     <span className="text-emerald-600 font-semibold flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Đang trực tuyến
+                      Online
                     </span>
                   </div>
                 </div>
@@ -179,7 +179,7 @@ export default function PatientChatPage() {
                 <a
                   href="tel:19001234"
                   className="p-2 rounded-xl text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors"
-                  title="Gọi tổng đài tư vấn"
+                  title="Call medical helpline"
                 >
                   <PhoneCall className="w-4 h-4" />
                 </a>
@@ -190,7 +190,7 @@ export default function PatientChatPage() {
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               <div className="text-center my-2">
                 <span className="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">
-                  Cuộc trò chuyện bảo mật y tế Medlink EMR
+                  Encrypted Medlink EMR Clinical Messaging
                 </span>
               </div>
 
@@ -223,7 +223,7 @@ export default function PatientChatPage() {
             {/* Quick Suggested Prompts */}
             <div className="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
               <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-teal-600" /> Gợi ý nhanh:
+                <Sparkles className="w-3 h-3 text-teal-600" /> Quick prompts:
               </span>
               {quickPrompts.map((p, idx) => (
                 <button
@@ -243,7 +243,7 @@ export default function PatientChatPage() {
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Nhập tin nhắn tư vấn cho bác sĩ..."
+                placeholder="Type your message or question for the doctor..."
                 className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
               />
               <button
@@ -257,7 +257,7 @@ export default function PatientChatPage() {
           </div>
         ) : (
           <div className="md:col-span-2 flex items-center justify-center text-slate-400 text-xs">
-            Chọn một bác sĩ từ danh sách để bắt đầu trò chuyện
+            Select a doctor from the list to begin conversation
           </div>
         )}
       </div>

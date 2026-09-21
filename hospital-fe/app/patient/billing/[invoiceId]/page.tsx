@@ -46,7 +46,7 @@ export default function InvoiceDetailPage() {
     return (
       <div className="py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-slate-500">Đang tải chi tiết hóa đơn viện phí...</p>
+        <p className="text-sm text-slate-500">Loading invoice details...</p>
       </div>
     );
   }
@@ -55,13 +55,13 @@ export default function InvoiceDetailPage() {
     return (
       <div className="max-w-md mx-auto py-16 text-center bg-white rounded-3xl border border-slate-200 p-8 space-y-4">
         <Receipt className="w-12 h-12 text-slate-300 mx-auto" />
-        <h2 className="text-lg font-bold text-slate-800">Không tìm thấy hóa đơn</h2>
-        <p className="text-xs text-slate-500">Mã hóa đơn không tồn tại hoặc đã bị xóa khỏi hệ thống.</p>
+        <h2 className="text-lg font-bold text-slate-800">Invoice Not Found</h2>
+        <p className="text-xs text-slate-500">The requested invoice code does not exist or has been removed from the system.</p>
         <Link
           href="/patient/billing"
           className="inline-block px-5 py-2.5 bg-teal-600 text-white rounded-2xl text-xs font-bold"
         >
-          Quay lại danh sách
+          Back to Billing
         </Link>
       </div>
     );
@@ -76,7 +76,7 @@ export default function InvoiceDetailPage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-700 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Quay lại Viện phí & Hóa đơn</span>
+          <span>Back to Billing & Invoices</span>
         </Link>
 
         <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export default function InvoiceDetailPage() {
             className="px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>In phiếu</span>
+            <span>Print Invoice</span>
           </button>
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function InvoiceDetailPage() {
         {invoice.status === "PAID" && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-10 rotate-[-25deg] select-none">
             <span className="text-7xl sm:text-8xl font-black text-emerald-800 border-8 border-emerald-800 p-4 rounded-3xl">
-              ĐÃ THANH TOÁN
+              PAID
             </span>
           </div>
         )}
@@ -111,20 +111,20 @@ export default function InvoiceDetailPage() {
               </div>
               <div>
                 <h2 className="font-extrabold text-base text-slate-900 tracking-tight">
-                  BỆNH VIỆN QUỐC TẾ MEDLINK
+                  MEDLINK INTERNATIONAL HOSPITAL
                 </h2>
-                <p className="text-[11px] text-slate-400">Trực thuộc Trường Đại học Quốc tế Miền Đông (EIU)</p>
+                <p className="text-[11px] text-slate-400">Affiliated with Eastern International University (EIU)</p>
               </div>
             </div>
-            <p className="text-xs text-slate-500 mt-2">Đường Nam Kỳ Khởi Nghĩa, P. Hòa Phú, TP. Thủ Dầu Một, Bình Dương</p>
+            <p className="text-xs text-slate-500 mt-2">Nam Ky Khoi Nghia St., Hoa Phu Ward, Thu Dau Mot City, Binh Duong</p>
           </div>
 
           <div className="text-left sm:text-right space-y-1">
             <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-              HÓA ĐƠN ĐIỆN TỬ
+              ELECTRONIC INVOICE
             </span>
             <p className="font-mono font-bold text-sm text-slate-800">{invoice.code}</p>
-            <p className="text-xs text-slate-400">Ngày phát hành: {invoice.createdAt}</p>
+            <p className="text-xs text-slate-400">Issue Date: {invoice.createdAt}</p>
           </div>
         </div>
 
@@ -134,24 +134,24 @@ export default function InvoiceDetailPage() {
             {invoice.title}
           </h1>
           <p className="text-xs text-teal-700 font-semibold">
-            {invoice.type === "INITIAL" ? "Giai đoạn 1: Phí khám ban đầu" : "Giai đoạn 2: Quyết toán viện phí & Đơn thuốc"}
+            {invoice.type === "INITIAL" ? "Phase 1: Initial Consultation Deposit" : "Phase 2: Outpatient Settlement & Prescriptions"}
           </p>
         </div>
 
         {/* Patient & Doctor metadata */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
           <div className="space-y-1">
-            <p><strong>Bệnh nhân:</strong> {invoice.patientName}</p>
-            <p><strong>Mã hồ sơ:</strong> {invoice.patientId}</p>
-            <p><strong>Đối tượng:</strong> BHYT / Khám dịch vụ</p>
+            <p><strong>Patient:</strong> {invoice.patientName}</p>
+            <p><strong>Medical Record ID:</strong> {invoice.patientId}</p>
+            <p><strong>Coverage:</strong> Health Insurance / Outpatient</p>
           </div>
           <div className="space-y-1">
-            <p><strong>Khoa khám:</strong> {invoice.departmentName || "Đa khoa"}</p>
-            <p><strong>Bác sĩ phụ trách:</strong> {invoice.doctorName || "Hệ thống"}</p>
+            <p><strong>Department:</strong> {invoice.departmentName || "General Medicine"}</p>
+            <p><strong>Attending Specialist:</strong> {invoice.doctorName || "Staff Specialist"}</p>
             <p>
-              <strong>Trạng thái: </strong>
+              <strong>Payment Status: </strong>
               <span className={invoice.status === "PAID" ? "text-emerald-700 font-bold" : "text-amber-700 font-bold"}>
-                {invoice.status === "PAID" ? "Đã thanh toán đầy đủ" : "Chờ thanh toán qua VietQR"}
+                {invoice.status === "PAID" ? "Fully Settled" : "Pending VietQR Payment"}
               </span>
             </p>
           </div>
@@ -160,18 +160,18 @@ export default function InvoiceDetailPage() {
         {/* Itemized Table */}
         <div className="space-y-3">
           <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
-            Bảng Kê Chi Tiết Các Khoản Chi Phí
+            Itemized Fee & Prescription Breakdown
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b-2 border-slate-200 text-slate-500">
-                  <th className="py-2.5 font-bold">STT</th>
-                  <th className="py-2.5 font-bold">Nội dung chi phí / Tên thuốc</th>
-                  <th className="py-2.5 font-bold text-center">Phân loại</th>
-                  <th className="py-2.5 font-bold text-center">Số lượng</th>
-                  <th className="py-2.5 font-bold text-right">Đơn giá</th>
-                  <th className="py-2.5 font-bold text-right">Thành tiền</th>
+                  <th className="py-2.5 font-bold">No.</th>
+                  <th className="py-2.5 font-bold">Item Description / Medication</th>
+                  <th className="py-2.5 font-bold text-center">Category</th>
+                  <th className="py-2.5 font-bold text-center">Qty</th>
+                  <th className="py-2.5 font-bold text-right">Unit Price</th>
+                  <th className="py-2.5 font-bold text-right">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -182,18 +182,18 @@ export default function InvoiceDetailPage() {
                     <td className="py-3 text-center">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
                         {item.category === "CONSULTATION"
-                          ? "Khám bệnh"
+                          ? "Consultation"
                           : item.category === "LAB_TEST"
-                          ? "Xét nghiệm / CĐHA"
-                          : "Thuốc kê đơn"}
+                          ? "Diagnostics / Lab"
+                          : "Prescription"}
                       </span>
                     </td>
                     <td className="py-3 text-center font-medium">{item.quantity}</td>
                     <td className="py-3 text-right text-slate-600">
-                      {item.unitPrice.toLocaleString("vi-VN")} đ
+                      {item.unitPrice.toLocaleString("en-US")} VND
                     </td>
                     <td className="py-3 text-right font-bold text-slate-900">
-                      {item.totalPrice.toLocaleString("vi-VN")} đ
+                      {item.totalPrice.toLocaleString("en-US")} VND
                     </td>
                   </tr>
                 ))}
@@ -209,17 +209,17 @@ export default function InvoiceDetailPage() {
               <>
                 <p className="flex items-center gap-1 text-emerald-700 font-semibold">
                   <CheckCircle2 className="w-4 h-4" />
-                  Giao dịch hoàn tất lúc {invoice.paidAt}
+                  Transaction verified at {invoice.paidAt}
                 </p>
-                <p>Phương thức: {invoice.paymentMethod}</p>
+                <p>Payment Method: {invoice.paymentMethod}</p>
               </>
             )}
           </div>
 
           <div className="text-right space-y-1 w-full sm:w-auto">
-            <span className="text-xs text-slate-400 block">Tổng thanh toán:</span>
+            <span className="text-xs text-slate-400 block">Total Payable:</span>
             <span className="text-2xl sm:text-3xl font-black text-rose-600">
-              {invoice.totalAmount.toLocaleString("vi-VN")} đ
+              {invoice.totalAmount.toLocaleString("en-US")} VND
             </span>
           </div>
         </div>
@@ -233,7 +233,7 @@ export default function InvoiceDetailPage() {
               className="w-full py-4 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-xl shadow-amber-600/30 flex items-center justify-center gap-2 transition-all"
             >
               <QrCode className="w-5 h-5" />
-              <span>Quét Mã VietQR Thanh Toán Hóa Đơn Này Ngay</span>
+              <span>Scan VietQR to Settle This Invoice Now</span>
             </button>
           </div>
         )}

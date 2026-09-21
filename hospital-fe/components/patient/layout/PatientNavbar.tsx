@@ -36,13 +36,13 @@ export const PatientNavbar: React.FC = () => {
   const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
 
   const navLinks = [
-    { href: "/patient/dashboard", label: "Tổng quan", icon: HeartPulse },
-    { href: "/patient/appointments/booking", label: "Đặt lịch khám", icon: CalendarPlus, highlight: true },
-    { href: "/patient/appointments", label: "Lịch hẹn", icon: CalendarCheck2 },
-    { href: "/patient/queue", label: "Hàng đợi Live", icon: Users, badge: "Live" },
-    { href: "/patient/billing", label: "Viện phí & Hóa đơn", icon: CreditCard },
-    { href: "/patient/records", label: "Sổ bệnh án", icon: FileText },
-    { href: "/patient/chat", label: "Bác sĩ tư vấn", icon: MessageSquare },
+    { href: "/patient/dashboard", label: "Dashboard", icon: HeartPulse },
+    { href: "/patient/appointments/booking", label: "Book Appointment", icon: CalendarPlus, highlight: true },
+    { href: "/patient/appointments", label: "My Appointments", icon: CalendarCheck2 },
+    { href: "/patient/queue", label: "Live Queue", icon: Users, badge: "Live" },
+    { href: "/patient/billing", label: "Billing & Invoices", icon: CreditCard },
+    { href: "/patient/records", label: "Medical Records", icon: FileText },
+    { href: "/patient/chat", label: "Doctor Consultation", icon: MessageSquare },
   ];
 
   const isActive = (href: string) => {
@@ -59,9 +59,9 @@ export const PatientNavbar: React.FC = () => {
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/20 text-white">
-              Cổng Bệnh Nhân 24/7
+              24/7 Patient Portal
             </span>
-            <span className="hidden sm:inline text-teal-50">Hệ thống Bệnh viện Quốc tế Medlink - EIU Campus</span>
+            <span className="hidden sm:inline text-teal-50">Medlink International Hospital System - EIU Campus</span>
           </div>
           <div className="flex items-center gap-4">
             <a
@@ -69,7 +69,7 @@ export const PatientNavbar: React.FC = () => {
               className="flex items-center gap-1.5 font-medium hover:text-teal-100 transition-colors"
             >
               <PhoneCall className="w-3.5 h-3.5" />
-              <span>Cấp cứu: 1900 1234</span>
+              <span>Emergency: 1900 1234</span>
             </a>
           </div>
         </div>
@@ -90,7 +90,7 @@ export const PatientNavbar: React.FC = () => {
                   Patient
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 hidden sm:block">Chăm sóc sức khỏe toàn diện</p>
+              <p className="text-[11px] text-slate-500 hidden sm:block">Comprehensive Healthcare Services</p>
             </div>
           </Link>
 
@@ -130,7 +130,7 @@ export const PatientNavbar: React.FC = () => {
               <button
                 onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
                 className="relative p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-                aria-label="Thông báo"
+                aria-label="Notifications"
               >
                 <Bell className="w-5 h-5" />
                 {unreadNotifCount > 0 && (
@@ -142,13 +142,13 @@ export const PatientNavbar: React.FC = () => {
               {notifDropdownOpen && (
                 <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-50">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <h3 className="font-semibold text-slate-800 text-sm">Thông báo gần đây</h3>
+                    <h3 className="font-semibold text-slate-800 text-sm">Recent Notifications</h3>
                     <Link
                       href="/patient/notifications"
                       onClick={() => setNotifDropdownOpen(false)}
                       className="text-xs text-teal-600 hover:underline font-medium"
                     >
-                      Xem tất cả
+                      View all
                     </Link>
                   </div>
                   <div className="mt-2 divide-y divide-slate-50 max-h-72 overflow-y-auto">
@@ -185,9 +185,9 @@ export const PatientNavbar: React.FC = () => {
               </div>
               <div className="hidden md:block text-left">
                 <p className="text-xs font-semibold text-slate-800 leading-tight">
-                  {profile?.fullName || "Bệnh nhân"}
+                  {profile?.fullName || "Patient"}
                 </p>
-                <p className="text-[10px] text-slate-500">Mã: {profile?.id || "PAT-001"}</p>
+                <p className="text-[10px] text-slate-500">ID: {profile?.id || "PAT-001"}</p>
               </div>
             </Link>
 

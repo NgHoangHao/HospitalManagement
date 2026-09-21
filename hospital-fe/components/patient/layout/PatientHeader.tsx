@@ -56,7 +56,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
             size="icon"
             className="lg:hidden text-foreground hover:bg-muted rounded-xl"
             onClick={onMenuClick}
-            aria-label="Mở menu"
+            aria-label="Open menu"
           >
             <Menu className="h-5 w-5" />
           </Button>
@@ -65,7 +65,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
           <div className="relative w-full max-w-md hidden md:block">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Tìm kiếm bác sĩ, chuyên khoa, dịch vụ khám..."
+              placeholder="Search doctors, departments, medical services..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 h-10 rounded-xl bg-muted/60 border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-primary focus-visible:border-primary text-xs"
@@ -81,7 +81,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
               variant="ghost"
               size="icon"
               className="relative text-foreground hover:bg-muted rounded-xl"
-              aria-label="Thông báo"
+              aria-label="Notifications"
             >
               <Bell className="h-5 w-5 text-muted-foreground" />
               {unreadCount > 0 && (
@@ -96,7 +96,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
               variant="ghost"
               size="icon"
               className="text-foreground hover:bg-muted rounded-xl hidden sm:inline-flex"
-              aria-label="Cài đặt hồ sơ"
+              aria-label="Profile settings"
             >
               <Settings className="h-5 w-5 text-muted-foreground" />
             </Button>
@@ -117,13 +117,13 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
 
             <div className="text-left hidden sm:block">
               <p className="text-sm font-semibold text-foreground leading-tight">
-                {profile?.fullName || "Hoàng Anh Kiệt"}
+                {profile?.fullName || "Alexander Vance"}
               </p>
               <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
                 <span className="text-[10px] font-bold text-primary bg-secondary px-1.5 py-0.2 rounded">
-                  Bệnh nhân
+                  Patient
                 </span>
-                <span>• Mã: {profile?.id || "PAT-00101"}</span>
+                <span>• ID: {profile?.id || "PAT-00101"}</span>
               </p>
             </div>
 
@@ -131,7 +131,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors outline-hidden"
-                aria-label="Menu bệnh nhân"
+                aria-label="Patient menu"
               >
                 <ChevronDown className="h-4 w-4" />
               </DropdownMenuTrigger>
@@ -149,7 +149,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
                         {profile?.email}
                       </p>
                       <p className="text-[11px] text-primary font-medium">
-                        BHYT: {profile?.healthInsuranceNumber}
+                        Insurance: {profile?.healthInsuranceNumber}
                       </p>
                     </div>
                   </DropdownMenuLabel>
@@ -159,14 +159,14 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
                     className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
                   >
                     <User className="mr-2 h-4 w-4 text-primary" />
-                    <span>Hồ sơ cá nhân & CCCD</span>
+                    <span>Personal Profile & National ID</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => router.push("/patient/records")}
                     className="focus:bg-muted focus:text-foreground rounded-lg cursor-pointer px-2 py-1.5 text-xs flex items-center"
                   >
                     <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
-                    <span>Sổ bệnh án & Đơn thuốc</span>
+                    <span>Medical Records & Prescriptions</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border" />
                   <DropdownMenuItem
@@ -174,7 +174,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
                     className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 rounded-lg cursor-pointer px-2 py-1.5 text-xs font-semibold flex items-center"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
-                    <span>Đăng xuất</span>
+                    <span>Sign Out</span>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
