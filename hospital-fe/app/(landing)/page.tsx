@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import Dashboard from "@/app/department-manager/(dashboard)/page";
 import {
   motion,
   useInView,
@@ -177,7 +176,7 @@ function Navbar() {
       className={cn(
         "fixed top-0 inset-x-0 z-50 transition-all duration-300",
         scrolled
-          ? "bg-white/95 backdrop-blur border-b border-denim-100 shadow-sm"
+          ? "bg-white/95 backdrop-blur border-b border-border shadow-sm"
           : "bg-transparent"
       )}
     >
@@ -188,11 +187,11 @@ function Navbar() {
             <motion.div
               whileHover={{ scale: 1.08, rotate: 3 }}
               whileTap={{ scale: 0.95 }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-denim-500 text-white font-bold text-base shadow-md shadow-denim-500/30"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-base shadow-md shadow-primary/30"
             >
               S
             </motion.div>
-            <span className="font-bold text-xl text-denim-950 tracking-tight">SMARTCARE</span>
+            <span className="font-bold text-xl text-foreground tracking-tight">SMARTCARE</span>
           </Link>
 
           {/* Desktop Nav */}
@@ -204,7 +203,7 @@ function Navbar() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + i * 0.06, duration: 0.4 }}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-denim-800/80 hover:text-denim-950 hover:bg-denim-50 transition-all duration-150"
+                className="px-4 py-2 rounded-lg text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-secondary transition-all duration-150"
               >
                 {link.label}
               </motion.a>
@@ -220,14 +219,14 @@ function Navbar() {
           >
             <Link
               href="/auth/login"
-              className="px-4 py-2 rounded-lg text-sm font-medium text-denim-700 hover:text-denim-950 hover:bg-denim-50 transition-all"
+              className="px-4 py-2 rounded-lg text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-secondary transition-all"
             >
               Sign In
             </Link>
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
                 href="/auth/register"
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-denim-500 hover:bg-denim-600 shadow-sm shadow-denim-500/30 transition-all duration-150"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-sm shadow-primary/30 transition-all duration-150"
               >
                 Get Started Free
               </Link>
@@ -236,7 +235,7 @@ function Navbar() {
 
           {/* Mobile toggle */}
           <button
-            className="md:hidden flex items-center justify-center h-9 w-9 rounded-lg text-denim-700 hover:bg-denim-50 transition-colors"
+            className="md:hidden flex items-center justify-center h-9 w-9 rounded-lg text-foreground/80 hover:bg-secondary transition-colors"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -275,7 +274,7 @@ function Navbar() {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="md:hidden bg-white border-b border-denim-100 overflow-hidden"
+            className="md:hidden bg-white border-b border-border overflow-hidden"
           >
             <div className="px-4 pb-4 pt-2 space-y-1">
               {navLinks.map((link, i) => (
@@ -286,14 +285,14 @@ function Navbar() {
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.05 }}
-                  className="block px-3 py-2.5 rounded-lg text-sm font-medium text-denim-800 hover:bg-denim-50 transition-colors"
+                  className="block px-3 py-2.5 rounded-lg text-sm font-medium text-foreground/80 hover:bg-secondary transition-colors"
                 >
                   {link.label}
                 </motion.a>
               ))}
-              <div className="pt-3 flex flex-col gap-2 border-t border-denim-100">
-                <Link href="/auth/login" className="px-3 py-2.5 rounded-lg text-sm font-medium text-denim-700 hover:bg-denim-50 text-center">Sign In</Link>
-                <Link href="/auth/register" className="px-3 py-2.5 rounded-xl text-sm font-semibold text-white bg-denim-500 hover:bg-denim-600 text-center shadow-sm">Get Started Free</Link>
+              <div className="pt-3 flex flex-col gap-2 border-t border-border">
+                <Link href="/auth/login" className="px-3 py-2.5 rounded-lg text-sm font-medium text-foreground/80 hover:bg-secondary text-center">Sign In</Link>
+                <Link href="/auth/register" className="px-3 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary/90 text-center shadow-sm">Get Started Free</Link>
               </div>
             </div>
           </motion.div>
@@ -324,10 +323,10 @@ function DashboardPreview() {
   return (
     <div className="flex min-h-[380px] text-[11px] select-none">
       {/* Mini Sidebar */}
-      <div className="hidden sm:flex w-36 flex-shrink-0 border-r border-denim-100 bg-white flex-col py-3 gap-0.5 px-2">
+      <div className="hidden sm:flex w-36 flex-shrink-0 border-r border-border bg-white flex-col py-3 gap-0.5 px-2">
         <div className="flex items-center gap-1.5 px-2 py-1.5 mb-2">
-          <div className="h-5 w-5 rounded-md bg-denim-500 text-white flex items-center justify-center font-bold text-[10px]">M</div>
-          <span className="font-bold text-denim-950 text-xs">SMARTCARE</span>
+          <div className="h-5 w-5 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-[10px]">M</div>
+          <span className="font-bold text-foreground text-xs">SMARTCARE</span>
         </div>
         {[
           { icon: LayoutDashboard, label: "Dashboard", active: true },
@@ -343,11 +342,11 @@ function DashboardPreview() {
             transition={{ delay: 0.6 + i * 0.07, duration: 0.35 }}
             className={cn(
               "flex items-center gap-1.5 rounded-lg px-2 py-1.5",
-              active ? "bg-denim-500 text-white" : "text-denim-700/70"
+              active ? "bg-primary text-white font-semibold" : "text-foreground/70"
             )}
           >
-            <Icon className={cn("h-3 w-3", active ? "text-white" : "text-denim-400")} />
-            <span className={active ? "font-semibold" : ""}>{label}</span>
+            <Icon className={cn("h-3 w-3", active ? "text-white" : "text-muted-foreground")} />
+            <span>{label}</span>
           </motion.div>
         ))}
       </div>
@@ -359,18 +358,18 @@ function DashboardPreview() {
           initial={{ opacity: 0.5 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.55, duration: 0.4 }}
-          className="flex items-center justify-between px-4 py-2.5 border-b border-denim-100 bg-white"
+          className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-white"
         >
           <div>
-            <div className="font-bold text-denim-950 text-xs">Dashboard</div>
-            <div className="text-denim-500/70 text-[10px]">Hello James, welcome back!</div>
+            <div className="font-bold text-foreground text-xs">Dashboard</div>
+            <div className="text-muted-foreground text-[10px]">Hello James, welcome back!</div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="h-6 w-24 rounded-lg bg-denim-50 border border-denim-100" />
-            <div className="h-6 w-6 rounded-lg bg-denim-50 border border-denim-100 flex items-center justify-center">
-              <Bell className="h-3 w-3 text-denim-400" />
+            <div className="h-6 w-24 rounded-lg bg-secondary border border-border" />
+            <div className="h-6 w-6 rounded-lg bg-secondary border border-border flex items-center justify-center">
+              <Bell className="h-3 w-3 text-muted-foreground" />
             </div>
-            <div className="h-6 w-6 rounded-lg bg-denim-100 flex items-center justify-center font-bold text-[9px] text-denim-700">JC</div>
+            <div className="h-6 w-6 rounded-lg bg-secondary flex items-center justify-center font-bold text-[9px] text-secondary-foreground">JC</div>
           </div>
         </motion.div>
 
@@ -383,10 +382,10 @@ function DashboardPreview() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.7 + i * 0.08, duration: 0.4 }}
-                className="bg-white rounded-xl border border-denim-100 px-3 py-2 shadow-sm"
+                className="bg-white rounded-xl border border-border px-3 py-2 shadow-sm"
               >
-                <div className="text-denim-500/60 text-[9px] uppercase tracking-wide font-semibold truncate">{s.label}</div>
-                <div className="text-denim-950 font-bold text-sm mt-0.5">{s.value}</div>
+                <div className="text-muted-foreground text-[9px] uppercase tracking-wide font-semibold truncate">{s.label}</div>
+                <div className="text-foreground font-bold text-sm mt-0.5">{s.value}</div>
                 <div className="text-[9px] font-semibold text-emerald-600">{s.change}</div>
               </motion.div>
             ))}
@@ -398,22 +397,22 @@ function DashboardPreview() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 1.0, duration: 0.4 }}
-              className="col-span-2 bg-white rounded-xl border border-denim-100 p-3 shadow-sm"
+              className="col-span-2 bg-white rounded-xl border border-border p-3 shadow-sm"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="font-semibold text-denim-950">Patient by Age</span>
-                <span className="text-denim-400/80 text-[9px]">This Week</span>
+                <span className="font-semibold text-foreground">Patient by Age</span>
+                <span className="text-muted-foreground text-[9px]">This Week</span>
               </div>
               <div className="flex items-end gap-1.5 h-16">
                 {bars.map((h, i) => (
                   <div key={i} className="flex-1 flex flex-col items-center gap-0.5">
                     <motion.div
-                      className="w-full rounded-t-sm bg-denim-400/70"
+                      className="w-full rounded-t-sm bg-primary/70"
                       initial={{ height: 0 }}
                       animate={{ height: `${(h / 100) * 56}px` }}
                       transition={{ delay: 1.1 + i * 0.06, duration: 0.5, ease: "easeOut" }}
                     />
-                    <span className="text-[8px] text-denim-400">{days[i]}</span>
+                    <span className="text-[8px] text-muted-foreground">{days[i]}</span>
                   </div>
                 ))}
               </div>
@@ -424,27 +423,27 @@ function DashboardPreview() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 1.05, duration: 0.4 }}
-              className="bg-white rounded-xl border border-denim-100 p-3 shadow-sm flex flex-col items-center justify-center gap-1"
+              className="bg-white rounded-xl border border-border p-3 shadow-sm flex flex-col items-center justify-center gap-1"
             >
               <div className="relative h-14 w-14">
                 <svg viewBox="0 0 56 56" className="h-14 w-14 -rotate-90">
-                  <circle cx="28" cy="28" r="20" fill="none" stroke="#e4edfa" strokeWidth="8" />
+                  <circle cx="28" cy="28" r="20" fill="none" stroke="#e6f8f6" strokeWidth="8" />
                   <motion.circle
-                    cx="28" cy="28" r="20" fill="none" stroke="#297dce" strokeWidth="8"
+                    cx="28" cy="28" r="20" fill="none" stroke="#00BBA7" strokeWidth="8"
                     strokeDasharray="75 50"
                     initial={{ pathLength: 0, opacity: 0 }}
                     animate={{ pathLength: 1, opacity: 1 }}
                     transition={{ delay: 1.2, duration: 0.8 }}
                   />
-                  <circle cx="28" cy="28" r="20" fill="none" stroke="#509ae0" strokeWidth="8" strokeDasharray="30 95" strokeDashoffset="-75" />
-                  <circle cx="28" cy="28" r="20" fill="none" stroke="#8dbcec" strokeWidth="8" strokeDasharray="20 105" strokeDashoffset="-105" />
+                  <circle cx="28" cy="28" r="20" fill="none" stroke="#2d9e92" strokeWidth="8" strokeDasharray="30 95" strokeDashoffset="-75" />
+                  <circle cx="28" cy="28" r="20" fill="none" stroke="#a8e6e1" strokeWidth="8" strokeDasharray="20 105" strokeDashoffset="-105" />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[8px] text-denim-500/70">Patients</span>
-                  <span className="font-bold text-[10px] text-denim-950">8,340</span>
+                  <span className="text-[8px] text-muted-foreground">Patients</span>
+                  <span className="font-bold text-[10px] text-foreground">8,340</span>
                 </div>
               </div>
-              <span className="font-semibold text-denim-950 text-[10px]">Departments</span>
+              <span className="font-semibold text-foreground text-[10px]">Departments</span>
             </motion.div>
           </div>
 
@@ -453,11 +452,11 @@ function DashboardPreview() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.15, duration: 0.4 }}
-            className="bg-white rounded-xl border border-denim-100 shadow-sm overflow-hidden"
+            className="bg-white rounded-xl border border-border shadow-sm overflow-hidden"
           >
-            <div className="flex items-center justify-between px-3 py-2 border-b border-denim-50">
-              <span className="font-semibold text-denim-950">Patient Appointments</span>
-              <span className="text-denim-400/80 text-[9px]">This Week</span>
+            <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
+              <span className="font-semibold text-foreground">Patient Appointments</span>
+              <span className="text-muted-foreground text-[9px]">This Week</span>
             </div>
             <div>
               {appointments.map((a, i) => (
@@ -466,20 +465,20 @@ function DashboardPreview() {
                   initial={{ opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 1.25 + i * 0.07, duration: 0.35 }}
-                  className="flex items-center gap-2 px-3 py-1.5 border-b border-denim-50 last:border-0"
+                  className="flex items-center gap-2 px-3 py-1.5 border-b border-border/50 last:border-0"
                 >
-                  <div className="h-5 w-5 rounded-full bg-denim-100 flex items-center justify-center text-[8px] font-bold text-denim-700 flex-shrink-0">
+                  <div className="h-5 w-5 rounded-full bg-secondary flex items-center justify-center text-[8px] font-bold text-secondary-foreground flex-shrink-0">
                     {a.name[0]}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="font-medium text-denim-950 truncate">{a.name}</div>
-                    <div className="text-denim-500/70 text-[9px]">{a.dept}</div>
+                    <div className="font-medium text-foreground truncate">{a.name}</div>
+                    <div className="text-muted-foreground text-[9px]">{a.dept}</div>
                   </div>
-                  <div className="text-denim-600 font-medium">{a.time}</div>
+                  <div className="text-foreground/80 font-medium">{a.time}</div>
                   <div
                     className={cn(
                       "px-1.5 py-0.5 rounded-full text-[8px] font-semibold",
-                      a.status === "Completed" ? "bg-emerald-50 text-emerald-700" : "bg-denim-50 text-denim-700"
+                      a.status === "Completed" ? "bg-emerald-50 text-emerald-700" : "bg-secondary text-secondary-foreground"
                     )}
                   >
                     {a.status}
@@ -503,14 +502,14 @@ function HeroSection() {
   const opacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
 
   return (
-    <section ref={ref} className="relative pt-28 pb-20 overflow-hidden bg-gradient-to-b from-denim-50/80 via-white to-white">
+    <section ref={ref} className="relative pt-28 pb-20 overflow-hidden bg-gradient-to-b from-secondary/50 via-white to-white">
       {/* Grid background */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgba(41,125,206,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(41,125,206,0.06) 1px, transparent 1px)",
+            "linear-gradient(to right, rgba(0,187,167,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,187,167,0.06) 1px, transparent 1px)",
           backgroundSize: "40px 40px",
         }}
       />
@@ -520,19 +519,19 @@ function HeroSection() {
         aria-hidden="true"
         animate={{ scale: [1, 1.06, 1], opacity: [0.08, 0.13, 0.08] }}
         transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full bg-denim-400 blur-3xl"
+        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full bg-primary blur-3xl"
       />
       <motion.div
         aria-hidden="true"
         animate={{ scale: [1, 1.1, 1], x: [0, 20, 0] }}
         transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-        className="pointer-events-none absolute top-40 right-0 w-[400px] h-[400px] rounded-full bg-denim-300/15 blur-2xl"
+        className="pointer-events-none absolute top-40 right-0 w-[400px] h-[400px] rounded-full bg-primary/15 blur-2xl"
       />
       <motion.div
         aria-hidden="true"
         animate={{ scale: [1, 1.08, 1], x: [0, -15, 0] }}
         transition={{ duration: 11, repeat: Infinity, ease: "easeInOut", delay: 4 }}
-        className="pointer-events-none absolute bottom-20 left-10 w-[300px] h-[300px] rounded-full bg-denim-200/20 blur-2xl"
+        className="pointer-events-none absolute bottom-20 left-10 w-[300px] h-[300px] rounded-full bg-secondary blur-2xl"
       />
 
       <motion.div style={{ y, opacity }} className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
@@ -541,13 +540,13 @@ function HeroSection() {
           initial={{ opacity: 0, y: 16, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ delay: 0.15, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="inline-flex items-center gap-2 rounded-full bg-denim-50 border border-denim-200 px-4 py-1.5 mb-8 text-sm font-medium text-denim-700 shadow-sm"
+          className="inline-flex items-center gap-2 rounded-full bg-secondary border border-secondary-foreground/20 px-4 py-1.5 mb-8 text-sm font-medium text-secondary-foreground shadow-sm"
         >
           <motion.span
             animate={{ rotate: [0, 15, -10, 0] }}
             transition={{ duration: 2.5, repeat: Infinity, delay: 1.5 }}
           >
-            <Sparkles className="h-3.5 w-3.5 text-denim-500" />
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
           </motion.span>
           Trusted by 500+ hospitals worldwide
         </motion.div>
@@ -557,18 +556,18 @@ function HeroSection() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.28, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-denim-950 leading-[1.08]"
+          className="mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-foreground leading-[1.08]"
         >
           The Modern OS for{" "}
           <span className="relative">
-            <span className="relative z-10 text-denim-500">Hospital</span>
+            <span className="relative z-10 text-primary">Hospital</span>
             <motion.span
               aria-hidden="true"
               initial={{ scaleX: 0 }}
               animate={{ scaleX: 1 }}
               transition={{ delay: 0.8, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               style={{ originX: 0 }}
-              className="absolute bottom-1 left-0 right-0 h-3 bg-denim-100 -z-10 rounded block"
+              className="absolute bottom-1 left-0 right-0 h-3 bg-secondary -z-10 rounded block"
             />
           </span>{" "}
           Teams
@@ -579,7 +578,7 @@ function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.42, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-6 max-w-2xl text-lg sm:text-xl text-denim-700/80 leading-relaxed"
+          className="mx-auto mt-6 max-w-2xl text-lg sm:text-xl text-foreground/75 leading-relaxed"
         >
           SMARTCARE brings appointments, patient records, doctor schedules, billing, and analytics into one beautifully designed platform — so your team spends more time on care, less on admin.
         </motion.p>
@@ -594,7 +593,7 @@ function HeroSection() {
           <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
             <Link
               href="/auth/register"
-              className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-semibold text-base text-white bg-denim-500 hover:bg-denim-600 shadow-lg shadow-denim-500/25 transition-colors duration-200"
+              className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-semibold text-base text-primary-foreground bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 transition-colors duration-200"
             >
               Start for Free
               <motion.span
@@ -608,7 +607,7 @@ function HeroSection() {
           <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
             <a
               href="#how-it-works"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-semibold text-base text-denim-700 bg-white border border-denim-200 hover:border-denim-300 hover:bg-denim-50 shadow-sm transition-all duration-200"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-semibold text-base text-foreground/80 bg-white border border-border hover:border-primary/40 hover:bg-secondary/40 shadow-sm transition-all duration-200"
             >
               See how it works
             </a>
@@ -620,7 +619,7 @@ function HeroSection() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.72, duration: 0.5 }}
-          className="mt-4 text-sm text-denim-500/70"
+          className="mt-4 text-sm text-muted-foreground"
         >
           No credit card required · 14-day free trial · Cancel anytime
         </motion.p>
@@ -643,13 +642,13 @@ function HeroSection() {
             }}
             style={{ willChange: "transform" }}
           >
-            <div className="rounded-2xl border border-denim-200 bg-white shadow-2xl shadow-denim-900/10 overflow-hidden ring-1 ring-denim-100/50">
+            <div className="rounded-2xl border border-border bg-white shadow-2xl shadow-foreground/10 overflow-hidden ring-1 ring-border/50">
               {/* Window chrome */}
-              <div className="flex items-center gap-1.5 px-4 py-3 border-b border-denim-100 bg-denim-50/60">
+              <div className="flex items-center gap-1.5 px-4 py-3 border-b border-border bg-slate-50/60">
                 <span className="h-3 w-3 rounded-full bg-rose-400" />
                 <span className="h-3 w-3 rounded-full bg-amber-400" />
                 <span className="h-3 w-3 rounded-full bg-emerald-400" />
-                <div className="mx-auto flex items-center gap-2 rounded-md bg-white border border-denim-200 px-3 py-1 text-xs text-denim-500">
+                <div className="mx-auto flex items-center gap-2 rounded-md bg-white border border-border px-3 py-1 text-xs text-muted-foreground">
                   <Lock className="h-3 w-3" />
                   app.smartcare.com/dashboard
                 </div>
@@ -663,7 +662,7 @@ function HeroSection() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.5, duration: 0.4 }}
-            className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-denim-800"
+            className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-foreground/80"
           >
             <motion.span
               animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
@@ -694,13 +693,13 @@ function LogoSection() {
   const inView = useInView(ref, { once: true, margin: "-40px" });
 
   return (
-    <section ref={ref} className="py-14 border-y border-denim-100 bg-denim-50/30 overflow-hidden">
+    <section ref={ref} className="py-14 border-y border-border bg-secondary/30 overflow-hidden">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.p
           initial={{ opacity: 0 }}
           animate={inView ? { opacity: 1 } : {}}
           transition={{ duration: 0.5 }}
-          className="text-center text-sm font-medium text-denim-500/70 mb-8 tracking-wide uppercase"
+          className="text-center text-sm font-medium text-muted-foreground mb-8 tracking-wide uppercase"
         >
           Trusted by leading healthcare organizations
         </motion.p>
@@ -717,7 +716,7 @@ function LogoSection() {
               whileHover={{ scale: 1.08 }}
               className="flex items-center justify-center"
             >
-              <div className="flex items-center gap-2 text-denim-300 hover:text-denim-500 transition-colors cursor-default">
+              <div className="flex items-center gap-2 text-muted-foreground/60 hover:text-primary transition-colors cursor-default">
                 <Heart className="h-4 w-4 flex-shrink-0" />
                 <span className="text-xs font-semibold whitespace-nowrap">{name}</span>
               </div>
@@ -740,13 +739,13 @@ const impactStats = [
 
 function StatsSection() {
   return (
-    <section className="py-20 bg-denim-600 relative overflow-hidden">
+    <section className="py-20 bg-gradient-to-r from-[#008779] to-[#00BBA7] relative overflow-hidden">
       {/* Subtle moving shimmer */}
       <motion.div
         aria-hidden="true"
         animate={{ x: ["-100%", "200%"] }}
         transition={{ duration: 8, repeat: Infinity, ease: "linear", repeatDelay: 4 }}
-        className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/5 to-transparent skew-x-12"
+        className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12"
       />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -757,8 +756,8 @@ function StatsSection() {
                 className="flex justify-center mb-3"
                 whileHover={{ scale: 1.1 }}
               >
-                <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
-                  <Icon className="h-5 w-5 text-denim-100" />
+                <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center">
+                  <Icon className="h-5 w-5 text-white" />
                 </div>
               </motion.div>
               <div className="text-4xl font-bold text-white mb-1">
@@ -766,7 +765,7 @@ function StatsSection() {
                   <><AnimatedCounter value={num} />{suffix}</>
                 )}
               </div>
-              <div className="text-sm text-denim-200 font-medium">{label}</div>
+              <div className="text-sm text-teal-100 font-medium">{label}</div>
             </motion.div>
           ))}
         </StaggerContainer>
@@ -778,13 +777,13 @@ function StatsSection() {
 // ─── Features ─────────────────────────────────────────────────────────────────
 
 const features = [
-  { icon: Calendar, title: "Smart Appointment Scheduling", description: "Drag-and-drop scheduling with conflict detection, automated reminders, and real-time availability across all departments.", color: "bg-denim-50 border-denim-200", iconColor: "text-denim-600", iconBg: "bg-denim-100" },
+  { icon: Calendar, title: "Smart Appointment Scheduling", description: "Drag-and-drop scheduling with conflict detection, automated reminders, and real-time availability across all departments.", color: "bg-secondary border-secondary-foreground/20", iconColor: "text-secondary-foreground", iconBg: "bg-secondary" },
   { icon: Users, title: "Patient Record Management", description: "Centralized, HIPAA-compliant patient profiles with medical history, prescriptions, lab results, and care plans.", color: "bg-emerald-50 border-emerald-200", iconColor: "text-emerald-600", iconBg: "bg-emerald-100" },
   { icon: Stethoscope, title: "Doctor & Staff Scheduling", description: "Manage physician rosters, shift schedules, on-call assignments, and department availability with one click.", color: "bg-violet-50 border-violet-200", iconColor: "text-violet-600", iconBg: "bg-violet-100" },
   { icon: BarChart3, title: "Revenue & Analytics", description: "Real-time financial dashboards tracking income, expenses, billing status, and department-level performance.", color: "bg-amber-50 border-amber-200", iconColor: "text-amber-600", iconBg: "bg-amber-100" },
   { icon: Bell, title: "Smart Notifications", description: "Automated alerts for appointments, lab results, medication stock, and critical patient updates across devices.", color: "bg-rose-50 border-rose-200", iconColor: "text-rose-600", iconBg: "bg-rose-100" },
   { icon: Shield, title: "Enterprise Security", description: "HIPAA & GDPR compliant with role-based access, end-to-end encryption, audit logs, and 2FA authentication.", color: "bg-sky-50 border-sky-200", iconColor: "text-sky-600", iconBg: "bg-sky-100" },
-  { icon: MessageSquare, title: "Internal Messaging", description: "Secure, real-time team communication between doctors, nurses, and admin staff — no more sticky notes.", color: "bg-denim-50 border-denim-200", iconColor: "text-denim-600", iconBg: "bg-denim-100" },
+  { icon: MessageSquare, title: "Internal Messaging", description: "Secure, real-time team communication between doctors, nurses, and admin staff — no more sticky notes.", color: "bg-secondary border-secondary-foreground/20", iconColor: "text-secondary-foreground", iconBg: "bg-secondary" },
   { icon: Activity, title: "Live Activity Feed", description: "Track every system event in real time — admissions, discharges, prescriptions, and billing changes.", color: "bg-teal-50 border-teal-200", iconColor: "text-teal-600", iconBg: "bg-teal-100" },
   { icon: Zap, title: "Workflow Automation", description: "Automate repetitive tasks like discharge summaries, invoice generation, and follow-up scheduling.", color: "bg-orange-50 border-orange-200", iconColor: "text-orange-600", iconBg: "bg-orange-100" },
 ];
@@ -804,14 +803,14 @@ function FeaturesSection() {
           variants={stagger(0.12)}
           className="text-center mb-16"
         >
-          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-denim-50 border border-denim-200 px-4 py-1.5 mb-4 text-sm font-medium text-denim-700">
-            <Sparkles className="h-3.5 w-3.5 text-denim-500" />
+          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-secondary border border-secondary-foreground/20 px-4 py-1.5 mb-4 text-sm font-medium text-secondary-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
             Everything you need
           </motion.div>
-          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-denim-950 tracking-tight">
+          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-foreground tracking-tight">
             Built for every role<br className="hidden sm:block" /> in your hospital
           </motion.h2>
-          <motion.p variants={fadeUp} className="mt-4 max-w-2xl mx-auto text-lg text-denim-700/70">
+          <motion.p variants={fadeUp} className="mt-4 max-w-2xl mx-auto text-lg text-foreground/70">
             From the front desk to the operating room — SMARTCARE handles the complexity so your team can focus on patient care.
           </motion.p>
         </motion.div>
@@ -824,10 +823,10 @@ function FeaturesSection() {
               variants={scaleIn}
               whileHover={{
                 y: -6,
-                boxShadow: "0 20px 40px -12px rgba(23, 78, 141, 0.12)",
-                borderColor: "rgb(80, 154, 224)",
+                boxShadow: "0 20px 40px -12px rgba(0, 187, 167, 0.12)",
+                borderColor: "rgba(0, 187, 167, 0.5)",
               }}
-              className="group relative rounded-2xl border border-denim-100 bg-white p-6 cursor-default transition-colors duration-200"
+              className="group relative rounded-2xl border border-border bg-white p-6 cursor-default transition-colors duration-200"
             >
               <motion.div
                 whileHover={{ scale: 1.1, rotate: 6 }}
@@ -836,12 +835,12 @@ function FeaturesSection() {
               >
                 <Icon className={cn("h-5 w-5", iconColor)} />
               </motion.div>
-              <h3 className="font-bold text-denim-950 mb-2 text-base">{title}</h3>
-              <p className="text-sm text-denim-700/70 leading-relaxed">{description}</p>
+              <h3 className="font-bold text-foreground mb-2 text-base">{title}</h3>
+              <p className="text-sm text-foreground/70 leading-relaxed">{description}</p>
               <motion.div
                 initial={{ opacity: 0, x: -4 }}
                 whileHover={{ opacity: 1, x: 0 }}
-                className="mt-4 flex items-center gap-1 text-sm font-medium text-denim-500"
+                className="mt-4 flex items-center gap-1 text-sm font-medium text-primary"
               >
                 Learn more <ChevronRight className="h-3.5 w-3.5" />
               </motion.div>
@@ -867,7 +866,7 @@ function HowItWorksSection() {
   const headerInView = useInView(headerRef, { once: true, margin: "-60px" });
 
   return (
-    <section id="how-it-works" className="py-24 bg-gradient-to-b from-denim-50/60 to-white">
+    <section id="how-it-works" className="py-24 bg-gradient-to-b from-secondary/40 to-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.div
           ref={headerRef}
@@ -876,14 +875,14 @@ function HowItWorksSection() {
           variants={stagger(0.12)}
           className="text-center mb-16"
         >
-          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-denim-50 border border-denim-200 px-4 py-1.5 mb-4 text-sm font-medium text-denim-700">
-            <CheckCircle2 className="h-3.5 w-3.5 text-denim-500" />
+          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-secondary border border-secondary-foreground/20 px-4 py-1.5 mb-4 text-sm font-medium text-secondary-foreground">
+            <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
             Simple onboarding
           </motion.div>
-          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-denim-950 tracking-tight">
+          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-foreground tracking-tight">
             Up and running in days,<br className="hidden sm:block" /> not months
           </motion.h2>
-          <motion.p variants={fadeUp} className="mt-4 max-w-xl mx-auto text-lg text-denim-700/70">
+          <motion.p variants={fadeUp} className="mt-4 max-w-xl mx-auto text-lg text-foreground/70">
             We know switching systems is daunting. That's why we've made SMARTCARE's onboarding the smoothest in healthcare IT.
           </motion.p>
         </motion.div>
@@ -895,22 +894,22 @@ function HowItWorksSection() {
               {index < steps.length - 1 && (
                 <div
                   aria-hidden="true"
-                  className="hidden lg:block absolute top-7 left-full w-full h-px bg-gradient-to-r from-denim-200 to-transparent z-0"
+                  className="hidden lg:block absolute top-7 left-full w-full h-px bg-gradient-to-r from-border to-transparent z-0"
                 />
               )}
               <motion.div
-                whileHover={{ y: -4, boxShadow: "0 16px 32px -8px rgba(23, 78, 141, 0.1)" }}
-                className="relative z-10 bg-white rounded-2xl border border-denim-100 p-6 h-full shadow-sm transition-colors duration-200"
+                whileHover={{ y: -4, boxShadow: "0 16px 32px -8px rgba(0, 187, 167, 0.1)" }}
+                className="relative z-10 bg-white rounded-2xl border border-border p-6 h-full shadow-sm transition-colors duration-200"
               >
                 <motion.div
                   whileHover={{ scale: 1.08, rotate: -4 }}
                   transition={{ type: "spring", stiffness: 300, damping: 18 }}
-                  className="flex items-center justify-center h-12 w-12 rounded-2xl bg-denim-500 text-white font-bold text-sm mb-5 shadow-md shadow-denim-500/30"
+                  className="flex items-center justify-center h-12 w-12 rounded-2xl bg-primary text-primary-foreground font-bold text-sm mb-5 shadow-md shadow-primary/30"
                 >
                   {step}
                 </motion.div>
-                <h3 className="font-bold text-denim-950 mb-2 text-base">{title}</h3>
-                <p className="text-sm text-denim-700/70 leading-relaxed">{description}</p>
+                <h3 className="font-bold text-foreground mb-2 text-base">{title}</h3>
+                <p className="text-sm text-foreground/70 leading-relaxed">{description}</p>
               </motion.div>
             </motion.div>
           ))}
@@ -957,14 +956,14 @@ function PricingSection() {
           variants={stagger(0.12)}
           className="text-center mb-16"
         >
-          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-denim-50 border border-denim-200 px-4 py-1.5 mb-4 text-sm font-medium text-denim-700">
-            <CreditCard className="h-3.5 w-3.5 text-denim-500" />
+          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-secondary border border-secondary-foreground/20 px-4 py-1.5 mb-4 text-sm font-medium text-secondary-foreground">
+            <CreditCard className="h-3.5 w-3.5 text-primary" />
             Transparent pricing
           </motion.div>
-          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-denim-950 tracking-tight">
+          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-foreground tracking-tight">
             Plans for every<br className="hidden sm:block" /> hospital size
           </motion.h2>
-          <motion.p variants={fadeUp} className="mt-4 max-w-xl mx-auto text-lg text-denim-700/70">
+          <motion.p variants={fadeUp} className="mt-4 max-w-xl mx-auto text-lg text-foreground/70">
             All plans include a 14-day free trial with full feature access. No credit card required.
           </motion.p>
         </motion.div>
@@ -977,14 +976,14 @@ function PricingSection() {
               whileHover={
                 highlight
                   ? { scale: 1.02 }
-                  : { y: -4, boxShadow: "0 16px 40px -12px rgba(23, 78, 141, 0.1)" }
+                  : { y: -4, boxShadow: "0 16px 40px -12px rgba(0, 187, 167, 0.1)" }
               }
               transition={{ type: "spring", stiffness: 280, damping: 22 }}
               className={cn(
                 "relative rounded-2xl p-8 flex flex-col",
                 highlight
-                  ? "bg-denim-600 text-white shadow-2xl shadow-denim-500/25 ring-2 ring-denim-500"
-                  : "bg-white border border-denim-100 shadow-sm"
+                  ? "bg-gradient-to-b from-[#009a89] to-[#008779] text-white shadow-2xl shadow-primary/25 ring-2 ring-primary"
+                  : "bg-white border border-border shadow-sm"
               )}
             >
               {badge && (
@@ -992,17 +991,17 @@ function PricingSection() {
                   initial={{ scale: 0, y: -8 }}
                   animate={{ scale: 1, y: 0 }}
                   transition={{ delay: 0.3 + i * 0.1, type: "spring", stiffness: 300 }}
-                  className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-denim-400 text-white text-xs font-bold px-4 py-1 rounded-full shadow-md"
+                  className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-primary text-white text-xs font-bold px-4 py-1 rounded-full shadow-md"
                 >
                   {badge}
                 </motion.div>
               )}
               <div className="mb-6">
-                <h3 className={cn("font-bold text-lg mb-1", highlight ? "text-white" : "text-denim-950")}>{name}</h3>
-                <p className={cn("text-sm mb-4 leading-relaxed", highlight ? "text-denim-200" : "text-denim-600/70")}>{description}</p>
+                <h3 className={cn("font-bold text-lg mb-1", highlight ? "text-white" : "text-foreground")}>{name}</h3>
+                <p className={cn("text-sm mb-4 leading-relaxed", highlight ? "text-teal-100" : "text-foreground/70")}>{description}</p>
                 <div className="flex items-end gap-1">
-                  <span className={cn("text-4xl font-bold", highlight ? "text-white" : "text-denim-950")}>{price}</span>
-                  {period && <span className={cn("text-sm pb-1 font-medium", highlight ? "text-denim-200" : "text-denim-500/70")}>{period}</span>}
+                  <span className={cn("text-4xl font-bold", highlight ? "text-white" : "text-foreground")}>{price}</span>
+                  {period && <span className={cn("text-sm pb-1 font-medium", highlight ? "text-teal-100" : "text-muted-foreground")}>{period}</span>}
                 </div>
               </div>
               <ul className="space-y-3 mb-8 flex-1">
@@ -1015,8 +1014,8 @@ function PricingSection() {
                     transition={{ delay: fi * 0.04 }}
                     className="flex items-start gap-2.5"
                   >
-                    <CheckCircle2 className={cn("h-4 w-4 flex-shrink-0 mt-0.5", highlight ? "text-denim-200" : "text-denim-500")} />
-                    <span className={cn("text-sm", highlight ? "text-denim-100" : "text-denim-700")}>{f}</span>
+                    <CheckCircle2 className={cn("h-4 w-4 flex-shrink-0 mt-0.5", highlight ? "text-teal-200" : "text-primary")} />
+                    <span className={cn("text-sm", highlight ? "text-white" : "text-foreground/80")}>{f}</span>
                   </motion.li>
                 ))}
               </ul>
@@ -1026,8 +1025,8 @@ function PricingSection() {
                   className={cn(
                     "block text-center px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-200",
                     highlight
-                      ? "bg-white text-denim-600 hover:bg-denim-50 shadow-md"
-                      : "bg-denim-500 text-white hover:bg-denim-600 shadow-sm shadow-denim-500/20"
+                      ? "bg-white text-secondary-foreground hover:bg-secondary shadow-md"
+                      : "bg-primary text-white hover:bg-primary/90 shadow-sm shadow-primary/20"
                   )}
                 >
                   {cta}
@@ -1044,7 +1043,7 @@ function PricingSection() {
 // ─── Testimonials ─────────────────────────────────────────────────────────────
 
 const testimonials = [
-  { name: "Dr. Sarah Chen", role: "CMO, Pacific Medical Center", initials: "SC", color: "bg-denim-100 text-denim-700", rating: 5, quote: "SMARTCARE transformed how we manage 200+ appointments daily. The scheduling conflicts we used to deal with every week? Gone. Our admin staff reclaimed hours every day." },
+  { name: "Dr. Sarah Chen", role: "CMO, Pacific Medical Center", initials: "SC", color: "bg-secondary text-secondary-foreground", rating: 5, quote: "SMARTCARE transformed how we manage 200+ appointments daily. The scheduling conflicts we used to deal with every week? Gone. Our admin staff reclaimed hours every day." },
   { name: "James Okafor", role: "CFO, Metro Health Network", initials: "JO", color: "bg-emerald-100 text-emerald-700", rating: 5, quote: "The billing and revenue module alone paid for itself within 3 months. We reduced billing errors by 78% and our collections improved significantly." },
   { name: "Maria Santos", role: "Director of Nursing, City General", initials: "MS", color: "bg-violet-100 text-violet-700", rating: 5, quote: "Our nurses love the shift scheduling feature. It used to take our scheduling coordinator 8 hours a week — now it takes 30 minutes. That time goes back to patient care." },
   { name: "Dr. Aleksei Petrov", role: "Head of Cardiology, Sunrise Clinic", initials: "AP", color: "bg-rose-100 text-rose-700", rating: 5, quote: "Having patient history, lab results, and appointment notes in one place has genuinely made me a better doctor. I'm more prepared for every consultation." },
@@ -1057,7 +1056,7 @@ function TestimonialsSection() {
   const headerInView = useInView(headerRef, { once: true, margin: "-60px" });
 
   return (
-    <section id="testimonials" className="py-24 bg-gradient-to-b from-denim-50/50 to-white">
+    <section id="testimonials" className="py-24 bg-gradient-to-b from-secondary/40 to-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.div
           ref={headerRef}
@@ -1066,14 +1065,14 @@ function TestimonialsSection() {
           variants={stagger(0.12)}
           className="text-center mb-16"
         >
-          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-denim-50 border border-denim-200 px-4 py-1.5 mb-4 text-sm font-medium text-denim-700">
+          <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-secondary border border-secondary-foreground/20 px-4 py-1.5 mb-4 text-sm font-medium text-secondary-foreground">
             <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
             Customer stories
           </motion.div>
-          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-denim-950 tracking-tight">
+          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-foreground tracking-tight">
             Loved by healthcare<br className="hidden sm:block" /> teams everywhere
           </motion.h2>
-          <motion.p variants={fadeUp} className="mt-4 max-w-xl mx-auto text-lg text-denim-700/70">
+          <motion.p variants={fadeUp} className="mt-4 max-w-xl mx-auto text-lg text-foreground/70">
             Don't take our word for it — here's what hospital leaders say after switching to SMARTCARE.
           </motion.p>
         </motion.div>
@@ -1083,8 +1082,8 @@ function TestimonialsSection() {
             <motion.div
               key={name}
               variants={scaleIn}
-              whileHover={{ y: -5, boxShadow: "0 20px 40px -12px rgba(23, 78, 141, 0.1)" }}
-              className="bg-white rounded-2xl border border-denim-100 p-6 shadow-sm flex flex-col gap-4 cursor-default"
+              whileHover={{ y: -5, boxShadow: "0 20px 40px -12px rgba(0, 187, 167, 0.1)" }}
+              className="bg-white rounded-2xl border border-border p-6 shadow-sm flex flex-col gap-4 cursor-default"
             >
               <div className="flex gap-0.5">
                 {Array.from({ length: rating }).map((_, i) => (
@@ -1099,8 +1098,8 @@ function TestimonialsSection() {
                   </motion.span>
                 ))}
               </div>
-              <p className="text-sm text-denim-700/80 leading-relaxed flex-1">"{quote}"</p>
-              <div className="flex items-center gap-3 pt-2 border-t border-denim-50">
+              <p className="text-sm text-foreground/80 leading-relaxed flex-1">"{quote}"</p>
+              <div className="flex items-center gap-3 pt-2 border-t border-border/50">
                 <motion.div
                   whileHover={{ scale: 1.1 }}
                   className={cn("h-9 w-9 rounded-xl flex items-center justify-center text-xs font-bold", color)}
@@ -1108,8 +1107,8 @@ function TestimonialsSection() {
                   {initials}
                 </motion.div>
                 <div>
-                  <div className="font-semibold text-denim-950 text-sm">{name}</div>
-                  <div className="text-xs text-denim-500/80">{role}</div>
+                  <div className="font-semibold text-foreground text-sm">{name}</div>
+                  <div className="text-xs text-muted-foreground">{role}</div>
                 </div>
               </div>
             </motion.div>
@@ -1146,10 +1145,10 @@ function FAQSection() {
           variants={stagger(0.12)}
           className="text-center mb-16"
         >
-          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-denim-950 tracking-tight">
+          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl font-bold text-foreground tracking-tight">
             Frequently asked<br className="hidden sm:block" /> questions
           </motion.h2>
-          <motion.p variants={fadeUp} className="mt-4 text-lg text-denim-700/70">
+          <motion.p variants={fadeUp} className="mt-4 text-lg text-foreground/70">
             Everything you need to know about SMARTCARE.
           </motion.p>
         </motion.div>
@@ -1161,7 +1160,7 @@ function FAQSection() {
               variants={fadeUp}
               className={cn(
                 "rounded-2xl border transition-colors duration-200 overflow-hidden",
-                open === i ? "border-denim-300 bg-denim-50/60 shadow-sm" : "border-denim-100 bg-white hover:border-denim-200"
+                open === i ? "border-primary/40 bg-secondary/60 shadow-sm" : "border-border bg-white hover:border-primary/30"
               )}
             >
               <button
@@ -1169,11 +1168,11 @@ function FAQSection() {
                 onClick={() => setOpen(open === i ? null : i)}
                 aria-expanded={open === i}
               >
-                <span className="font-semibold text-denim-950 text-sm pr-4">{q}</span>
+                <span className="font-semibold text-foreground text-sm pr-4">{q}</span>
                 <motion.span
                   animate={{ rotate: open === i ? 45 : 0 }}
                   transition={{ duration: 0.2 }}
-                  className="flex-shrink-0 flex h-6 w-6 items-center justify-center rounded-lg bg-denim-100 text-denim-600"
+                  className="flex-shrink-0 flex h-6 w-6 items-center justify-center rounded-lg bg-secondary text-secondary-foreground"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </motion.span>
@@ -1188,7 +1187,7 @@ function FAQSection() {
                     transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <div className="px-6 pb-5">
-                      <p className="text-sm text-denim-700/80 leading-relaxed">{a}</p>
+                      <p className="text-sm text-foreground/80 leading-relaxed">{a}</p>
                     </div>
                   </motion.div>
                 )}
@@ -1208,14 +1207,14 @@ function CTASection() {
   const inView = useInView(ref, { once: true, margin: "-80px" });
 
   return (
-    <section ref={ref} className="py-24 bg-denim-950 relative overflow-hidden">
+    <section ref={ref} className="py-24 bg-[#1a2332] relative overflow-hidden text-white">
       {/* Radial glow */}
       <motion.div
         aria-hidden="true"
         animate={{ scale: [1, 1.08, 1] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
         className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: "radial-gradient(ellipse 60% 60% at 50% 50%, rgba(41,125,206,0.25) 0%, transparent 70%)" }}
+        style={{ backgroundImage: "radial-gradient(ellipse 60% 60% at 50% 50%, rgba(0,187,167,0.2) 0%, transparent 70%)" }}
       />
       {/* Grid */}
       <div
@@ -1233,7 +1232,7 @@ function CTASection() {
         variants={stagger(0.14)}
         className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center"
       >
-        <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-denim-800/60 border border-denim-700 px-4 py-1.5 mb-8 text-sm font-medium text-denim-300">
+        <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-slate-800/80 border border-slate-700 px-4 py-1.5 mb-8 text-sm font-medium text-teal-300">
           <HeartPulse className="h-3.5 w-3.5 text-rose-400" />
           Healthcare, reimagined
         </motion.div>
@@ -1242,7 +1241,7 @@ function CTASection() {
           Your hospital deserves<br className="hidden sm:block" /> better software
         </motion.h2>
 
-        <motion.p variants={fadeUp} className="text-lg sm:text-xl text-denim-300/90 max-w-2xl mx-auto mb-10 leading-relaxed">
+        <motion.p variants={fadeUp} className="text-lg sm:text-xl text-slate-300/90 max-w-2xl mx-auto mb-10 leading-relaxed">
           Join 500+ hospitals that have switched to SMARTCARE. Start your 14-day free trial today — no credit card, no commitment.
         </motion.p>
 
@@ -1250,7 +1249,7 @@ function CTASection() {
           <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
             <Link
               href="/auth/register"
-              className="group inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-base text-denim-950 bg-white hover:bg-denim-50 shadow-lg transition-colors duration-200"
+              className="group inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-base text-[#1a2332] bg-white hover:bg-slate-100 shadow-lg transition-colors duration-200"
             >
               Start for Free — 14 days
               <motion.span animate={{ x: [0, 3, 0] }} transition={{ duration: 1.8, repeat: Infinity }}>
@@ -1261,7 +1260,7 @@ function CTASection() {
           <motion.a
             href="#pricing"
             whileHover={{ scale: 1.03 }}
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-base text-white border border-denim-700 hover:border-denim-500 hover:bg-denim-800/50 transition-all duration-200"
+            className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-base text-white border border-slate-700 hover:border-primary/50 hover:bg-slate-800/50 transition-all duration-200"
           >
             View Pricing
           </motion.a>
@@ -1282,30 +1281,30 @@ const footerLinks: Record<string, string[]> = {
 
 function Footer() {
   return (
-    <footer className="bg-white border-t border-denim-100">
+    <footer className="bg-white border-t border-border">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2.5 mb-4 group">
               <motion.div
                 whileHover={{ scale: 1.08, rotate: 3 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-denim-500 text-white font-bold text-base shadow-md shadow-denim-500/30"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white font-bold text-base shadow-md shadow-primary/30"
               >
                 S
               </motion.div>
-              <span className="font-bold text-xl text-denim-950 tracking-tight">SMARTCARE</span>
+              <span className="font-bold text-xl text-foreground tracking-tight">SMARTCARE</span>
             </Link>
-            <p className="text-sm text-denim-600/70 leading-relaxed">
+            <p className="text-sm text-foreground/70 leading-relaxed">
               The modern hospital management platform trusted by healthcare teams worldwide.
             </p>
           </div>
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h4 className="font-bold text-denim-950 text-sm mb-4">{category}</h4>
+              <h4 className="font-bold text-foreground text-sm mb-4">{category}</h4>
               <ul className="space-y-2.5">
                 {links.map((link) => (
                   <li key={link}>
-                    <a href="#" className="text-sm text-denim-600/70 hover:text-denim-950 transition-colors">
+                    <a href="#" className="text-sm text-foreground/70 hover:text-foreground transition-colors">
                       {link}
                     </a>
                   </li>
@@ -1314,9 +1313,9 @@ function Footer() {
             </div>
           ))}
         </div>
-        <div className="mt-12 pt-6 border-t border-denim-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-denim-500/70">© {new Date().getFullYear()} SMARTCARE. All rights reserved.</p>
-          <div className="flex items-center gap-2 text-sm text-denim-500/70">
+        <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} SMARTCARE. All rights reserved.</p>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <motion.span
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
@@ -1334,22 +1333,21 @@ function Footer() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
-  // return (
-  //   <div className="min-h-screen bg-white">
-  //     <Navbar />
-  //     <main>
-  //       <HeroSection />
-  //       <LogoSection />
-  //       <StatsSection />
-  //       <FeaturesSection />
-  //       <HowItWorksSection />
-  //       <PricingSection />
-  //       <TestimonialsSection />
-  //       <FAQSection />
-  //       <CTASection />
-  //     </main>
-  //     <Footer />
-  //   </div>
-  // );
-  return <Dashboard/>;
+  return (
+    <div className="min-h-screen bg-white">
+      <Navbar />
+      <main>
+        <HeroSection />
+        <LogoSection />
+        <StatsSection />
+        <FeaturesSection />
+        <HowItWorksSection />
+        <PricingSection />
+        <TestimonialsSection />
+        <FAQSection />
+        <CTASection />
+      </main>
+      <Footer />
+    </div>
+  );
 }
