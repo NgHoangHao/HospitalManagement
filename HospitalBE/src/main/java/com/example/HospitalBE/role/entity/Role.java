@@ -1,5 +1,6 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.role.entity;
 
+import com.example.HospitalBE.model.entity.User;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
