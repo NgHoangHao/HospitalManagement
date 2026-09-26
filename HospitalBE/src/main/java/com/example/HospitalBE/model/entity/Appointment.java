@@ -4,7 +4,6 @@ import com.example.HospitalBE.model.enums.schedule.SlotType;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
