@@ -1,6 +1,8 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.model.enums.schedule.Day;
+import com.example.HospitalBE.room.entity.Room;
 import lombok.*;
 import jakarta.persistence.*;
 

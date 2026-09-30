@@ -1,10 +1,15 @@
-package com.example.HospitalBE.model.entity;
-import com.example.HospitalBE.model.enums.schedule.RoomStatus;
-import com.example.HospitalBE.model.enums.schedule.RoomType;
-import lombok.*;
+package com.example.HospitalBE.room.entity;
+
+import com.example.HospitalBE.department.entity.Department;
+import com.example.HospitalBE.room.enums.RoomStatus;
+import com.example.HospitalBE.room.enums.RoomType;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -13,16 +18,17 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-class Room {
+public class Room {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "room_id")
     private UUID roomId;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 255, name = "room_name")
     private String roomName;
 
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, unique = true, length = 20, name = "room_number")
     private String roomNumber;
 
     @Column(nullable = false, length = 20)
@@ -32,7 +38,7 @@ class Room {
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
-    @Column(length = 50)
+    @Column(length = 50, name = "room_type")
     @Enumerated(EnumType.STRING)
     private RoomType roomType;
 
@@ -40,14 +46,14 @@ class Room {
     @Enumerated(EnumType.STRING)
     private RoomStatus status;
 
-    @Column(nullable = false, updatable = false)
+    @Column
+    private Integer capacity;
+
+    @Column(nullable = false, updatable = false, name = "created_at")
     private LocalDateTime createdAt;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name = "updated_at")
     private LocalDateTime updatedAt;
-
-    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Schedule> schedules;
 
     @PrePersist
     protected void onCreate() {
@@ -59,8 +65,4 @@ class Room {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
-
-
-
 }
