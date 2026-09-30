@@ -15,7 +15,6 @@ public class Admin {
 
     @Id
     @Column(name = "user_id")
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID userId;
 
     @OneToOne
