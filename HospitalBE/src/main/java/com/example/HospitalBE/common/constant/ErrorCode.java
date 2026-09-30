@@ -4,7 +4,17 @@ import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error"),
-
+    ROLE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Role already exist"),
+    DEPARTMENT_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Department already exist"),
+    DEPARTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Department not found"),
+    ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "Room not found"),
+    ROOM_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Room already exist"),
+    ROOM_NAME_OR_ROOM_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Room name or room number already exist"),
+    SHIFT_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift not found"),
+    SHIFT_CODE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift code already exist"),
+    SHIFT_NAME_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift name already exist"),
+    INVALID_SHIFT_TIME(HttpStatus.BAD_REQUEST, "Invalid shift time"),
+    INVALID_SHIFT_DURATION(HttpStatus.BAD_REQUEST, "Invalid shift duration"),
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),
     ROLE_IS_EXISTED (HttpStatus.BAD_REQUEST, "Role is existed"),

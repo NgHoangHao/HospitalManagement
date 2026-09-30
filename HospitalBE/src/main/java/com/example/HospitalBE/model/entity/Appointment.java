@@ -1,4 +1,5 @@
 package com.example.HospitalBE.model.entity;
+import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.model.enums.schedule.AppointmentStatus;
 import com.example.HospitalBE.model.enums.schedule.SlotType;
 import lombok.*;

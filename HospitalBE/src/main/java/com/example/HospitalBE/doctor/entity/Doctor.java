@@ -1,5 +1,9 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.doctor.entity;
 
+import com.example.HospitalBE.department.entity.Department;
+import com.example.HospitalBE.model.entity.Appointment;
+import com.example.HospitalBE.model.entity.Schedule;
+import com.example.HospitalBE.model.entity.User;
 import lombok.*;
 import jakarta.persistence.*;
 import java.util.List;
@@ -15,7 +19,6 @@ public class Doctor {
 
     @Id
     @Column(name = "user_id")
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID userId;
 
     @OneToOne
@@ -26,18 +29,18 @@ public class Doctor {
     @Column(length = 255)
     private String specialty;
 
-    @Column(unique = true, length = 50)
+    @Column(unique = true, length = 50, name = "license_number")
     private String licenseNumber;
 
-    @Column
+    @Column(name = "experience_years", nullable = false)
     private Integer experienceYears;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "department_id", nullable = false)
-    private Department department;
+    @Column(name = "monthly_target_hours", nullable = false)
+    private Integer monthlyTargetHours;
 
-    @OneToMany(mappedBy = "doctor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Schedule> schedules;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id")
+    private Department department;
 
     @OneToMany(mappedBy = "doctor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Appointment> appointments;
