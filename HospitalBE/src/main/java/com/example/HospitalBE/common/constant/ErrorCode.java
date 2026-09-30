@@ -5,7 +5,6 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error"),
     ROLE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Role already exist"),
-    ROLE_NOT_FOUND(HttpStatus.NOT_FOUND, "Role not found"),
     DEPARTMENT_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Department already exist"),
     DEPARTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Department not found"),
     ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "Room not found"),
@@ -15,7 +14,12 @@ public enum ErrorCode {
     SHIFT_CODE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift code already exist"),
     SHIFT_NAME_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift name already exist"),
     INVALID_SHIFT_TIME(HttpStatus.BAD_REQUEST, "Invalid shift time"),
-    INVALID_SHIFT_DURATION(HttpStatus.BAD_REQUEST, "Invalid shift duration"),;
+    INVALID_SHIFT_DURATION(HttpStatus.BAD_REQUEST, "Invalid shift duration"),
+    //Role
+    ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),
+    ROLE_IS_EXISTED (HttpStatus.BAD_REQUEST, "Role is existed"),
+    ROLE_IS_USED(HttpStatus.BAD_REQUEST, "Role is being used by users");
+
 
     private final HttpStatus status;
     private final String message;

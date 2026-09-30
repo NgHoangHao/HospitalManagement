@@ -5,6 +5,8 @@ import com.example.HospitalBE.model.enums.schedule.Day;
 import com.example.HospitalBE.room.entity.Room;
 import lombok.*;
 import jakarta.persistence.*;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -33,6 +35,9 @@ public class Schedule {
     @Column(length = 20)
     @Enumerated(EnumType.STRING)
     private Day dayOfWeek;
+
+    @Column(nullable = false)
+    private LocalDate scheduleDate;
 
     @Column(nullable = false)
     private LocalTime startTime;
