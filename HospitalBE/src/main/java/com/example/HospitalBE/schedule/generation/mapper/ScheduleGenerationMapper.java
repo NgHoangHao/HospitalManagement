@@ -18,7 +18,6 @@ public interface ScheduleGenerationMapper {
 
     @Mapping(target = "shiftId", source = "shiftId")
     @Mapping(target = "code", source = "shiftCode")
-    @Mapping(target = "name", source = "shiftName")
     @Mapping(target = "startTime", source = "startTime")
     @Mapping(target = "endTime", source = "endTime")
     @Mapping(target = "durationMinutes", source = "durationMinutes")
