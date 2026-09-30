@@ -112,25 +112,28 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId xmlns="">org.springframework.boot</groupId>
-      <artifactId xmlns="">spring-boot-starter-mail</artifactId>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
     </dependency>
+
     <dependency>
-      <groupId xmlns="">io.jsonwebtoken</groupId>
-      <artifactId xmlns="">jjwt-api</artifactId>
-      <version xmlns="">0.11.5</version>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-api</artifactId>
+      <version>0.11.5</version>
     </dependency>
+
     <dependency>
-      <groupId xmlns="">io.jsonwebtoken</groupId>
-      <artifactId xmlns="">jjwt-impl</artifactId>
-      <version xmlns="">0.11.5</version>
-      <scope xmlns="">runtime</scope>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-impl</artifactId>
+      <version>0.11.5</version>
+      <scope>runtime</scope>
     </dependency>
+
     <dependency>
-      <groupId xmlns="">io.jsonwebtoken</groupId>
-      <artifactId xmlns="">jjwt-jackson</artifactId>
-      <version xmlns="">0.11.5</version>
-      <scope xmlns="">runtime</scope>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-jackson</artifactId>
+      <version>0.11.5</version>
+      <scope>runtime</scope>
     </dependency>
     <!-- Source: https://mvnrepository.com/artifact/com.google.ortools/ortools-java -->
     <dependency>
