@@ -1,5 +1,6 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.model.enums.schedule.ScheduleGenerationStatus;
 import lombok.*;
 
