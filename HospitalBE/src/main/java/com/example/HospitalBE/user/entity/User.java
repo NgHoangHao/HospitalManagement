@@ -1,5 +1,6 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.user.entity;
 
+import com.example.HospitalBE.model.entity.*;
 import com.example.HospitalBE.model.enums.user.Gender;
 import com.example.HospitalBE.model.enums.user.UserStatus;
 import com.example.HospitalBE.role.entity.Role;

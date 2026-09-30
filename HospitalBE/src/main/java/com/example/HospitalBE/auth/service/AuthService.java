@@ -1,0 +1,72 @@
+package com.example.HospitalBE.auth.service;
+
+import com.example.HospitalBE.auth.dto.AuthResponse;
+import com.example.HospitalBE.auth.dto.LoginRequest;
+import com.example.HospitalBE.auth.dto.OtpCheckRequest;
+import com.example.HospitalBE.common.constant.ErrorCode;
+import com.example.HospitalBE.common.exception.AppException;
+import com.example.HospitalBE.user.entity.User;
+import com.example.HospitalBE.auth.repository.AuthRepository;
+import com.example.HospitalBE.utils.EmailService;
+import com.example.HospitalBE.utils.JwtUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Random;
+import java.util.concurrent.TimeUnit;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final AuthRepository authRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+    private final StringRedisTemplate redisTemplate;
+    private final JwtUtil jwtUtil;
+
+    private static final String OTP_PREFIX = "OTP:";
+    private static final String REFRESH_TOKEN_PREFIX = "RT:";
+    private static final long OTP_EXPIRATION_MINUTES = 5;
+    private static final long REFRESH_TOKEN_EXPIRATION_DAYS = 1;
+
+    public void loginAndSendOtp(LoginRequest request) {
+        User user = authRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_IS_WRONG);
+        }
+        String otp = String.format("%06d", new Random().nextInt(999999));
+        redisTemplate.opsForValue().set(
+                OTP_PREFIX + request.getEmail(),
+                otp,
+                OTP_EXPIRATION_MINUTES,
+                TimeUnit.MINUTES
+        );
+        emailService.sendOtpEmail(user.getEmail(), otp);
+    }
+
+    public AuthResponse verifyOtp(OtpCheckRequest request) {
+        String savedOtp = redisTemplate.opsForValue().get(OTP_PREFIX + request.getEmail());
+        if (savedOtp == null || !savedOtp.equals(request.getOtp())) {
+            throw new AppException(ErrorCode.OTP_IS_WRONGOREXPIRED);
+        }
+        redisTemplate.delete(OTP_PREFIX + request.getEmail());
+        User user = authRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        String accessToken = jwtUtil.generateToken(user.getEmail());
+        String refreshToken = jwtUtil.generateRefreshToken(user.getEmail());
+        redisTemplate.opsForValue().set(
+                REFRESH_TOKEN_PREFIX + user.getEmail(),
+                refreshToken,
+                REFRESH_TOKEN_EXPIRATION_DAYS,
+                TimeUnit.DAYS
+        );
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
+    }
+}
