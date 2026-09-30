@@ -1,5 +1,6 @@
 package com.example.HospitalBE.model.entity;
 
+import com.example.HospitalBE.user.entity.User;
 import lombok.*;
 import jakarta.persistence.*;
 import java.util.List;
@@ -17,7 +18,6 @@ public class Patient {
 
     @Id
     @Column(name = "user_id")
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID userId;
 
     @OneToOne

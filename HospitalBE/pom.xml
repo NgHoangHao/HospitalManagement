@@ -116,7 +116,13 @@
 			<artifactId>mapstruct</artifactId>
 			<version>1.6.3</version>
 		</dependency>
-
+		<!-- Source: https://mvnrepository.com/artifact/com.google.ortools/ortools-java -->
+		<dependency>
+			<groupId>com.google.ortools</groupId>
+			<artifactId>ortools-java</artifactId>
+			<version>9.8.3296</version>
+			<scope>compile</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

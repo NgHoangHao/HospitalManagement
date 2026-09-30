@@ -12,7 +12,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "shifts",
-        uniqueConstraints = @UniqueConstraint(name = "uk_shift_code", columnNames = "code"))
+        uniqueConstraints = @UniqueConstraint(name = "uk_shift_code", columnNames = "shift_code"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -20,13 +20,14 @@ import java.util.UUID;
 public class Shift {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Column(name = "shift_id")
+    private UUID shiftId;
 
-    @Column(nullable = false, length = 50)
-    private String code;
+    @Column(nullable = false, length = 50, name = "shift_code")
+    private String shiftCode;
 
-    @Column(nullable = false, length = 100)
-    private String name;
+    @Column(nullable = false, length = 100, name = "shift_name")
+    private String shiftName;
 
     @Column(name = "start_time", nullable = false)
     private LocalTime startTime;

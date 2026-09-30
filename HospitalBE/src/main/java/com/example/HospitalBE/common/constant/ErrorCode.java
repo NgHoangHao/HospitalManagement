@@ -11,10 +11,13 @@ public enum ErrorCode {
     ROOM_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Room already exist"),
     ROOM_NAME_OR_ROOM_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Room name or room number already exist"),
     SHIFT_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift not found"),
+    SHIFT_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift active not found"),
     SHIFT_CODE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift code already exist"),
     SHIFT_NAME_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift name already exist"),
     INVALID_SHIFT_TIME(HttpStatus.BAD_REQUEST, "Invalid shift time"),
     INVALID_SHIFT_DURATION(HttpStatus.BAD_REQUEST, "Invalid shift duration"),
+    SCHEDULE_GENERATION_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Schedule generation already exist"),
+    DOCTOR_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor active not found"),
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),
     ROLE_IS_EXISTED (HttpStatus.BAD_REQUEST, "Role is existed"),

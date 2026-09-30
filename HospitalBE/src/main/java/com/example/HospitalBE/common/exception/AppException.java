@@ -12,8 +12,8 @@ public class AppException extends RuntimeException{
         this.errorCode = errorCode;
     }
 
-    public AppException(ErrorCode errorCode, String message) {
+    public AppException(String message) {
         super(message);
-        this.errorCode = errorCode;
+        this.errorCode = ErrorCode.INTERNAL_SERVER_ERROR;
     }
 }

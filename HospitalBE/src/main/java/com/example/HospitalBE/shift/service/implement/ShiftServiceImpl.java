@@ -40,11 +40,11 @@ public class ShiftServiceImpl implements ShiftService {
 
     @Override
     public ApiResponse<ShiftResponse> createShift(CreateShiftRequest request) {
-        if (shiftRepository.existsByCode(request.code())) {
+        if (shiftRepository.existsByShiftCode(request.code())) {
             throw new AppException(ErrorCode.SHIFT_CODE_ALREADY_EXISTED);
         }
 
-        if (shiftRepository.existsByName(request.name())) {
+        if (shiftRepository.existsByShiftName(request.name())) {
             throw new AppException(ErrorCode.SHIFT_NAME_ALREADY_EXISTED);
         }
 
@@ -52,8 +52,8 @@ public class ShiftServiceImpl implements ShiftService {
 
         Shift shift = Shift
                 .builder()
-                .code(request.code())
-                .name(request.name())
+                .shiftCode(request.code())
+                .shiftName(request.name())
                 .startTime(request.startTime())
                 .endTime(request.endTime())
                 .overnight(request.overnight())
@@ -69,8 +69,8 @@ public class ShiftServiceImpl implements ShiftService {
     public ApiResponse<ShiftResponse> updateShift(UUID shiftId, UpdateShiftRequest shift) {
         Shift shiftEntity = shiftRepository.findById(shiftId).orElseThrow(() -> new AppException(ErrorCode.SHIFT_NOT_FOUND));
 
-        shiftEntity.setCode(shift.code());
-        shiftEntity.setName(shift.name());
+        shiftEntity.setShiftCode(shift.code());
+        shiftEntity.setShiftName(shift.name());
         shiftEntity.setStartTime(shift.startTime());
         shiftEntity.setEndTime(shift.endTime());
         shiftEntity.setOvernight(shift.overnight());

@@ -35,7 +35,7 @@ public class Room {
     private String floor;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "department_id", nullable = false)
+    @JoinColumn(name = "department_id")
     private Department department;
 
     @Column(length = 50, name = "room_type")
