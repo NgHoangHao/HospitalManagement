@@ -1,4 +1,12 @@
 package com.example.HospitalBE.department.dto.request;
 
-public class CreateDepartmentRequet {
+import com.example.HospitalBE.department.enums.DepartmentStatus;
+import jakarta.validation.constraints.NotBlank;
+
+public record DepartmentRequest (
+        @NotBlank
+        String departmentName,
+        String description,
+        DepartmentStatus status
+) {
 }

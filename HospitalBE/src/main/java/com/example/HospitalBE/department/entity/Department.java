@@ -1,6 +1,9 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.department.entity;
 
-import com.example.HospitalBE.model.enums.schedule.DepartmentStatus;
+import com.example.HospitalBE.doctor.entity.Doctor;
+import com.example.HospitalBE.model.entity.Service;
+import com.example.HospitalBE.department.enums.DepartmentStatus;
+import com.example.HospitalBE.room.entity.Room;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
