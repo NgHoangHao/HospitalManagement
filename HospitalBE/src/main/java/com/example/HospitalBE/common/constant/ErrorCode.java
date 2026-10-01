@@ -26,6 +26,7 @@ public enum ErrorCode {
     //Auth
     OTP_IS_WRONGOREXPIRED(HttpStatus.BAD_REQUEST, "OTP is wrong or expired"),
     PASSWORD_IS_WRONG(HttpStatus.BAD_REQUEST, "Password or email is wrong"),
+    REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired"),
 
     //user
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found");
