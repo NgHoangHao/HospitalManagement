@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 
 @Data
@@ -40,7 +41,11 @@ public class DoctorCreateRequest {
 
     @NotNull(message = "monthlyTargetHours must not be null")
     private Integer monthlyTargetHours;
-    
+
+    @NotNull(message = "departmentId must not be null")
+    private UUID departmentId;
+
     @NotNull(message = "avatar must not be null")
     private MultipartFile avatar;
 }
+
