@@ -41,9 +41,9 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
-                                "/api/auth/login",
-                                "/api/auth/verify-otp",
-                                "/api/roles",// Endpoint đăng nhập
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/verify-otp",
+                                "/api/v1/roles",// Endpoint đăng nhập
 //                                "/api/v1/departments",
                                 "/api/v1/doctor"
                         ).permitAll()
