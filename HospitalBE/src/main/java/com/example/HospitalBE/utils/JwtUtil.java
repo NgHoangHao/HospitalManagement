@@ -16,14 +16,13 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    // You should put this in application.properties or .yml
     @Value("${jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
     private String secret;
 
-    @Value("${jwt.expiration:3600000}") // 1 hour default
+    @Value("${jwt.expiration:3600000}")
     private long jwtExpiration;
 
-    @Value("${jwt.refresh.expiration:86400000}") // 1 day default
+    @Value("${jwt.refresh.expiration:86400000}")
     private long refreshExpiration;
 
     private Key getSignInKey() {

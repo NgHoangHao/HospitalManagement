@@ -3,10 +3,11 @@ package com.example.HospitalBE.auth.controller;
 import com.example.HospitalBE.auth.dto.AuthResponse;
 import com.example.HospitalBE.auth.dto.LoginRequest;
 import com.example.HospitalBE.auth.dto.OtpCheckRequest;
+import com.example.HospitalBE.auth.dto.RefreshTokenRequest;
 import com.example.HospitalBE.auth.service.AuthService;
+import com.example.HospitalBE.common.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,14 +18,21 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@Valid @RequestBody LoginRequest request) {
+    public ApiResponse<String> login(@Valid @RequestBody LoginRequest request) {
         authService.loginAndSendOtp(request);
-        return ResponseEntity.ok("OTP has been sent to your email.");
+        return ApiResponse.success(200, "OTP has been sent to your email.", null);
     }
 
     @PostMapping("/verify-otp")
-    public ResponseEntity<AuthResponse> verifyOtp(@Valid @RequestBody OtpCheckRequest request) {
+    public ApiResponse<AuthResponse> verifyOtp(@Valid @RequestBody OtpCheckRequest request) {
         AuthResponse response = authService.verifyOtp(request);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(200, "Login successful", response);
+    }
+
+    @PostMapping("/refresh-token")
+    public ApiResponse<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
+        AuthResponse response = authService.refreshToken(request);
+        return ApiResponse.success(200, "Token refreshed successfully", response);
     }
 }
+

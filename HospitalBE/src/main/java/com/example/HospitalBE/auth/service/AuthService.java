@@ -3,6 +3,7 @@ package com.example.HospitalBE.auth.service;
 import com.example.HospitalBE.auth.dto.AuthResponse;
 import com.example.HospitalBE.auth.dto.LoginRequest;
 import com.example.HospitalBE.auth.dto.OtpCheckRequest;
+import com.example.HospitalBE.auth.dto.RefreshTokenRequest;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.user.entity.User;
@@ -69,4 +70,33 @@ public class AuthService {
                 .refreshToken(refreshToken)
                 .build();
     }
+
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        String incomingRefreshToken = request.getRefreshToken();
+        String username;
+        try {
+            username = jwtUtil.extractUsername(incomingRefreshToken);
+        } catch (Exception e) {
+            throw new AppException(ErrorCode.REFRESH_TOKEN_INVALID);
+        }
+        String storedRefreshToken = redisTemplate.opsForValue().get(REFRESH_TOKEN_PREFIX + username);
+        if (storedRefreshToken == null || !storedRefreshToken.equals(incomingRefreshToken)) {
+            throw new AppException(ErrorCode.REFRESH_TOKEN_INVALID);
+        }
+        User user = authRepository.findByEmail(username)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        String newAccessToken = jwtUtil.generateToken(user.getEmail());
+        String newRefreshToken = jwtUtil.generateRefreshToken(user.getEmail());
+        redisTemplate.opsForValue().set(
+                REFRESH_TOKEN_PREFIX + user.getEmail(),
+                newRefreshToken,
+                REFRESH_TOKEN_EXPIRATION_DAYS,
+                TimeUnit.DAYS
+        );
+        return AuthResponse.builder()
+                .accessToken(newAccessToken)
+                .refreshToken(newRefreshToken)
+                .build();
+    }
 }
+
