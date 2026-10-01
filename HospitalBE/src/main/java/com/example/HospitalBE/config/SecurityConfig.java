@@ -28,7 +28,8 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    // Khai báo secret key (tối thiểu 256-bit/32 ký tự). Có thể cấu hình trong application.properties với key jwt.secret
+    // Khai báo secret key (tối thiểu 256-bit/32 ký tự). Có thể cấu hình trong
+    // application.properties với key jwt.secret
     @Value("${jwt.secret:defaultSecretKeyWithAtLeast256BitsLongForHS256Algorithm}")
     private String jwtSecret;
 
@@ -42,13 +43,14 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/api/auth/login",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/verify-otp",
                                 "/api/auth/verify-otp",
-                                "/api/roles",// Endpoint đăng nhập
-//                                "/api/v1/departments",
-                                "/api/v1/doctor"
-                        ).permitAll()
-                        .anyRequest().authenticated()
-                )
+                                "/api/roles", // Endpoint đăng nhập
+                                // "/api/v1/departments",
+                                "/api/v1/doctor")
+                        .permitAll()
+                        .anyRequest().authenticated())
                 // Cấu hình JWT Bearer cho Resource Server
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 // Cấu hình Session Stateless (Không lưu session trên server)

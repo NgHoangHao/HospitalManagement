@@ -29,7 +29,9 @@ public enum ErrorCode {
     REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired"),
 
     //user
-    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found");
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
+    DOCTOR_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor not found"),
+    LICENSE_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "License number already exist");
 
     private final HttpStatus status;
     private final String message;
