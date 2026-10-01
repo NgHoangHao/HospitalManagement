@@ -10,13 +10,13 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/doctor")
+@RequestMapping("/api/v1/doctor")
 @RequiredArgsConstructor
 public class DoctorController {
 
     private final DoctorService doctorService;
 
-    @PostMapping( value = "/",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping( consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> createDoctor(@Valid @ModelAttribute DoctorCreateRequest request) {
         doctorService.createDoctor(request);
         return ApiResponse.success(HttpStatus.OK.value(), "Doctor created successfully", null);

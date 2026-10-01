@@ -44,6 +44,8 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/verify-otp",
                                 "/api/roles"// Endpoint đăng nhập
+//                                "/api/v1/departments",
+//                                "/api/v1/doctor"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
