@@ -1,5 +1,7 @@
 package com.example.HospitalBE.doctor.service;
 
+import com.example.HospitalBE.common.constant.ErrorCode;
+import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.doctor.dto.request.DoctorCreateRequest;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.doctor.mapper.DoctorMapper;
@@ -28,7 +30,7 @@ public class DoctorService {
     @Transactional
     public void createDoctor(DoctorCreateRequest request) {
         Role doctorRole = roleRepository.findByRoleName("DOCTOR")
-                .orElseThrow(() -> new RuntimeException("Role DOCTOR not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
 
         User user = doctorMapper.toUser(request);
         user.setRoles(Collections.singletonList(doctorRole));
