@@ -1,7 +1,6 @@
 package com.example.HospitalBE.user.mapper;
 
 import com.example.HospitalBE.doctor.entity.Doctor;
-import com.example.HospitalBE.model.entity.Admin;
 import com.example.HospitalBE.model.entity.Cashier;
 import com.example.HospitalBE.model.entity.DepartmentManager;
 import com.example.HospitalBE.model.entity.Patient;

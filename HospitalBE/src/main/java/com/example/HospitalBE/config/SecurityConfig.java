@@ -42,10 +42,12 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/refresh-token",
                                 "/api/v1/auth/verify-otp",
                                 "/api/v1/roles",// Endpoint đăng nhập
 //                                "/api/v1/departments",
-                                "/api/v1/doctor"
+                                "/api/v1/doctor",
+                                "/uploads/**"   // Cho phép truy cập ảnh upload không cần xác thực
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
