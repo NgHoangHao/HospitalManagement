@@ -87,12 +87,12 @@ public class AuthService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         String newAccessToken = jwtUtil.generateToken(user.getEmail());
         String newRefreshToken = jwtUtil.generateRefreshToken(user.getEmail());
-        redisTemplate.opsForValue().set(
-                REFRESH_TOKEN_PREFIX + user.getEmail(),
-                newRefreshToken,
-                REFRESH_TOKEN_EXPIRATION_DAYS,
-                TimeUnit.DAYS
-        );
+//        redisTemplate.opsForValue().set(
+//                REFRESH_TOKEN_PREFIX + user.getEmail(),
+//                newRefreshToken,
+//                REFRESH_TOKEN_EXPIRATION_DAYS,
+//                TimeUnit.DAYS
+//        );
         return AuthResponse.builder()
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
