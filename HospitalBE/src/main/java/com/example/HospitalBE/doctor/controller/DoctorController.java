@@ -5,7 +5,20 @@ import com.example.HospitalBE.doctor.dto.request.DoctorCreateRequest;
 import com.example.HospitalBE.doctor.dto.request.DoctorUpdateRequest;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
 import com.example.HospitalBE.doctor.service.DoctorService;
+import com.example.HospitalBE.common.constant.ErrorCode;
+import com.example.HospitalBE.common.exception.AppException;
+import com.example.HospitalBE.user.entity.User;
+import com.example.HospitalBE.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import jakarta.validation.Valid;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +33,16 @@ import java.util.UUID;
 public class DoctorController {
 
     private final DoctorService doctorService;
+    private final UserRepository userRepository;
+
+    private void checkAdminRole() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        boolean isAdmin = user.getRoles().stream().anyMatch(r -> "ADMIN".equals(r.getRoleName()));
+        if (!isAdmin) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+    }
 
     @PostMapping( consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> createDoctor(@Valid @ModelAttribute DoctorCreateRequest request) {
@@ -46,5 +69,15 @@ public class DoctorController {
     public ApiResponse<Void> deleteDoctor(@PathVariable UUID doctorId) {
         doctorService.deleteDoctor(doctorId);
         return ApiResponse.success(HttpStatus.OK.value(), "Doctor deactivated successfully", null);
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<Object> importDoctors(@RequestParam("file") MultipartFile file) {
+        checkAdminRole();
+        List<String> errors = doctorService.importDoctorsFromExcel(file);
+        if (!errors.isEmpty()) {
+            return new ApiResponse<>(false, HttpStatus.BAD_REQUEST.value(), "Excel validation failed", errors, java.time.LocalDateTime.now());
+        }
+        return ApiResponse.success(HttpStatus.OK.value(), "Doctors imported successfully", null);
     }
 }

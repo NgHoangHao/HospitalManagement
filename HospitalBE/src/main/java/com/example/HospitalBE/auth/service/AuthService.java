@@ -39,6 +39,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new AppException(ErrorCode.PASSWORD_IS_WRONG);
         }
+        if (user.getStatus() != com.example.HospitalBE.model.enums.user.UserStatus.ACTIVE) {
+            throw new AppException(ErrorCode.USER_IS_INACTIVE);
+        }
         String otp = String.format("%06d", new Random().nextInt(999999));
         redisTemplate.opsForValue().set(
                 OTP_PREFIX + request.getEmail(),

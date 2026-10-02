@@ -47,9 +47,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/verify-otp",
                                 "/api/auth/verify-otp",
                                 "/api/roles", // Endpoint đăng nhập
-                                // "/api/v1/departments",
                                 "/api/v1/doctor")
                         .permitAll()
+                        .requestMatchers("/api/v1/doctor/import").authenticated()
                         .anyRequest().authenticated())
                 // Cấu hình JWT Bearer cho Resource Server
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

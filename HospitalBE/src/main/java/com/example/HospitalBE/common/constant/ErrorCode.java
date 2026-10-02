@@ -31,7 +31,9 @@ public enum ErrorCode {
     //user
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
     DOCTOR_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor not found"),
-    LICENSE_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "License number already exist");
+    LICENSE_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "License number already exist"),
+    USER_IS_INACTIVE(HttpStatus.BAD_REQUEST, "User account is inactive"),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "Access Denied");
 
     private final HttpStatus status;
     private final String message;

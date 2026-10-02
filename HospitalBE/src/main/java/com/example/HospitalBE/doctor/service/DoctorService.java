@@ -129,4 +129,120 @@ public class DoctorService {
         
         doctorRepository.save(doctor);
     }
+
+    @Transactional(rollbackFor = Exception.class)
+    public List<String> importDoctorsFromExcel(org.springframework.web.multipart.MultipartFile file) {
+        if (!com.example.HospitalBE.utils.ExcelHelper.hasExcelFormat(file)) {
+            return List.of("File must be in Excel format (.xlsx)");
+        }
+
+        List<com.example.HospitalBE.doctor.dto.request.DoctorImportRequest> requests;
+        try {
+            requests = com.example.HospitalBE.utils.ExcelHelper.excelToDoctors(file.getInputStream());
+        } catch (Exception e) {
+            return List.of("Error reading Excel file: " + e.getMessage());
+        }
+
+        if (requests.isEmpty()) {
+            return List.of("Excel file is empty");
+        }
+        if (requests.size() > 500) {
+            return List.of("Excel file exceeds 500 rows limit");
+        }
+
+        List<String> errors = new java.util.ArrayList<>();
+        java.util.Set<String> excelEmails = new java.util.HashSet<>();
+        java.util.Set<String> excelLicenses = new java.util.HashSet<>();
+
+        for (int i = 0; i < requests.size(); i++) {
+            int row = i + 2; // +1 for header, +1 for 0-index
+            com.example.HospitalBE.doctor.dto.request.DoctorImportRequest req = requests.get(i);
+
+            if (req.getFullName() == null || req.getFullName().trim().isEmpty()) errors.add("Row " + row + ": fullName is missing");
+            if (req.getEmail() == null || req.getEmail().trim().isEmpty()) errors.add("Row " + row + ": email is missing");
+            if (req.getPhone() == null || req.getPhone().trim().isEmpty()) errors.add("Row " + row + ": phone is missing");
+            if (req.getDateOfBirth() == null) errors.add("Row " + row + ": dateOfBirth is missing or invalid");
+            if (req.getGender() == null) errors.add("Row " + row + ": gender is missing or invalid (must be MALE/FEMALE)");
+            if (req.getAddress() == null || req.getAddress().trim().isEmpty()) errors.add("Row " + row + ": address is missing");
+            if (req.getSpecialty() == null || req.getSpecialty().trim().isEmpty()) errors.add("Row " + row + ": specialty is missing");
+            if (req.getLicenseNumber() == null || req.getLicenseNumber().trim().isEmpty()) errors.add("Row " + row + ": licenseNumber is missing");
+            if (req.getExperienceYears() == null || req.getExperienceYears() < 0) errors.add("Row " + row + ": experienceYears is missing or invalid");
+            if (req.getMonthlyTargetHours() == null || req.getMonthlyTargetHours() < 0) errors.add("Row " + row + ": monthlyTargetHours is missing or invalid");
+            if (req.getDepartmentName() == null || req.getDepartmentName().trim().isEmpty()) errors.add("Row " + row + ": departmentName is missing");
+
+            if (!excelEmails.add(req.getEmail())) errors.add("Row " + row + ": Duplicate email in file");
+            if (!excelLicenses.add(req.getLicenseNumber())) errors.add("Row " + row + ": Duplicate licenseNumber in file");
+
+            if (userRepository.findByEmail(req.getEmail()).isPresent()) errors.add("Row " + row + ": Email already exists in database");
+            if (doctorRepository.existsByLicenseNumber(req.getLicenseNumber())) errors.add("Row " + row + ": LicenseNumber already exists in database");
+
+            Department validatedDept = null;
+            try {
+                UUID deptId = UUID.fromString(req.getDepartmentName());
+                validatedDept = departmentRepository.findById(deptId).orElse(null);
+            } catch (IllegalArgumentException e) {
+                List<Department> deps = departmentRepository.findByDepartmentName(req.getDepartmentName());
+                if (deps.size() == 1) {
+                    validatedDept = deps.get(0);
+                } else if (deps.size() > 1) {
+                    errors.add("Row " + row + ": Department name is ambiguous (multiple found)");
+                    continue;
+                }
+            }
+
+            if (validatedDept == null) {
+                errors.add("Row " + row + ": Department not found");
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            return errors;
+        }
+
+        Role doctorRole = roleRepository.findByRoleName("DOCTOR")
+                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
+
+        List<User> usersToSave = new java.util.ArrayList<>();
+        List<Doctor> doctorsToSave = new java.util.ArrayList<>();
+
+        for (com.example.HospitalBE.doctor.dto.request.DoctorImportRequest req : requests) {
+            Department department = null;
+            try {
+                UUID deptId = UUID.fromString(req.getDepartmentName());
+                department = departmentRepository.findById(deptId).orElse(null);
+            } catch (Exception e) {
+                department = departmentRepository.findByDepartmentName(req.getDepartmentName()).get(0);
+            }
+
+            User user = new User();
+            user.setFullName(req.getFullName());
+            user.setEmail(req.getEmail());
+            user.setPhone(req.getPhone());
+            user.setDateOfBirth(req.getDateOfBirth());
+            user.setGender(req.getGender());
+            user.setAddress(req.getAddress());
+            
+            // Generate random 10-char password
+            String randomPassword = java.util.UUID.randomUUID().toString().substring(0, 10);
+            user.setPassword(passwordEncoder.encode(randomPassword));
+            user.setRoles(Collections.singletonList(doctorRole));
+            user.setStatus(UserStatus.INACTIVE);
+
+            Doctor doctor = new Doctor();
+            doctor.setUser(user);
+            doctor.setSpecialty(req.getSpecialty());
+            doctor.setLicenseNumber(req.getLicenseNumber());
+            doctor.setExperienceYears(req.getExperienceYears());
+            doctor.setMonthlyTargetHours(req.getMonthlyTargetHours());
+            doctor.setDepartment(department);
+
+            usersToSave.add(user);
+            doctorsToSave.add(doctor);
+        }
+
+        userRepository.saveAll(usersToSave);
+        doctorRepository.saveAll(doctorsToSave);
+
+        return Collections.emptyList();
+    }
 }
