@@ -1,4 +1,5 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.cashier.entity;
+
 import com.example.HospitalBE.user.entity.User;
 import lombok.*;
 import jakarta.persistence.*;
@@ -6,12 +7,12 @@ import jakarta.persistence.*;
 import java.util.UUID;
 
 @Entity
-@Table(name = "department_managers")
+@Table(name = "cashiers")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class DepartmentManager {
+public class Cashier {
 
     @Id
     @Column(name = "user_id")
