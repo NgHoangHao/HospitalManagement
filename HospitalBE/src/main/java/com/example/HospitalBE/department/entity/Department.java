@@ -1,5 +1,6 @@
 package com.example.HospitalBE.department.entity;
 
+import com.example.HospitalBE.department_manager.entity.DepartmentManager;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.model.entity.Service;
 import com.example.HospitalBE.department.enums.DepartmentStatus;
@@ -44,6 +45,9 @@ public class Department {
 
     @OneToMany(mappedBy = "department", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Doctor> doctors;
+
+    @OneToMany(mappedBy = "department", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<DepartmentManager> departmentManagers;
 
     @OneToMany(mappedBy = "department", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Service> services;

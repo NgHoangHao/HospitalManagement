@@ -44,12 +44,13 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/api/auth/login",
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/refresh-token",
                                 "/api/v1/auth/verify-otp",
-                                "/api/auth/verify-otp",
-                                "/api/roles", // Endpoint đăng nhập
-                                "/api/v1/doctor")
+                                "/api/v1/roles", // Endpoint đăng nhập
+                                // "/api/v1/departments",
+                                "/api/v1/doctor",
+                                "/uploads/**")
                         .permitAll()
-                        .requestMatchers("/api/v1/doctor/import").authenticated()
                         .anyRequest().authenticated())
                 // Cấu hình JWT Bearer cho Resource Server
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
