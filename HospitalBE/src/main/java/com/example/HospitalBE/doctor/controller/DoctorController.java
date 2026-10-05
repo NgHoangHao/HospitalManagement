@@ -73,7 +73,7 @@ public class DoctorController {
 
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Object> importDoctors(@RequestParam("file") MultipartFile file) {
-        checkAdminRole();
+        // checkAdminRole();
         List<String> errors = doctorService.importDoctorsFromExcel(file);
         if (!errors.isEmpty()) {
             return new ApiResponse<>(false, HttpStatus.BAD_REQUEST.value(), "Excel validation failed", errors, java.time.LocalDateTime.now());

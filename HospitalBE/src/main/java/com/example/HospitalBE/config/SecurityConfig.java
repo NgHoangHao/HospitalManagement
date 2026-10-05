@@ -47,9 +47,11 @@ public class SecurityConfig {
                                 "/api/v1/auth/refresh-token",
                                 "/api/v1/auth/verify-otp",
                                 "/api/v1/roles", // Endpoint đăng nhập
-                                // "/api/v1/departments",
-                                "/api/v1/doctor",
-                                "/uploads/**")
+                                "/api/v1/departments/**",
+                                "/api/v1/shifts/**",
+                                "/api/v1/schedule-generation/**",
+                                "/uploads/**",
+                                "/api/v1/doctor/**")
                         .permitAll()
                         .anyRequest().authenticated())
                 // Cấu hình JWT Bearer cho Resource Server

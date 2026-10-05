@@ -48,7 +48,7 @@ public class OrToolsScheduleSolver implements ScheduleSolver {
         }
 
         for (DoctorCandidate doctor : doctors) {
-            if (doctor.active()) {
+            if (!doctor.active()) {
                 continue;
             }
 
@@ -102,7 +102,7 @@ public class OrToolsScheduleSolver implements ScheduleSolver {
         List<DoctorWorkload> workloads = new ArrayList<>();
 
         for (DoctorCandidate doctor : doctors) {
-            if (doctor.active()) {
+            if (!doctor.active()) {
                 continue;
             }
 

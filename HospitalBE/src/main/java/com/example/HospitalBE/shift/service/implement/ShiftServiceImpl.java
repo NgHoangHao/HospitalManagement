@@ -59,6 +59,7 @@ public class ShiftServiceImpl implements ShiftService {
                 .overnight(request.overnight())
                 .durationMinutes(request.durationMinutes())
                 .type(request.type())
+                .active(request.active())
                 .build();
 
         shift = shiftRepository.save(shift);
@@ -76,7 +77,7 @@ public class ShiftServiceImpl implements ShiftService {
         shiftEntity.setOvernight(shift.overnight());
         shiftEntity.setDurationMinutes(shift.durationMinutes());
         shiftEntity.setType(shift.type());
-
+        shiftEntity.setActive(shift.active());
         shiftEntity = shiftRepository.save(shiftEntity);
         return ApiResponse.success(200, "Update shift successfully", shiftMapper.toShiftResponse(shiftEntity));
     }
