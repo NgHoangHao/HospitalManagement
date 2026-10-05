@@ -34,5 +34,17 @@ public class AuthController {
         AuthResponse response = authService.refreshToken(request);
         return ApiResponse.success(200, "Token refreshed successfully", response);
     }
+
+    @PostMapping("/set-password")
+    public ApiResponse<Void> setPassword(@Valid @RequestBody com.example.HospitalBE.auth.dto.SetPasswordRequest request) {
+        authService.setPassword(request);
+        return ApiResponse.success(200, "Password set successfully. Account is now active.", null);
+    }
+
+    @PostMapping("/resend-set-password")
+    public ApiResponse<Void> resendSetPassword(@Valid @RequestBody com.example.HospitalBE.auth.dto.ResendSetPasswordRequest request) {
+        authService.resendSetPassword(request);
+        return ApiResponse.success(200, "Setup password email sent", null);
+    }
 }
 

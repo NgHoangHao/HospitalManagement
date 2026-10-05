@@ -90,16 +90,59 @@ public class AuthService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         String newAccessToken = jwtUtil.generateToken(user.getEmail());
         String newRefreshToken = jwtUtil.generateRefreshToken(user.getEmail());
-//        redisTemplate.opsForValue().set(
-//                REFRESH_TOKEN_PREFIX + user.getEmail(),
-//                newRefreshToken,
-//                REFRESH_TOKEN_EXPIRATION_DAYS,
-//                TimeUnit.DAYS
-//        );
+        redisTemplate.opsForValue().set(
+                REFRESH_TOKEN_PREFIX + user.getEmail(),
+                newRefreshToken,
+                REFRESH_TOKEN_EXPIRATION_DAYS,
+                TimeUnit.DAYS
+        );
         return AuthResponse.builder()
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
                 .build();
+    }
+
+    public void setPassword(com.example.HospitalBE.auth.dto.SetPasswordRequest request) {
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_NOT_MATCH); // or BAD_REQUEST
+        }
+        String email = redisTemplate.opsForValue().get("SETUP_TOKEN:" + request.getToken());
+        if (email == null) {
+            throw new AppException(ErrorCode.TOKEN_INVALID); // or custom token invalid
+        }
+        User user = authRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setStatus(com.example.HospitalBE.model.enums.user.UserStatus.ACTIVE);
+        authRepository.save(user);
+        
+        redisTemplate.delete("SETUP_TOKEN:" + request.getToken());
+    }
+
+    public void resendSetPassword(com.example.HospitalBE.auth.dto.ResendSetPasswordRequest request) {
+        User user = authRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if (user.getStatus() != com.example.HospitalBE.model.enums.user.UserStatus.INACTIVE) {
+            throw new AppException(ErrorCode.USER_IS_INACTIVE); // or BAD_REQUEST
+        }
+        // Generate new token
+        String token = java.util.UUID.randomUUID().toString();
+        redisTemplate.opsForValue().set(
+                "SETUP_TOKEN:" + token,
+                user.getEmail(),
+                30,
+                TimeUnit.MINUTES
+        );
+        String randomPassword = java.util.UUID.randomUUID().toString().substring(0, 10);
+        user.setPassword(passwordEncoder.encode(randomPassword));
+        authRepository.save(user);
+
+        try {
+            emailService.sendSetupPasswordEmail(user.getEmail(), randomPassword, token);
+        } catch (Exception e) {
+            // log error
+        }
     }
 }
 

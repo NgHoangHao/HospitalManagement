@@ -38,6 +38,8 @@ public class DoctorService {
     private final FileStorageService fileStorageService;
     private final DoctorMapper doctorMapper;
     private final PasswordEncoder passwordEncoder;
+    private final org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
+    private final com.example.HospitalBE.utils.EmailService emailService;
 
     @Transactional
     public void createDoctor(DoctorCreateRequest request) {
@@ -153,6 +155,7 @@ public class DoctorService {
         List<String> errors = new java.util.ArrayList<>();
         java.util.Set<String> excelEmails = new java.util.HashSet<>();
         java.util.Set<String> excelLicenses = new java.util.HashSet<>();
+        java.util.Set<String> excelPhones = new java.util.HashSet<>();
 
         for (int i = 0; i < requests.size(); i++) {
             int row = i + 2; // +1 for header, +1 for 0-index
@@ -172,8 +175,10 @@ public class DoctorService {
 
             if (!excelEmails.add(req.getEmail())) errors.add("Row " + row + ": Duplicate email in file");
             if (!excelLicenses.add(req.getLicenseNumber())) errors.add("Row " + row + ": Duplicate licenseNumber in file");
+            if (req.getPhone() != null && !req.getPhone().trim().isEmpty() && !excelPhones.add(req.getPhone())) errors.add("Row " + row + ": Duplicate phone in file");
 
             if (userRepository.findByEmail(req.getEmail()).isPresent()) errors.add("Row " + row + ": Email already exists in database");
+            if (req.getPhone() != null && !req.getPhone().trim().isEmpty() && userRepository.existsByPhone(req.getPhone())) errors.add("Row " + row + ": Phone already exists in database");
             if (doctorRepository.existsByLicenseNumber(req.getLicenseNumber())) errors.add("Row " + row + ": LicenseNumber already exists in database");
 
             Department validatedDept = null;
@@ -205,6 +210,18 @@ public class DoctorService {
         List<User> usersToSave = new java.util.ArrayList<>();
         List<Doctor> doctorsToSave = new java.util.ArrayList<>();
 
+        class ImportInfo {
+            User user;
+            String randomPassword;
+            String token;
+            public ImportInfo(User user, String randomPassword, String token) {
+                this.user = user;
+                this.randomPassword = randomPassword;
+                this.token = token;
+            }
+        }
+        List<ImportInfo> importInfos = new java.util.ArrayList<>();
+
         for (com.example.HospitalBE.doctor.dto.request.DoctorImportRequest req : requests) {
             Department department = null;
             try {
@@ -222,7 +239,6 @@ public class DoctorService {
             user.setGender(req.getGender());
             user.setAddress(req.getAddress());
             
-            // Generate random 10-char password
             String randomPassword = java.util.UUID.randomUUID().toString().substring(0, 10);
             user.setPassword(passwordEncoder.encode(randomPassword));
             user.setRoles(Collections.singletonList(doctorRole));
@@ -238,10 +254,28 @@ public class DoctorService {
 
             usersToSave.add(user);
             doctorsToSave.add(doctor);
+            
+            String token = java.util.UUID.randomUUID().toString();
+            importInfos.add(new ImportInfo(user, randomPassword, token));
         }
 
         userRepository.saveAll(usersToSave);
         doctorRepository.saveAll(doctorsToSave);
+        
+        for (ImportInfo info : importInfos) {
+            redisTemplate.opsForValue().set(
+                "SETUP_TOKEN:" + info.token,
+                info.user.getEmail(),
+                30,
+                java.util.concurrent.TimeUnit.MINUTES
+            );
+            try {
+                emailService.sendSetupPasswordEmail(info.user.getEmail(), info.randomPassword, info.token);
+            } catch (Exception e) {
+                // Log and continue, do not rollback transaction
+                System.err.println("Failed to send email to " + info.user.getEmail() + ": " + e.getMessage());
+            }
+        }
 
         return Collections.emptyList();
     }
