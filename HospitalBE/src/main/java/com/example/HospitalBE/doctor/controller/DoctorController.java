@@ -4,28 +4,28 @@ import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.doctor.dto.request.DoctorCreateRequest;
 import com.example.HospitalBE.doctor.dto.request.DoctorUpdateRequest;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
+import com.example.HospitalBE.doctor.dto.response.DoctorScheduleResponse;
 import com.example.HospitalBE.doctor.service.DoctorService;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.Valid;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
 
-import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/doctor")
@@ -69,6 +69,23 @@ public class DoctorController {
     public ApiResponse<Void> deleteDoctor(@PathVariable UUID doctorId) {
         doctorService.deleteDoctor(doctorId);
         return ApiResponse.success(HttpStatus.OK.value(), "Doctor deactivated successfully", null);
+    }
+
+    @GetMapping("/schedule")
+    public ApiResponse<List<DoctorScheduleResponse>> getDoctorSchedule(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        // Default to current month if not specified
+        if (from == null) {
+            from = YearMonth.now().atDay(1);
+        }
+        if (to == null) {
+            to = YearMonth.now().atEndOfMonth();
+        }
+        String email = jwt.getSubject();
+        return ApiResponse.success(HttpStatus.OK.value(), "Success",
+                doctorService.getScheduleByDoctor(email, from, to));
     }
 
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

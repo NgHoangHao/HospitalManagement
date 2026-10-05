@@ -5,14 +5,19 @@ import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.department.entity.Department;
 import com.example.HospitalBE.department.repository.DepartmentRepository;
 import com.example.HospitalBE.doctor.dto.request.DoctorCreateRequest;
+import com.example.HospitalBE.doctor.dto.response.DoctorScheduleResponse;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.doctor.mapper.DoctorMapper;
 import com.example.HospitalBE.doctor.repository.DoctorRepository;
 import com.example.HospitalBE.role.entity.Role;
 import com.example.HospitalBE.role.repository.RoleRepository;
+import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.enums.AssignmentStatus;
+import com.example.HospitalBE.schedule.generation.repository.ScheduleRepository;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.user.repository.UserRepository;
 import com.example.HospitalBE.utils.FileStorageService;
+import com.example.HospitalBE.utils.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,6 +27,7 @@ import com.example.HospitalBE.doctor.dto.request.DoctorUpdateRequest;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
 import com.example.HospitalBE.model.enums.user.UserStatus;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -39,7 +45,8 @@ public class DoctorService {
     private final DoctorMapper doctorMapper;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
-    private final com.example.HospitalBE.utils.EmailService emailService;
+    private final EmailService emailService;
+    private final ScheduleRepository scheduleRepository;
 
     @Transactional
     public void createDoctor(DoctorCreateRequest request) {
@@ -279,4 +286,16 @@ public class DoctorService {
 
         return Collections.emptyList();
     }
+
+    @Transactional(readOnly = true)
+    public List<DoctorScheduleResponse> getScheduleByDoctor(String email, LocalDate from, LocalDate to) {
+        // Verify that the doctor exists
+        doctorRepository.existsByUser_Email(email)
+                .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+
+        List<Schedule> schedules = scheduleRepository.findByStatusAndDoctor_User_EmailAndWorkDateBetween(AssignmentStatus.PUBLISHED,email, from, to);
+
+        return doctorMapper.toScheduleResponseList(schedules);
+    }
+
 }
