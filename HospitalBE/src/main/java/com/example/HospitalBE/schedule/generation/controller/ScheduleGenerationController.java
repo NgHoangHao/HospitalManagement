@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/schedule-generation")
+@RequestMapping("/api/v1/schedule-generation")
 @RequiredArgsConstructor
 public class ScheduleGenerationController {
     private final ScheduleGenerationService scheduleGenerationService;

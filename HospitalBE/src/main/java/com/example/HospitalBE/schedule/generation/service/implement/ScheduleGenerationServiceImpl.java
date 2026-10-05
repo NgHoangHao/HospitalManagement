@@ -107,8 +107,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                     month.atEndOfMonth(),
                     candidates,
                     scheduleGenerationMapper.toShiftDefinitionList(shifts),
-                    scheduleGenerationMapper.toRoomInputList(rooms)
-            );
+                    scheduleGenerationMapper.toRoomInputList(rooms));
 
             ScheduleSolverResult result = scheduleSolver.solve(input);
 
@@ -119,7 +118,6 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                 generationRepository.save(generation);
                 throw new BusinessException(result.errorMessage());
             }
-
 
             Map<UUID, Doctor> doctorMap = doctors.stream()
                     .collect(Collectors.toMap(Doctor::getUserId, d -> d));
@@ -150,8 +148,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                         departmentRooms,
                         assignment.workDate(),
                         shift.getShiftId(),
-                        roomUsage
-                );
+                        roomUsage);
 
                 AssignmentType type;
 
@@ -165,14 +162,16 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
 
                 assignedMinutes += shift.getDurationMinutes();
 
-                Schedule schedule = Schedule
-                        .builder()
+                Schedule schedule = Schedule.builder()
+                        .doctor(doctor)
+                        .generation(generation)
                         .department(doctor.getDepartment())
                         .shift(shift)
                         .room(room)
                         .workDate(assignment.workDate())
                         .workingMinutes(shift.getDurationMinutes())
                         .overtime(false)
+                        .assignmentType(type)
                         .status(AssignmentStatus.GENERATED)
                         .build();
 
@@ -210,7 +209,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
 
                 summaryRepository.save(summary);
 
-                if(workload.shortageMinutes() > 0){
+                if (workload.shortageMinutes() > 0) {
                     violationRepository.save(
                             ScheduleViolation
                                     .builder()
@@ -219,8 +218,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                                     .type(ViolationType.TARGET_SHORTAGE)
                                     .message("Doctor will not reach monthly target")
                                     .minutes(workload.shortageMinutes())
-                                    .build()
-                    );
+                                    .build());
                 }
             }
 
@@ -230,7 +228,8 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
             generation.setCompletedAt(LocalDateTime.now());
             generation = generationRepository.save(generation);
 
-            return ApiResponse.success(201,"Generate schedule successfully", scheduleGenerationMapper.toScheduleGenerationResponse(generation));
+            return ApiResponse.success(201, "Generate schedule successfully",
+                    scheduleGenerationMapper.toScheduleGenerationResponse(generation));
 
         } catch (BusinessException e) {
             throw new BusinessException(e.getMessage());
@@ -251,9 +250,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                             doctor.getUserId(),
                             doctor.getDepartment().getDepartmentId(),
                             doctor.getMonthlyTargetHours() * 60,
-                            true
-                    )
-            );
+                            true));
         }
         return candidates;
     }
@@ -262,8 +259,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
             List<Room> rooms,
             LocalDate date,
             UUID shiftId,
-            Map<String, Integer> roomUsage
-    ) {
+            Map<String, Integer> roomUsage) {
         for (Room room : rooms) {
             String key = room.getRoomId() + "_" + date + "_" + shiftId;
             int used = roomUsage.getOrDefault(key, 0);
