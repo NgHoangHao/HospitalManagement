@@ -7,6 +7,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
+import java.util.List;
+
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface CashierMapper {
 
@@ -20,4 +22,8 @@ public interface CashierMapper {
     @Mapping(target = "user", ignore = true)
     @Mapping(target = "userId", ignore = true)
     Cashier toCashier(CashierCreateRequest request);
+
+    List<User> toUserList(List<CashierCreateRequest> requests);
+    
+    List<Cashier> toCashierList(List<CashierCreateRequest> requests);
 }

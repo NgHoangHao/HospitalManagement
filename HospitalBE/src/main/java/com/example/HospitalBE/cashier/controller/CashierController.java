@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import com.example.HospitalBE.utils.ExcelHelper;
 
 @RestController
 @RequestMapping("/api/v1/cashier")
@@ -20,5 +22,14 @@ public class CashierController {
     public ApiResponse<Void> createCashier(@Valid @ModelAttribute CashierCreateRequest request) {
         cashierService.createCashier(request);
         return ApiResponse.success(HttpStatus.OK.value(), "Cashier created successfully", null);
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<Void> importCashiers(@RequestParam("file") MultipartFile file) {
+        if (!ExcelHelper.hasExcelFormat(file)) {
+            return ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Please upload an excel file!");
+        }
+        cashierService.importCashiers(file);
+        return ApiResponse.success(HttpStatus.OK.value(), "Cashiers imported successfully", null);
     }
 }

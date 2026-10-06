@@ -33,6 +33,7 @@ public class CashierCreateRequest {
     @NotNull(message = "employeeCode must not be null")
     private String employeeCode;
 
-    @NotNull(message = "avatar must not be null")
     private MultipartFile avatar;
+
+    private String avatarUrl;
 }
