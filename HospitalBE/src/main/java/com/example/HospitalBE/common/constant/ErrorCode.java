@@ -24,6 +24,7 @@ public enum ErrorCode {
     CANNOT_CANCEL_SCHEDULE(HttpStatus.BAD_REQUEST, "Schedule cannot be cancelled because it has been published"),
     APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Appointment not found"),
     DOCTOR_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor active not found"),
+
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),
     ROLE_IS_EXISTED (HttpStatus.BAD_REQUEST, "Role is existed"),
@@ -41,7 +42,14 @@ public enum ErrorCode {
     DOCTOR_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor not found"),
     LICENSE_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "License number already exist"),
     USER_IS_INACTIVE(HttpStatus.BAD_REQUEST, "User account is inactive"),
-    FORBIDDEN(HttpStatus.FORBIDDEN, "Access Denied");
+    FORBIDDEN(HttpStatus.FORBIDDEN, "Access Denied"),
+    EMAIL_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "User email is existed"),
+
+    // Import
+    AVATAR_LOAD_FAILED(HttpStatus.BAD_REQUEST, "Failed to load avatar"),
+    INVALID_IMPORT_FILE(HttpStatus.BAD_REQUEST, "Invalid import file"),
+    IMPORT_CASHIER_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to import cashiers"),
+    IMPORT_DEPARTMENT_MANAGER_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to import department managers");
 
     private final HttpStatus status;
     private final String message;

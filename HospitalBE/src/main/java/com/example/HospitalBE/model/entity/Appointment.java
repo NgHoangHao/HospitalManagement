@@ -2,6 +2,7 @@ package com.example.HospitalBE.model.entity;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.model.enums.schedule.AppointmentStatus;
 import com.example.HospitalBE.model.enums.schedule.SlotType;
+import com.example.HospitalBE.patient.entity.Patient;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

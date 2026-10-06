@@ -39,4 +39,8 @@ public class DepartmentManagerCreateRequest {
 
     @NotNull(message = "avatar must not be null")
     private MultipartFile avatar;
+
+    private String avatarUrl;
+
+    private String departmentName;
 }

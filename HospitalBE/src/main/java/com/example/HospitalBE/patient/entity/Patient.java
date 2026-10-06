@@ -1,5 +1,7 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.patient.entity;
 
+import com.example.HospitalBE.model.entity.Appointment;
+import com.example.HospitalBE.model.entity.Invoice;
 import com.example.HospitalBE.user.entity.User;
 import lombok.*;
 import jakarta.persistence.*;
@@ -24,6 +26,9 @@ public class Patient {
     @MapsId
     @JoinColumn(name = "user_id")
     private User user;
+
+    @Column(nullable = false, unique = true, length = 255)
+    private String citizenId;
 
     @Column(length = 10)
     private String bloodType;

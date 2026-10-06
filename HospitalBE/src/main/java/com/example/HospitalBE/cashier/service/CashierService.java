@@ -15,8 +15,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import com.example.HospitalBE.utils.ExcelHelper;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -31,23 +35,60 @@ public class CashierService {
 
     @Transactional
     public void createCashier(CashierCreateRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTED);
+        }
         Role cashierRole = roleRepository.findByRoleName("CASHIER")
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-
         User user = cashierMapper.toUser(request);
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setRoles(Collections.singletonList(cashierRole));
-
         if (request.getAvatar() != null && !request.getAvatar().isEmpty()) {
             String avatarUrl = fileStorageService.saveFile(request.getAvatar());
             user.setAvatar(avatarUrl);
         }
-
         user = userRepository.save(user);
-
         Cashier cashier = cashierMapper.toCashier(request);
         cashier.setUser(user);
-
         cashierRepository.save(cashier);
+    }
+    @Transactional
+    public void importCashiers(MultipartFile file) {
+        List<String> savedFiles = new ArrayList<>();
+        try {
+            List<CashierCreateRequest> requests =
+                    ExcelHelper.excelToCashiers(file.getInputStream());
+            Role cashierRole = roleRepository.findByRoleName("CASHIER")
+                    .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
+            List<User> users = cashierMapper.toUserList(requests);
+            List<Cashier> cashiers = cashierMapper.toCashierList(requests);
+            for (int i = 0; i < users.size(); i++) {
+                User user = users.get(i);
+                user.setPassword(
+                        passwordEncoder.encode(user.getPassword())
+                );
+                user.setRoles(Collections.singletonList(cashierRole));
+                String avatarUrl = requests.get(i).getAvatarUrl();
+                if (avatarUrl != null && !avatarUrl.isEmpty()) {
+                    String savedAvatar =
+                            fileStorageService.saveFileFromUrl(avatarUrl);
+                    user.setAvatar(savedAvatar);
+                    savedFiles.add(savedAvatar);
+                }
+                User savedUser = userRepository.save(user);
+                Cashier cashier = cashiers.get(i);
+                cashier.setUser(savedUser);
+                cashierRepository.save(cashier);
+            }
+        } catch (Exception e) {
+            for (String filePath : savedFiles) {
+                try {
+                    fileStorageService.deleteFile(filePath);
+                } catch (Exception deleteEx) {
+                    System.err.println("Failed to delete file: " + filePath);
+                }
+            }
+            throw new AppException(ErrorCode.IMPORT_CASHIER_FAILED);
+        }
     }
 }
