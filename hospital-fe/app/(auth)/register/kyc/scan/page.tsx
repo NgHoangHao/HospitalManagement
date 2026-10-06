@@ -1,5 +1,5 @@
 import React from "react";
-import { OcrScanner } from "@/components/auth/register/OcrScanner";
+import { OcrScanner } from "@/auth/components/register/OcrScanner";
 
 export default function KycScanPage() {
   return (

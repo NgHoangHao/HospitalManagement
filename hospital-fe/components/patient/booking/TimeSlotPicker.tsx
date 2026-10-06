@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { TimeSlot } from "@/patient/types";
+import { TimeSlot } from "@/features/patient/types";
 import { Sun, Moon, Check, Calendar } from "lucide-react";
 
 interface TimeSlotPickerProps {

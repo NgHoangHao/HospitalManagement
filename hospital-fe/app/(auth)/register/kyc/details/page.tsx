@@ -1,5 +1,5 @@
 import React from "react";
-import { KycForm } from "@/components/auth/register/KycForm";
+import { KycForm } from "@/auth/components/register/KycForm";
 
 export default function KycDetailsPage() {
   return (

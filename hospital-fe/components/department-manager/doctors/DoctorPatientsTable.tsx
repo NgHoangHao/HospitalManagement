@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { DoctorAssignedPatient } from "@/admin/types/doctor";
+import { DoctorAssignedPatient } from "@/features/admin/types/doctor";
 import { Search, ArrowUpDown, ChevronRight } from "lucide-react";
 
 interface DoctorPatientsTableProps {

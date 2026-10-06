@@ -18,7 +18,7 @@ import {
   CircleDot,
   Radio,
 } from 'lucide-react';
-import { DoctorStatus } from '@/src/doctor/types';
+import { DoctorStatus } from '@/features/doctor/types';
 
 interface DoctorSidebarProps {
   status: DoctorStatus;

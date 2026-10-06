@@ -1,0 +1,856 @@
+'use client';
+
+import React, { useState, useEffect, use } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  Stethoscope,
+  Activity,
+  HeartPulse,
+  FileText,
+  FlaskConical,
+  Pill,
+  ShieldAlert,
+  CheckCircle2,
+  AlertTriangle,
+  Search,
+  Plus,
+  Trash2,
+  Clock,
+  User,
+  ArrowLeft,
+  Save,
+  Send,
+  Calendar,
+  Sparkles,
+} from 'lucide-react';
+import { doctorService } from '@/features/doctor/services/doctorService';
+import {
+  mockICD10Codes,
+  mockMedicines,
+  mockLabTests,
+} from '@/features/doctor/data/mockDoctorData';
+import {
+  QueuePatient,
+  PatientVitals,
+  ICD10Code,
+  PrescribedMedicine,
+  LabTestItem,
+  ConsultationSession,
+} from '@/features/doctor/types';
+
+interface PageProps {
+  params: Promise<{ ticketId: string }>;
+}
+
+export default function DoctorConsultationDetailPage({ params }: PageProps) {
+  const resolvedParams = use(params);
+  const router = useRouter();
+
+  const [patient, setPatient] = useState<QueuePatient | null>(null);
+  const [activeTab, setActiveTab] = useState<
+    'vitals' | 'history' | 'diagnosis' | 'lab_orders' | 'prescription' | 'summary'
+  >('vitals');
+
+  // Clinical State
+  const [vitals, setVitals] = useState<PatientVitals>({
+    systolicBp: 130,
+    diastolicBp: 85,
+    heartRate: 78,
+    temperature: 36.8,
+    respiratoryRate: 18,
+    spO2: 98,
+    heightCm: 170,
+    weightKg: 68,
+    bmi: 23.5,
+    recordedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  });
+
+  const [chiefComplaint, setChiefComplaint] = useState('');
+  const [symptomsHistory, setSymptomsHistory] = useState('');
+  const [physicalExam, setPhysicalExam] = useState('');
+
+  // Diagnosis
+  const [icdSearch, setIcdSearch] = useState('');
+  const [primaryDiagnosis, setPrimaryDiagnosis] = useState<ICD10Code | null>(null);
+  const [secondaryDiagnoses, setSecondaryDiagnoses] = useState<ICD10Code[]>([]);
+
+  // Lab Orders
+  const [selectedLabIds, setSelectedLabIds] = useState<string[]>([]);
+
+  // Prescriptions
+  const [prescriptions, setPrescriptions] = useState<PrescribedMedicine[]>([]);
+  const [medSearch, setMedSearch] = useState('');
+  const [selectedMedId, setSelectedMedId] = useState('');
+  const [medFrequency, setMedFrequency] = useState('1 tablet twice daily (Morning, Evening)');
+  const [medTiming, setMedTiming] = useState<'after_meals' | 'before_meals' | 'with_meals' | 'as_needed'>('after_meals');
+  const [medDuration, setMedDuration] = useState(7);
+  const [medQuantity, setMedQuantity] = useState(14);
+  const [medNotes, setMedNotes] = useState('');
+
+  // Doctor conclusion
+  const [doctorNotes, setDoctorNotes] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('2026-09-22');
+  const [isCompleted, setIsCompleted] = useState(false);
+
+  // Load Patient
+  useEffect(() => {
+    const queue = doctorService.getQueue();
+    const found = queue.find((p) => p.ticketId === resolvedParams.ticketId) || queue[0];
+    if (found) {
+      setPatient(found);
+      setChiefComplaint(found.chiefComplaint);
+      // Pre-select initial diagnosis if available
+      if (found.ticketId === 'TCK-2026-001') {
+        setPrimaryDiagnosis(mockICD10Codes[0]); // I10 Hypertension
+        setSymptomsHistory('Patient reports 3-day history of intermittent substernal tightness following light exercise.');
+        setPhysicalExam('Normal S1/S2 heart sounds, no audible murmur. Lungs clear to auscultation bilaterally.');
+      }
+    }
+  }, [resolvedParams.ticketId]);
+
+  // Auto-calculate BMI
+  const handleVitalsChange = (field: keyof PatientVitals, val: number) => {
+    setVitals((prev) => {
+      const updated = { ...prev, [field]: val };
+      if (field === 'heightCm' || field === 'weightKg') {
+        const heightM = (field === 'heightCm' ? val : updated.heightCm) / 100;
+        const weight = field === 'weightKg' ? val : updated.weightKg;
+        if (heightM > 0) {
+          updated.bmi = parseFloat((weight / (heightM * heightM)).toFixed(1));
+        }
+      }
+      return updated;
+    });
+  };
+
+  // Lab Toggle
+  const toggleLabOrder = (labId: string) => {
+    setSelectedLabIds((prev) =>
+      prev.includes(labId) ? prev.filter((id) => id !== labId) : [...prev, labId]
+    );
+  };
+
+  // Allergy Conflict Detection
+  const checkAllergyWarning = (medItem: typeof mockMedicines[0]) => {
+    if (!patient || !patient.allergies.length) return null;
+    const matched = patient.allergies.find((alg) =>
+      medItem.allergyTags.some((tag) =>
+        tag.toLowerCase().includes(alg.allergen.toLowerCase()) ||
+        alg.allergen.toLowerCase().includes(tag.toLowerCase())
+      )
+    );
+    return matched;
+  };
+
+  // Add Medication
+  const handleAddMedication = () => {
+    const med = mockMedicines.find((m) => m.id === selectedMedId);
+    if (!med) return;
+
+    const newPrescription: PrescribedMedicine = {
+      id: `RX-${Date.now()}`,
+      medicineId: med.id,
+      name: `${med.name} (${med.strength})`,
+      dosage: med.strength,
+      frequency: medFrequency,
+      timing: medTiming,
+      durationDays: Number(medDuration),
+      quantity: Number(medQuantity),
+      unit: med.standardUnit,
+      notes: medNotes || med.defaultInstruction,
+    };
+
+    setPrescriptions((prev) => [...prev, newPrescription]);
+    setSelectedMedId('');
+    setMedNotes('');
+  };
+
+  const handleRemoveMedication = (id: string) => {
+    setPrescriptions((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  // Complete Session
+  const handleCompleteConsultation = () => {
+    if (!patient) return;
+
+    const orderedLabs = mockLabTests.filter((l) => selectedLabIds.includes(l.id));
+
+    const session: ConsultationSession = {
+      sessionId: `SES-${Date.now()}`,
+      ticketId: patient.ticketId,
+      patientId: patient.patientId,
+      patientName: patient.patientName,
+      doctorName: 'Dr. Alexander Hayes',
+      roomNumber: 'Room 302',
+      startedAt: patient.checkInTime,
+      completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      vitals,
+      chiefComplaint,
+      symptomsHistory,
+      physicalExamination: physicalExam,
+      primaryDiagnosis,
+      secondaryDiagnoses,
+      labOrders: orderedLabs,
+      prescriptions,
+      doctorNotes,
+      followUpDate,
+      status: 'completed',
+    };
+
+    doctorService.saveConsultationSession(session);
+    setIsCompleted(true);
+  };
+
+  if (!patient) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-muted-foreground">Loading patient clinical data...</p>
+      </div>
+    );
+  }
+
+  const selectedMedObj = mockMedicines.find((m) => m.id === selectedMedId);
+  const activeAllergyWarning = selectedMedObj ? checkAllergyWarning(selectedMedObj) : null;
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+      {/* Top Breadcrumb & Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/doctor/queue"
+            className="p-2 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <Stethoscope className="w-6 h-6 text-primary" />
+              Clinical Consultation Desk
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Consultation Room 302 • Ticket <span className="font-mono font-bold text-primary">{patient.ticketNumber}</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={handleCompleteConsultation}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-900/30 transition-all active:scale-95"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Sign & Complete Visit</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Success Modal / Banner */}
+      {isCompleted && (
+        <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center justify-between animate-in fade-in">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+            <div>
+              <p className="font-bold text-sm">Consultation Successfully Completed & Signed</p>
+              <p className="text-xs text-muted-foreground">
+                Clinical record, E-Prescription ({prescriptions.length} items), and Lab Orders have been saved.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/doctor/queue"
+              className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition-colors"
+            >
+              Back to Live Queue
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Active Patient Profile Banner */}
+      <div className="rounded-3xl bg-card border border-border p-6 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <img
+              src={patient.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop'}
+              alt={patient.patientName}
+              className="w-16 h-16 rounded-2xl object-cover ring-2 ring-primary/20"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold text-foreground">{patient.patientName}</h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                  {patient.ticketNumber}
+                </span>
+                <span className="text-xs font-mono text-muted-foreground">({patient.patientId})</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {patient.patientGender}, {patient.patientAge} years old • Blood: <span className="font-bold text-foreground">{patient.bloodType || 'O+'}</span> • Tel: {patient.patientPhone}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                {patient.preExistingConditions.map((cond, i) => (
+                  <span key={i} className="text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
+                    {cond}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Allergy Alert Area */}
+          <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-400 min-w-[260px]">
+            <div className="flex items-center gap-1.5 font-bold mb-1">
+              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              <span>Known Allergies:</span>
+            </div>
+            {patient.allergies.length > 0 ? (
+              <div className="space-y-1">
+                {patient.allergies.map((alg) => (
+                  <div key={alg.id} className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-rose-600 dark:text-rose-400">⚠️ {alg.allergen}</span>
+                    <span className="text-muted-foreground">({alg.reaction})</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">No known drug allergies reported.</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Clinical Workspace Tabs */}
+      <div className="flex items-center gap-2 border-b border-border overflow-x-auto pb-1 text-xs font-semibold">
+        <button
+          onClick={() => setActiveTab('vitals')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            activeTab === 'vitals'
+              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Activity className="w-3.5 h-3.5" />
+          <span>1. Vitals & Triage</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('history')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            activeTab === 'history'
+              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>2. History & Exam</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('diagnosis')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            activeTab === 'diagnosis'
+              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Stethoscope className="w-3.5 h-3.5" />
+          <span>3. ICD-10 Diagnosis</span>
+          {primaryDiagnosis && (
+            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab('lab_orders')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            activeTab === 'lab_orders'
+              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <FlaskConical className="w-3.5 h-3.5" />
+          <span>4. Lab & Imaging</span>
+          {selectedLabIds.length > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full bg-primary-foreground/20 text-[10px]">
+              {selectedLabIds.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab('prescription')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            activeTab === 'prescription'
+              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Pill className="w-3.5 h-3.5" />
+          <span>5. E-Prescription</span>
+          {prescriptions.length > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full bg-primary-foreground/20 text-[10px]">
+              {prescriptions.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab('summary')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            activeTab === 'summary'
+              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>6. Summary & Advice</span>
+        </button>
+      </div>
+
+      {/* Tab 1: Vitals */}
+      {activeTab === 'vitals' && (
+        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-foreground">Clinical Vital Signs Recorder</h3>
+            <span className="text-xs text-muted-foreground">Recorded at: {vitals.recordedAt}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Blood Pressure */}
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
+              <label className="text-xs font-semibold text-muted-foreground">Blood Pressure (mmHg)</label>
+              <div className="flex items-center gap-2 mt-2">
+                <input
+                  type="number"
+                  value={vitals.systolicBp}
+                  onChange={(e) => handleVitalsChange('systolicBp', Number(e.target.value))}
+                  className="w-20 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
+                />
+                <span className="text-muted-foreground">/</span>
+                <input
+                  type="number"
+                  value={vitals.diastolicBp}
+                  onChange={(e) => handleVitalsChange('diastolicBp', Number(e.target.value))}
+                  className="w-20 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
+                />
+              </div>
+              <span className={`text-[11px] font-medium mt-1.5 inline-block ${
+                vitals.systolicBp > 140 ? 'text-rose-500' : 'text-emerald-600'
+              }`}>
+                {vitals.systolicBp > 140 ? '⚠️ High (Stage 1-2)' : 'Normal Range'}
+              </span>
+            </div>
+
+            {/* Heart Rate */}
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
+              <label className="text-xs font-semibold text-muted-foreground">Heart Rate (bpm)</label>
+              <input
+                type="number"
+                value={vitals.heartRate}
+                onChange={(e) => handleVitalsChange('heartRate', Number(e.target.value))}
+                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
+              />
+              <span className="text-[11px] text-emerald-600 font-medium mt-1.5 inline-block">Normal (60-100)</span>
+            </div>
+
+            {/* Temperature */}
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
+              <label className="text-xs font-semibold text-muted-foreground">Temperature (°C)</label>
+              <input
+                type="number"
+                step="0.1"
+                value={vitals.temperature}
+                onChange={(e) => handleVitalsChange('temperature', Number(e.target.value))}
+                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
+              />
+              <span className="text-[11px] text-muted-foreground mt-1.5 inline-block">Afebrile (36.5-37.5)</span>
+            </div>
+
+            {/* SpO2 */}
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
+              <label className="text-xs font-semibold text-muted-foreground">SpO2 Oxygen (%)</label>
+              <input
+                type="number"
+                value={vitals.spO2}
+                onChange={(e) => handleVitalsChange('spO2', Number(e.target.value))}
+                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
+              />
+              <span className="text-[11px] text-emerald-600 font-medium mt-1.5 inline-block">Optimal (&gt;95%)</span>
+            </div>
+
+            {/* Height & Weight */}
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
+              <label className="text-xs font-semibold text-muted-foreground">Height (cm)</label>
+              <input
+                type="number"
+                value={vitals.heightCm}
+                onChange={(e) => handleVitalsChange('heightCm', Number(e.target.value))}
+                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
+              />
+            </div>
+
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
+              <label className="text-xs font-semibold text-muted-foreground">Weight (kg)</label>
+              <input
+                type="number"
+                value={vitals.weightKg}
+                onChange={(e) => handleVitalsChange('weightKg', Number(e.target.value))}
+                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
+              />
+            </div>
+
+            {/* Calculated BMI */}
+            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20">
+              <label className="text-xs font-semibold text-primary">Body Mass Index (BMI)</label>
+              <div className="text-2xl font-bold text-foreground mt-1">{vitals.bmi} kg/m²</div>
+              <span className="text-[11px] text-primary font-medium">Normal weight range</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: History & Exam */}
+      {activeTab === 'history' && (
+        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-4">
+          <h3 className="text-base font-bold text-foreground">Medical History & Physical Examination</h3>
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground">Chief Complaint</label>
+            <input
+              type="text"
+              value={chiefComplaint}
+              onChange={(e) => setChiefComplaint(e.target.value)}
+              className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground">History of Present Illness (HPI)</label>
+            <textarea
+              rows={3}
+              value={symptomsHistory}
+              onChange={(e) => setSymptomsHistory(e.target.value)}
+              placeholder="Describe symptom onset, duration, character, aggravating and relieving factors..."
+              className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground">Physical Examination Findings</label>
+            <textarea
+              rows={3}
+              value={physicalExam}
+              onChange={(e) => setPhysicalExam(e.target.value)}
+              placeholder="Cardiovascular, Respiratory, Abdominal, Neurological exam notes..."
+              className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: ICD-10 Diagnosis */}
+      {activeTab === 'diagnosis' && (
+        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-foreground">ICD-10 Diagnostic Classification</h3>
+            <span className="text-xs text-muted-foreground">International Standard</span>
+          </div>
+
+          {/* Primary Diagnosis Selected */}
+          <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20">
+            <p className="text-xs font-semibold text-primary uppercase tracking-wider mb-2">Primary Diagnosis (Main Reason)</p>
+            {primaryDiagnosis ? (
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="font-mono font-bold text-base text-foreground mr-3">{primaryDiagnosis.code}</span>
+                  <span className="font-medium text-sm text-foreground">{primaryDiagnosis.description}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">({primaryDiagnosis.category})</span>
+                </div>
+                <button
+                  onClick={() => setPrimaryDiagnosis(null)}
+                  className="text-xs text-rose-500 hover:underline font-medium"
+                >
+                  Change
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground italic">No primary diagnosis selected yet. Search below.</p>
+            )}
+          </div>
+
+          {/* Search ICD-10 */}
+          <div className="space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search ICD-10 by code or disease name (e.g. Hypertension, Diabetes, J06.9)..."
+                value={icdSearch}
+                onChange={(e) => setIcdSearch(e.target.value)}
+                className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+              {mockICD10Codes
+                .filter(
+                  (code) =>
+                    code.code.toLowerCase().includes(icdSearch.toLowerCase()) ||
+                    code.description.toLowerCase().includes(icdSearch.toLowerCase())
+                )
+                .map((code) => (
+                  <div
+                    key={code.code}
+                    onClick={() => setPrimaryDiagnosis(code)}
+                    className="p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-muted/40 cursor-pointer transition-all flex items-center justify-between"
+                  >
+                    <div>
+                      <span className="font-mono font-bold text-xs text-primary mr-2">{code.code}</span>
+                      <span className="text-xs text-foreground">{code.description}</span>
+                    </div>
+                    <Plus className="w-3.5 h-3.5 text-muted-foreground" />
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Lab & Imaging */}
+      {activeTab === 'lab_orders' && (
+        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-foreground">Diagnostic Lab & Imaging Orders</h3>
+            <span className="text-xs font-semibold text-primary">
+              {selectedLabIds.length} Tests Selected
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {mockLabTests.map((lab) => {
+              const isSelected = selectedLabIds.includes(lab.id);
+              return (
+                <div
+                  key={lab.id}
+                  onClick={() => toggleLabOrder(lab.id)}
+                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                    isSelected
+                      ? 'border-primary bg-primary/5 shadow-sm'
+                      : 'border-border hover:bg-muted/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-5 h-5 rounded-md flex items-center justify-center border ${
+                        isSelected
+                          ? 'bg-primary border-primary text-primary-foreground'
+                          : 'border-border'
+                      }`}
+                    >
+                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-foreground">{lab.name}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        Code: <span className="font-mono">{lab.code}</span> • Category: {lab.category} • TAT: {lab.turnaroundTime}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-foreground">${lab.price.toFixed(2)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 5: E-Prescription */}
+      {activeTab === 'prescription' && (
+        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-foreground">Smart E-Prescription Formulary</h3>
+            <span className="text-xs text-muted-foreground">Automatic Allergy Interaction Guard</span>
+          </div>
+
+          {/* Add Medicine Box */}
+          <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Add Prescription Item
+            </h4>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {/* Medicine Select */}
+              <div className="lg:col-span-2">
+                <label className="text-[11px] font-semibold text-muted-foreground">Select Medication</label>
+                <select
+                  value={selectedMedId}
+                  onChange={(e) => setSelectedMedId(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                >
+                  <option value="">-- Choose from Pharmacy Formulary --</option>
+                  {mockMedicines.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.genericName} - {m.strength})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Timing */}
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground">Administration Timing</label>
+                <select
+                  value={medTiming}
+                  onChange={(e) => setMedTiming(e.target.value as any)}
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                >
+                  <option value="after_meals">After Meals (Sau ăn)</option>
+                  <option value="before_meals">Before Meals (Trước ăn)</option>
+                  <option value="with_meals">With Meals (Trong bữa ăn)</option>
+                  <option value="as_needed">As Needed (Khi cần)</option>
+                </select>
+              </div>
+
+              {/* Frequency */}
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground">Frequency / Instructions</label>
+                <input
+                  type="text"
+                  value={medFrequency}
+                  onChange={(e) => setMedFrequency(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                />
+              </div>
+
+              {/* Duration */}
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground">Duration (Days)</label>
+                <input
+                  type="number"
+                  value={medDuration}
+                  onChange={(e) => {
+                    const days = Number(e.target.value);
+                    setMedDuration(days);
+                    setMedQuantity(days * 2);
+                  }}
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                />
+              </div>
+
+              {/* Quantity */}
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground">Quantity Total</label>
+                <input
+                  type="number"
+                  value={medQuantity}
+                  onChange={(e) => setMedQuantity(Number(e.target.value))}
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                />
+              </div>
+            </div>
+
+            {/* ALLERGY WARNING ALERT BANNER */}
+            {activeAllergyWarning && (
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-400 text-xs font-medium flex items-center gap-2.5 animate-in fade-in">
+                <ShieldAlert className="w-5 h-5 text-rose-600 flex-shrink-0" />
+                <div>
+                  <span className="font-bold">CRITICAL ALLERGY CONFLICT DETECTED:</span> Patient is allergic to{' '}
+                  <span className="font-bold underline">{activeAllergyWarning.allergen}</span>. Prescribing this drug may cause {activeAllergyWarning.reaction}.
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button
+                onClick={handleAddMedication}
+                disabled={!selectedMedId}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all disabled:opacity-50"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add to Prescription</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Prescription List Table */}
+          <div>
+            <h4 className="text-xs font-bold text-foreground mb-3">Prescribed Items ({prescriptions.length})</h4>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="pb-3 font-semibold">Medicine Name</th>
+                    <th className="pb-3 font-semibold">Dosage & Frequency</th>
+                    <th className="pb-3 font-semibold">Duration</th>
+                    <th className="pb-3 font-semibold">Qty</th>
+                    <th className="pb-3 font-semibold text-right">Remove</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {prescriptions.map((rx) => (
+                    <tr key={rx.id} className="hover:bg-muted/30">
+                      <td className="py-3 font-bold text-foreground">{rx.name}</td>
+                      <td className="py-3 text-muted-foreground">
+                        {rx.frequency} • <span className="capitalize">{rx.timing.replace('_', ' ')}</span>
+                      </td>
+                      <td className="py-3 font-medium">{rx.durationDays} days</td>
+                      <td className="py-3 font-mono font-bold">{rx.quantity} {rx.unit}</td>
+                      <td className="py-3 text-right">
+                        <button
+                          onClick={() => handleRemoveMedication(rx.id)}
+                          className="p-1 rounded-lg text-muted-foreground hover:text-rose-600 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {prescriptions.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-6 text-center text-muted-foreground">
+                        No medications added to this prescription yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 6: Summary & Advice */}
+      {activeTab === 'summary' && (
+        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+          <h3 className="text-base font-bold text-foreground">Consultation Conclusion & Discharge Instructions</h3>
+
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground">Doctor's Clinical Notes & Advice for Patient</label>
+              <textarea
+                rows={4}
+                value={doctorNotes}
+                onChange={(e) => setDoctorNotes(e.target.value)}
+                placeholder="Dietary advice, lifestyle changes, medication warnings, when to return to the emergency department..."
+                className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
+              />
+            </div>
+
+            <div className="max-w-xs">
+              <label className="text-xs font-semibold text-muted-foreground">Recommended Follow-up Date</label>
+              <input
+                type="date"
+                value={followUpDate}
+                onChange={(e) => setFollowUpDate(e.target.value)}
+                className="w-full mt-1.5 px-3.5 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

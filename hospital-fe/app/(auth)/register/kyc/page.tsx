@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Scan, FileText, ArrowRight, ShieldCheck, Clock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { RegisterBrand } from "@/components/auth/register/RegisterBrand";
+import { RegisterBrand } from "@/auth/components/register/RegisterBrand";
 
 export default function KycSelectionPage() {
   const router = useRouter();

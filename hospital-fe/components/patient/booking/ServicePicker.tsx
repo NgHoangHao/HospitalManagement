@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { MedicalService } from "@/patient/types";
+import { MedicalService } from "@/features/patient/types";
 import { Check, Clock, Sparkles } from "lucide-react";
 
 interface ServicePickerProps {
