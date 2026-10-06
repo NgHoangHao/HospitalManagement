@@ -17,6 +17,9 @@ public enum ErrorCode {
     INVALID_SHIFT_TIME(HttpStatus.BAD_REQUEST, "Invalid shift time"),
     INVALID_SHIFT_DURATION(HttpStatus.BAD_REQUEST, "Invalid shift duration"),
     SCHEDULE_GENERATION_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Schedule generation already exist"),
+    SCHEDULE_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Schedule generation not found"),
+    SCHEDULE_GENERATION_NOT_GENERATED_TYPE(HttpStatus.BAD_REQUEST, "Schedule generation not generated type"),
+    APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Appointment not found"),
     DOCTOR_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor active not found"),
 
     //Role

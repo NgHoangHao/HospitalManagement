@@ -5,20 +5,31 @@ import com.example.HospitalBE.schedule.generation.dto.request.GenerateScheduleRe
 import com.example.HospitalBE.schedule.generation.dto.response.ScheduleGenerationResponse;
 import com.example.HospitalBE.schedule.generation.service.ScheduleGenerationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/schedule-generation")
+@RequestMapping("/api/v1/schedules")
 @RequiredArgsConstructor
 public class ScheduleGenerationController {
     private final ScheduleGenerationService scheduleGenerationService;
 
-    @PostMapping
-    public ResponseEntity<ApiResponse<ScheduleGenerationResponse>> generateSchedule(@RequestBody GenerateScheduleRequest request){
-        return ResponseEntity.ok(scheduleGenerationService.generateSchedule(request));
+    @PostMapping("/generation")
+    public ApiResponse<ScheduleGenerationResponse> generateSchedule(@RequestBody GenerateScheduleRequest request){
+        return ApiResponse.success(HttpStatus.CREATED.value(), "Create schedule successfully", scheduleGenerationService.generateSchedule(request));
+    }
+
+    @PostMapping("/{id}/publish")
+    public ApiResponse<Void> publishSchedule(@PathVariable("id") UUID id){
+        return ApiResponse.success(HttpStatus.CREATED.value(), "Schedule is published for doctors", scheduleGenerationService.acceptSchedule(id));
+    }
+
+    @GetMapping
+    public ApiResponse<List<ScheduleGenerationResponse>> getAllSchedule(){
+        return ApiResponse.success(HttpStatus.OK.value(), "Get all schedule successfully", scheduleGenerationService.getAllSchedule());
     }
 }

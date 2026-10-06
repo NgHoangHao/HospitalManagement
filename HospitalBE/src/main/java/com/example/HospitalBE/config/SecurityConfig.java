@@ -38,7 +38,7 @@ public class SecurityConfig {
         return http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/doctor/import", "/api/v1/admin").authenticated()
+                        .requestMatchers( "/api/v1/admin").authenticated()
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -52,7 +52,7 @@ public class SecurityConfig {
                                 "/api/v1/roles", // Endpoint đăng nhập
                                 "/api/v1/departments/**",
                                 "/api/v1/shifts/**",
-                                "/api/v1/schedule-generation/**",
+                                "/api/v1/schedules/**",
                                 "/uploads/**",
                                 "/api/v1/doctor/**")
                         .permitAll()

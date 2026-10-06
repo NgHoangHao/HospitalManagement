@@ -58,7 +58,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
 
     @Override
     @Transactional
-    public ApiResponse<ScheduleGenerationResponse> generateSchedule(GenerateScheduleRequest request) {
+    public ScheduleGenerationResponse generateSchedule(GenerateScheduleRequest request) {
         YearMonth month = YearMonth.of(request.year(), request.month());
 
         if (generationRepository.existsByYearAndMonth(request.year(), request.month())) {
@@ -228,14 +228,42 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
             generation.setCompletedAt(LocalDateTime.now());
             generation = generationRepository.save(generation);
 
-            return ApiResponse.success(201, "Generate schedule successfully",
-                    scheduleGenerationMapper.toScheduleGenerationResponse(generation));
+            return scheduleGenerationMapper.toScheduleGenerationResponse(generation);
 
         } catch (BusinessException e) {
             throw new BusinessException(e.getMessage());
         } catch (Exception e) {
             throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @Override
+    @Transactional
+    public Void acceptSchedule(UUID scheduleId) {
+        ScheduleGeneration generation = generationRepository.findById(scheduleId).orElseThrow(
+                () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND)
+        );
+
+        if (generation.getStatus() != GenerationStatus.GENERATED) {
+            throw new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_GENERATED_TYPE);
+        }
+
+        List<Schedule> schedules = scheduleRepository.findByGenerationId(generation.getId());
+        for (Schedule schedule : schedules) {
+            schedule.setStatus(AssignmentStatus.PUBLISHED);
+        }
+        scheduleRepository.saveAll(schedules);
+
+        generation.setStatus(GenerationStatus.PUBLISHED);
+        generationRepository.save(generation);
+        return null;
+    }
+
+    @Override
+    public List<ScheduleGenerationResponse> getAllSchedule() {
+        return generationRepository.findAll().stream()
+                .map(scheduleGenerationMapper::toScheduleGenerationResponse)
+                .toList();
     }
 
     private List<DoctorCandidate> buildDoctorCandidates(List<Doctor> doctors) {

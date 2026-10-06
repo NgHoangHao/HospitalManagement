@@ -2,6 +2,7 @@ package com.example.HospitalBE.doctor.entity;
 
 import com.example.HospitalBE.department.entity.Department;
 import com.example.HospitalBE.model.entity.Appointment;
+import com.example.HospitalBE.schedule.generation.entity.Schedule;
 import com.example.HospitalBE.user.entity.User;
 import lombok.*;
 import jakarta.persistence.*;
@@ -40,6 +41,9 @@ public class Doctor {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id")
     private Department department;
+
+    @OneToMany(mappedBy = "doctor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Schedule> schedules;
 
     @OneToMany(mappedBy = "doctor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Appointment> appointments;
