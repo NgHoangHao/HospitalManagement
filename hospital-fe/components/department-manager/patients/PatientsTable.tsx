@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { PatientListItem } from "@/admin/types/patient";
+import { PatientListItem } from "@/features/admin/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

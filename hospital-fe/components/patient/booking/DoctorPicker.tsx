@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Doctor } from "@/patient/types";
+import { Doctor } from "@/features/patient/types";
 import { Star, Check, MapPin, Calendar } from "lucide-react";
 
 interface DoctorPickerProps {

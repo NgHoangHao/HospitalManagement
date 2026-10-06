@@ -19,6 +19,9 @@ public enum ErrorCode {
     SCHEDULE_GENERATION_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Schedule generation already exist"),
     SCHEDULE_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Schedule generation not found"),
     SCHEDULE_GENERATION_NOT_GENERATED_TYPE(HttpStatus.BAD_REQUEST, "Schedule generation not generated type"),
+    SCHEDULE_DOCTOR_NOT_FOUND(HttpStatus.NOT_FOUND, "Schedule doctor not found"),
+    SCHEDULE_NOT_FOUND(HttpStatus.NOT_FOUND, "Schedule not found"),
+    CANNOT_CANCEL_SCHEDULE(HttpStatus.BAD_REQUEST, "Schedule cannot be cancelled because it has been published"),
     APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Appointment not found"),
     DOCTOR_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor active not found"),
     //Role

@@ -260,6 +260,19 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
     }
 
     @Override
+    public Void cancelSchedule(UUID scheduleId) {
+        Schedule schedule = scheduleRepository.findById(scheduleId).orElseThrow(
+                () -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND)
+        );
+        if (schedule.getStatus() == AssignmentStatus.PUBLISHED) {
+            throw new AppException(ErrorCode.CANNOT_CANCEL_SCHEDULE);
+        }
+        schedule.setStatus(AssignmentStatus.CANCELLED);
+        scheduleRepository.save(schedule);
+        return null;
+    }
+
+    @Override
     public List<ScheduleGenerationResponse> getAllSchedule() {
         return generationRepository.findAll().stream()
                 .map(scheduleGenerationMapper::toScheduleGenerationResponse)

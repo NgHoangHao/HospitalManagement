@@ -13,7 +13,7 @@ import {
   PhoneCall,
   CheckCircle2,
 } from 'lucide-react';
-import { DoctorProfile } from '@/src/doctor/types';
+import { DoctorProfile } from '@/features/doctor/types';
 
 interface DoctorHeaderProps {
   profile: DoctorProfile;

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { DoctorDetail } from "@/admin/types/doctor";
+import { DoctorDetail } from "@/features/admin/types/doctor";
 
 interface DoctorProfileHeroProps {
   doctor: DoctorDetail;
