@@ -17,8 +17,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import com.example.HospitalBE.utils.ExcelHelper;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +38,9 @@ public class DepartmentManagerService {
 
     @Transactional
     public void createDepartmentManager(DepartmentManagerCreateRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTED);
+        }
         Role managerRole = roleRepository.findByRoleName("DEPARTMENT_MANAGER")
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
         Department department = departmentRepository.findById(request.getDepartmentId())
@@ -50,5 +57,55 @@ public class DepartmentManagerService {
         departmentManager.setUser(user);
         departmentManager.setDepartment(department);
         departmentManagerRepository.save(departmentManager);
+    }
+
+    @Transactional
+    public void importDepartmentManagers(MultipartFile file) {
+        List<String> savedFiles = new ArrayList<>();
+        try {
+            List<DepartmentManagerCreateRequest> requests =
+                    ExcelHelper.excelToDepartmentManagers(file.getInputStream());
+            Role managerRole = roleRepository.findByRoleName("DEPARTMENT_MANAGER")
+                    .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
+            List<User> users = departmentManagerMapper.toUserList(requests);
+            List<DepartmentManager> managers = departmentManagerMapper.toDepartmentManagerList(requests);
+            for (int i = 0; i < users.size(); i++) {
+                User user = users.get(i);
+                user.setPassword(
+                        passwordEncoder.encode(user.getPassword())
+                );
+                user.setRoles(Collections.singletonList(managerRole));
+                String avatarUrl = requests.get(i).getAvatarUrl();
+                if (avatarUrl != null && !avatarUrl.isEmpty()) {
+                    String savedAvatar =
+                            fileStorageService.saveFileFromUrl(avatarUrl);
+                    user.setAvatar(savedAvatar);
+                    savedFiles.add(savedAvatar);
+                }
+                User savedUser = userRepository.save(user);
+                DepartmentManager manager = managers.get(i);
+                
+                String departmentName = requests.get(i).getDepartmentName();
+                if (departmentName != null && !departmentName.trim().isEmpty()) {
+                    List<Department> departments = departmentRepository.findByDepartmentName(departmentName.trim());
+                    if (departments.isEmpty()) {
+                        throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
+                    }
+                    manager.setDepartment(departments.get(0));
+                }
+                
+                manager.setUser(savedUser);
+                departmentManagerRepository.save(manager);
+            }
+        } catch (Exception e) {
+            for (String filePath : savedFiles) {
+                try {
+                    fileStorageService.deleteFile(filePath);
+                } catch (Exception deleteEx) {
+                    System.err.println("Failed to delete file: " + filePath);
+                }
+            }
+            throw new AppException(ErrorCode.IMPORT_DEPARTMENT_MANAGER_FAILED);
+        }
     }
 }

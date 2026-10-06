@@ -46,5 +46,11 @@ public class AuthController {
         authService.resendSetPassword(request);
         return ApiResponse.success(200, "Setup password email sent", null);
     }
+
+    @PostMapping("/logout")
+    public ApiResponse<Void> logout(@RequestHeader("Authorization") String authHeader) {
+        authService.logout(authHeader);
+        return ApiResponse.success(200, "Logout successful", null);
+    }
 }
 

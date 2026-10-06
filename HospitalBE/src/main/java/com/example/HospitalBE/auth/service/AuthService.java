@@ -15,6 +15,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
@@ -68,9 +70,13 @@ public class AuthService {
                 REFRESH_TOKEN_EXPIRATION_DAYS,
                 TimeUnit.DAYS
         );
+        List<String> roles = user.getRoles().stream()
+                .map(com.example.HospitalBE.role.entity.Role::getRoleName)
+                .collect(Collectors.toList());
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
+                .roles(roles)
                 .build();
     }
 
@@ -89,16 +95,9 @@ public class AuthService {
         User user = authRepository.findByEmail(username)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         String newAccessToken = jwtUtil.generateToken(user.getEmail());
-        String newRefreshToken = jwtUtil.generateRefreshToken(user.getEmail());
-        redisTemplate.opsForValue().set(
-                REFRESH_TOKEN_PREFIX + user.getEmail(),
-                newRefreshToken,
-                REFRESH_TOKEN_EXPIRATION_DAYS,
-                TimeUnit.DAYS
-        );
+        
         return AuthResponse.builder()
                 .accessToken(newAccessToken)
-                .refreshToken(newRefreshToken)
                 .build();
     }
 
@@ -143,6 +142,21 @@ public class AuthService {
         } catch (Exception e) {
             // log error
         }
+    }
+
+    public void logout(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new AppException(ErrorCode.TOKEN_INVALID);
+        }
+        String accessToken = authHeader.substring(7);
+        String username;
+        try {
+            username = jwtUtil.extractUsername(accessToken);
+        } catch (Exception e) {
+            throw new AppException(ErrorCode.TOKEN_INVALID);
+        }
+        
+        redisTemplate.delete(REFRESH_TOKEN_PREFIX + username);
     }
 }
 

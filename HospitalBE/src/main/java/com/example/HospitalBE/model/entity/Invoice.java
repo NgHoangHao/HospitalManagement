@@ -1,5 +1,6 @@
 package com.example.HospitalBE.model.entity;
 import com.example.HospitalBE.model.enums.payment.InvoiceStatus;
+import com.example.HospitalBE.patient.entity.Patient;
 import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;

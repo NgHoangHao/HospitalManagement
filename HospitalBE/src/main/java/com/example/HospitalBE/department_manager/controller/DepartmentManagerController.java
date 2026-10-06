@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import com.example.HospitalBE.utils.ExcelHelper;
 
 @RestController
 @RequestMapping("/api/v1/department-manager")
@@ -20,5 +22,14 @@ public class DepartmentManagerController {
     public ApiResponse<Void> createDepartmentManager(@Valid @ModelAttribute DepartmentManagerCreateRequest request) {
         departmentManagerService.createDepartmentManager(request);
         return ApiResponse.success(HttpStatus.OK.value(), "Department manager created successfully", null);
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<Void> importDepartmentManagers(@RequestParam("file") MultipartFile file) {
+        if (!ExcelHelper.hasExcelFormat(file)) {
+            return ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Please upload an excel file!");
+        }
+        departmentManagerService.importDepartmentManagers(file);
+        return ApiResponse.success(HttpStatus.OK.value(), "Department managers imported successfully", null);
     }
 }

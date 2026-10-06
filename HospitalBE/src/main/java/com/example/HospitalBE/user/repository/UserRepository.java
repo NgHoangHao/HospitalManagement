@@ -25,4 +25,5 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmailWithRoles(@Param("email") String email);
 
     boolean existsByPhone(String phone);
+    boolean existsByEmail(String email);
 }

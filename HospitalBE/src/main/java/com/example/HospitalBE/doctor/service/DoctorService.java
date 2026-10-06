@@ -50,10 +50,12 @@ public class DoctorService {
 
     @Transactional
     public void createDoctor(DoctorCreateRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTED);
+        }
         if (doctorRepository.existsByLicenseNumber(request.getLicenseNumber())) {
             throw new AppException(ErrorCode.LICENSE_NUMBER_ALREADY_EXISTED);
         }
-
         Role doctorRole = roleRepository.findByRoleName("DOCTOR")
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
 
@@ -279,7 +281,6 @@ public class DoctorService {
             try {
                 emailService.sendSetupPasswordEmail(info.user.getEmail(), info.randomPassword, info.token);
             } catch (Exception e) {
-                // Log and continue, do not rollback transaction
                 System.err.println("Failed to send email to " + info.user.getEmail() + ": " + e.getMessage());
             }
         }

@@ -3,7 +3,7 @@ package com.example.HospitalBE.user.mapper;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.cashier.entity.Cashier;
 import com.example.HospitalBE.department_manager.entity.DepartmentManager;
-import com.example.HospitalBE.model.entity.Patient;
+import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.user.dto.response.GetMeResponse;
 import com.example.HospitalBE.user.entity.User;
 import org.mapstruct.Mapper;
