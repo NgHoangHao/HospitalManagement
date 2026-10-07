@@ -1,7 +1,7 @@
 package com.example.HospitalBE.doctor.dto.response;
 
-import com.example.HospitalBE.model.enums.user.Gender;
-import com.example.HospitalBE.model.enums.user.UserStatus;
+import com.example.HospitalBE.user.enums.Gender;
+import com.example.HospitalBE.user.enums.UserStatus;
 import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.UUID;

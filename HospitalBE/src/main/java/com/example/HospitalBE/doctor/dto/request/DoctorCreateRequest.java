@@ -1,6 +1,6 @@
 package com.example.HospitalBE.doctor.dto.request;
 
-import com.example.HospitalBE.model.enums.user.Gender;
+import com.example.HospitalBE.user.enums.Gender;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;

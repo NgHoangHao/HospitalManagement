@@ -2,9 +2,9 @@ package com.example.HospitalBE.patient.service;
 
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
-import com.example.HospitalBE.model.enums.user.Gender;
-import com.example.HospitalBE.model.enums.user.PatientStatus;
-import com.example.HospitalBE.model.enums.user.UserStatus;
+import com.example.HospitalBE.user.enums.Gender;
+import com.example.HospitalBE.user.enums.PatientStatus;
+import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.role.entity.Role;
@@ -19,13 +19,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor

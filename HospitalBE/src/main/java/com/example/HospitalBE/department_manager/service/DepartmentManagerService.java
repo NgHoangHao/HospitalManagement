@@ -93,7 +93,6 @@ public class DepartmentManagerService {
                     }
                     manager.setDepartment(departments.get(0));
                 }
-                
                 manager.setUser(savedUser);
                 departmentManagerRepository.save(manager);
             }

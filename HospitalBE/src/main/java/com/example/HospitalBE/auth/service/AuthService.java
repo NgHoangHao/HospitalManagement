@@ -8,6 +8,7 @@ import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.auth.repository.AuthRepository;
+import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.utils.EmailService;
 import com.example.HospitalBE.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +42,7 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new AppException(ErrorCode.PASSWORD_IS_WRONG);
         }
-        if (user.getStatus() != com.example.HospitalBE.model.enums.user.UserStatus.ACTIVE) {
+        if (user.getStatus() != UserStatus.ACTIVE) {
             throw new AppException(ErrorCode.USER_IS_INACTIVE);
         }
         String otp = String.format("%06d", new Random().nextInt(999999));
@@ -62,7 +63,10 @@ public class AuthService {
         redisTemplate.delete(OTP_PREFIX + request.getEmail());
         User user = authRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        String accessToken = jwtUtil.generateToken(user.getEmail());
+        List<String> roles = user.getRoles().stream()
+                .map(com.example.HospitalBE.role.entity.Role::getRoleName)
+                .collect(Collectors.toList());
+        String accessToken = jwtUtil.generateToken(user.getEmail(), roles);
         String refreshToken = jwtUtil.generateRefreshToken(user.getEmail());
         redisTemplate.opsForValue().set(
                 REFRESH_TOKEN_PREFIX + user.getEmail(),
@@ -70,9 +74,6 @@ public class AuthService {
                 REFRESH_TOKEN_EXPIRATION_DAYS,
                 TimeUnit.DAYS
         );
-        List<String> roles = user.getRoles().stream()
-                .map(com.example.HospitalBE.role.entity.Role::getRoleName)
-                .collect(Collectors.toList());
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
@@ -94,7 +95,10 @@ public class AuthService {
         }
         User user = authRepository.findByEmail(username)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        String newAccessToken = jwtUtil.generateToken(user.getEmail());
+        List<String> roles = user.getRoles().stream()
+                .map(com.example.HospitalBE.role.entity.Role::getRoleName)
+                .collect(Collectors.toList());
+        String newAccessToken = jwtUtil.generateToken(user.getEmail(), roles);
         
         return AuthResponse.builder()
                 .accessToken(newAccessToken)
@@ -113,7 +117,7 @@ public class AuthService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-        user.setStatus(com.example.HospitalBE.model.enums.user.UserStatus.ACTIVE);
+        user.setStatus(UserStatus.ACTIVE);
         authRepository.save(user);
         
         redisTemplate.delete("SETUP_TOKEN:" + request.getToken());
@@ -122,7 +126,7 @@ public class AuthService {
     public void resendSetPassword(com.example.HospitalBE.auth.dto.ResendSetPasswordRequest request) {
         User user = authRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        if (user.getStatus() != com.example.HospitalBE.model.enums.user.UserStatus.INACTIVE) {
+        if (user.getStatus() != UserStatus.INACTIVE) {
             throw new AppException(ErrorCode.USER_IS_INACTIVE); // or BAD_REQUEST
         }
         // Generate new token

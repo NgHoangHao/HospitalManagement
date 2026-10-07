@@ -1,4 +1,4 @@
-package com.example.HospitalBE.model.enums.user;
+package com.example.HospitalBE.user.enums;
 
 public enum PatientStatus {
     UNVERIFIED, VERIFIED
