@@ -8,6 +8,8 @@ import com.example.HospitalBE.user.mapper.UserMapper;
 import com.example.HospitalBE.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import com.example.HospitalBE.user.enums.UserStatus;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -33,5 +35,13 @@ public class UserService {
             case "DEPARTMENTMANAGER" -> userMapper.toDepartmentManagerResponse(user, user.getDepartmentManager());
             default -> throw new AppException(ErrorCode.ROLE_NOT_FOUND);
         };
+    }
+
+    public void deleteUser(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        user.setStatus(UserStatus.DELETED);
+        userRepository.save(user);
     }
 }

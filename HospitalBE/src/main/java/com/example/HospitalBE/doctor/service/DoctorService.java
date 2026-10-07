@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.HospitalBE.doctor.dto.request.DoctorUpdateRequest;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
-import com.example.HospitalBE.model.enums.user.UserStatus;
+import com.example.HospitalBE.user.enums.UserStatus;
 
 import java.time.LocalDate;
 import java.util.Collections;

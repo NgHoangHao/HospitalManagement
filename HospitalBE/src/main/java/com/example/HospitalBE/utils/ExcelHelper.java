@@ -3,13 +3,12 @@ package com.example.HospitalBE.utils;
 import com.example.HospitalBE.doctor.dto.request.DoctorImportRequest;
 import com.example.HospitalBE.cashier.dto.request.CashierCreateRequest;
 import com.example.HospitalBE.department_manager.dto.request.DepartmentManagerCreateRequest;
-import com.example.HospitalBE.model.enums.user.Gender;
+import com.example.HospitalBE.user.enums.Gender;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Iterator;

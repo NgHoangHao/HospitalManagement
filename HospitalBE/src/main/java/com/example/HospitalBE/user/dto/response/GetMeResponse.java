@@ -1,6 +1,6 @@
 package com.example.HospitalBE.user.dto.response;
 
-import com.example.HospitalBE.model.enums.user.Gender;
+import com.example.HospitalBE.user.enums.Gender;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 

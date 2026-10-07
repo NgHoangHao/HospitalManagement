@@ -1,8 +1,9 @@
 package com.example.HospitalBE.patient.mapper;
 
-import com.example.HospitalBE.model.enums.user.UserStatus;
+import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.patient.dto.PatientRegisterRequest;
 import com.example.HospitalBE.user.entity.User;
+import com.example.HospitalBE.user.enums.Gender;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -21,5 +22,5 @@ public interface PatientMapper {
     @Mapping(target = "dateOfBirth", source = "dateOfBirth")
     @Mapping(target = "password", source = "password")
     @Mapping(target = "status", source = "status")
-    void updateUserInfo(@MappingTarget User user, String fullName, String address, com.example.HospitalBE.model.enums.user.Gender gender, java.time.LocalDateTime dateOfBirth, String password, UserStatus status);
+    void updateUserInfo(@MappingTarget User user, String fullName, String address, Gender gender, java.time.LocalDateTime dateOfBirth, String password, UserStatus status);
 }

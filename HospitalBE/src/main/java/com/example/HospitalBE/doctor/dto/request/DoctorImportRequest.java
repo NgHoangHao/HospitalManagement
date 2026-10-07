@@ -1,6 +1,6 @@
 package com.example.HospitalBE.doctor.dto.request;
 
-import com.example.HospitalBE.model.enums.user.Gender;
+import com.example.HospitalBE.user.enums.Gender;
 import lombok.Data;
 import java.time.LocalDateTime;
 

@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 import java.util.List;
 import java.util.UUID;
 
-import com.example.HospitalBE.model.enums.user.PatientStatus;
+import com.example.HospitalBE.user.enums.PatientStatus;
 
 @Entity
 @Table(name = "patients")
