@@ -218,14 +218,14 @@ function Navbar() {
             className="hidden md:flex items-center gap-3"
           >
             <Link
-              href="/auth/login"
+              href="/login"
               className="px-4 py-2 rounded-lg text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-secondary transition-all"
             >
               Sign In
             </Link>
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
-                href="/auth/register"
+                href="/register"
                 className="px-4 py-2 rounded-xl text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-sm shadow-primary/30 transition-all duration-150"
               >
                 Get Started Free
@@ -291,8 +291,8 @@ function Navbar() {
                 </motion.a>
               ))}
               <div className="pt-3 flex flex-col gap-2 border-t border-border">
-                <Link href="/auth/login" className="px-3 py-2.5 rounded-lg text-sm font-medium text-foreground/80 hover:bg-secondary text-center">Sign In</Link>
-                <Link href="/auth/register" className="px-3 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary/90 text-center shadow-sm">Get Started Free</Link>
+                <Link href="/login" className="px-3 py-2.5 rounded-lg text-sm font-medium text-foreground/80 hover:bg-secondary text-center">Sign In</Link>
+                <Link href="/register" className="px-3 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary/90 text-center shadow-sm">Get Started Free</Link>
               </div>
             </div>
           </motion.div>
@@ -592,7 +592,7 @@ function HeroSection() {
         >
           <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
             <Link
-              href="/auth/register"
+              href="/register"
               className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-semibold text-base text-primary-foreground bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 transition-colors duration-200"
             >
               Start for Free
@@ -1021,7 +1021,7 @@ function PricingSection() {
               </ul>
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                 <Link
-                  href={cta === "Contact Sales" ? "/#contact" : "/auth/register"}
+                  href={cta === "Contact Sales" ? "/#contact" : "/register"}
                   className={cn(
                     "block text-center px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-200",
                     highlight
@@ -1248,7 +1248,7 @@ function CTASection() {
         <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
             <Link
-              href="/auth/register"
+              href="/register"
               className="group inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-base text-[#1a2332] bg-white hover:bg-slate-100 shadow-lg transition-colors duration-200"
             >
               Start for Free — 14 days

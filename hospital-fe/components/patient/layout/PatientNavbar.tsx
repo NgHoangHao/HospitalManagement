@@ -18,8 +18,8 @@ import {
   X,
   ChevronRight,
 } from "lucide-react";
-import { patientService } from "@/patient/services/patientService";
-import { PatientProfile, NotificationItem } from "@/patient/types";
+import { patientService } from "@/features/patient/services/patientService";
+import { PatientProfile, NotificationItem } from "@/features/patient/types";
 
 export const PatientNavbar: React.FC = () => {
   const pathname = usePathname();

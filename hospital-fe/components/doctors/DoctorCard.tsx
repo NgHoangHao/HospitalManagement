@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { DoctorListItem } from "@/admin/types/doctor";
+import { DoctorListItem } from "@/features/admin/types/doctor";
 import { MoreHorizontal, MessageSquare, Share2, Calendar, Clock, Check, UserPlus } from "lucide-react";
 
 interface DoctorCardProps {

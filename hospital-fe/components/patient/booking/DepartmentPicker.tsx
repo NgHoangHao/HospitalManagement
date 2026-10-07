@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Department } from "@/patient/types";
+import { Department } from "@/features/patient/types";
 import {
   HeartPulse,
   Ear,

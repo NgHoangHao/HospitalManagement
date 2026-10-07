@@ -25,8 +25,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { patientService } from "@/patient/services/patientService";
-import { PatientProfile, NotificationItem } from "@/patient/types";
+import { patientService } from "@/features/patient/services/patientService";
+import { PatientProfile, NotificationItem } from "@/features/patient/types";
 
 interface PatientHeaderProps {
   onMenuClick?: () => void;

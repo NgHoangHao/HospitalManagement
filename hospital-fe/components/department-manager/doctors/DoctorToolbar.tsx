@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Filter, Plus, ChevronDown, Check } from "lucide-react";
-import { DoctorAvailabilityStatus } from "@/admin/types/doctor";
+import { DoctorAvailabilityStatus } from "@/features/admin/types/doctor";
 
 interface DoctorToolbarProps {
   availableCount: number;
