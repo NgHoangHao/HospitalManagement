@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import com.example.HospitalBE.user.dto.resquest.UpdateProfileRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 
 @RestController
@@ -33,5 +37,12 @@ public class UserController {
     public ApiResponse<Void> deleteUser(@PathVariable UUID userId) {
         userService.deleteUser(userId);
         return ApiResponse.success(200, "User deleted successfully", null);
+    }
+
+    @PutMapping("/profile")
+    public ApiResponse<GetMeResponse> updateProfile(@AuthenticationPrincipal Jwt jwt, @ModelAttribute @Valid UpdateProfileRequest request) {
+        String email = jwt.getSubject();
+        GetMeResponse response = userService.updateProfile(email, request);
+        return ApiResponse.success(200, "Profile updated successfully", response);
     }
 }
