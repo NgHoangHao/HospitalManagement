@@ -11,6 +11,8 @@ import com.example.HospitalBE.role.entity.Role;
 import com.example.HospitalBE.role.repository.RoleRepository;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.user.repository.UserRepository;
+import com.example.HospitalBE.patient.dto.PatientRegisterRequest;
+import com.example.HospitalBE.patient.mapper.PatientMapper;
 import com.example.HospitalBE.utils.OcrService;
 import com.example.HospitalBE.utils.dto.OcrResponse;
 import lombok.RequiredArgsConstructor;
@@ -34,16 +36,21 @@ public class PatientService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final OcrService ocrService;
+    private final PatientMapper patientMapper;
 
     @Transactional
-    public Patient registerPatient(String email, MultipartFile idCardImage) {
-        if (userRepository.existsByEmail(email)) {
+    public void registerPatient(PatientRegisterRequest request) {
+        if (!request.getPassword().equals(request.getConfirmPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_NOT_MATCH);
+        }
+
+        if (userRepository.existsByEmail(request.getEmail())) {
             throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTED);
         }
 
         OcrResponse ocrResponse;
         try {
-            ocrResponse = ocrService.scanIdCard(idCardImage);
+            ocrResponse = ocrService.scanIdCard(request.getIdCardImage());
         } catch (IOException e) {
             throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR);
         }
@@ -51,60 +58,37 @@ public class PatientService {
         if (ocrResponse == null || !ocrResponse.isSuccess() || ocrResponse.getData() == null) {
             throw new AppException(ErrorCode.INVALID_IMPORT_FILE); // Or create a specific error code
         }
-
         OcrResponse.OcrData data = ocrResponse.getData();
-        
         String citizenId = data.getId() != null ? data.getId().getValue() : null;
         String fullName = data.getName() != null ? data.getName().getValue() : null;
         String address = data.getPlaceOfResidence() != null ? data.getPlaceOfResidence().getValue() : null;
         String sexStr = data.getSex() != null ? data.getSex().getValue() : null;
         String birthStr = data.getBirth() != null ? data.getBirth().getValue() : null;
-
-        // Map Gender
         Gender gender = Gender.OTHER;
         if ("Nam".equalsIgnoreCase(sexStr)) {
             gender = Gender.MALE;
         } else if ("Nữ".equalsIgnoreCase(sexStr) || "Nu".equalsIgnoreCase(sexStr)) {
             gender = Gender.FEMALE;
         }
-
-        // Parse Date of Birth
         LocalDate dateOfBirth = null;
         if (birthStr != null) {
             try {
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
                 dateOfBirth = LocalDate.parse(birthStr, formatter);
             } catch (Exception e) {
-                // If format fails, leave it null or handle it
             }
         }
-
-        // Get Role PATIENT
         Role patientRole = roleRepository.findByRoleName("PATIENT")
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-
-        // Create User
-        User user = User.builder()
-                .email(email)
-                .fullName(fullName)
-                .address(address)
-                .gender(gender)
-                .dateOfBirth(dateOfBirth != null ? dateOfBirth.atStartOfDay() : null)
-                .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                .status(UserStatus.INACTIVE) // Assuming they might need to verify email or set password later
-                .roles(List.of(patientRole))
-                .build();
-
+        User user = patientMapper.toUser(request);
+        patientMapper.updateUserInfo(user, fullName, address, gender, dateOfBirth != null ? dateOfBirth.atStartOfDay() : null, passwordEncoder.encode(request.getPassword()), UserStatus.INACTIVE);
+        user.setRoles(List.of(patientRole));
         user = userRepository.save(user);
-
-        // Create Patient
         Patient patient = Patient.builder()
                 .user(user)
-                .userId(user.getUserId())
                 .citizenId(citizenId)
                 .status(PatientStatus.UNVERIFIED)
                 .build();
-
-        return patientRepository.save(patient);
+         patientRepository.save(patient);
     }
 }

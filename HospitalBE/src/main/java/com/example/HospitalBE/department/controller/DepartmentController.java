@@ -7,6 +7,7 @@ import com.example.HospitalBE.department.enums.DepartmentStatus;
 import com.example.HospitalBE.department.service.DepartmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public class DepartmentController {
 
     private final DepartmentService departmentService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/get-all")
     public ResponseEntity<ApiResponse<List<DepartmentResponse>>> getAllDepartments(){
         return ResponseEntity.ok(
@@ -26,6 +28,7 @@ public class DepartmentController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping(value = "/{id}")
     public ResponseEntity<ApiResponse<DepartmentResponse>> getDepartmentById(@PathVariable("id") UUID departmentId){
         return ResponseEntity.ok(
@@ -33,6 +36,7 @@ public class DepartmentController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ApiResponse<Object>> createDepartment(@RequestBody DepartmentRequest request){
         return ResponseEntity.ok(
@@ -40,6 +44,7 @@ public class DepartmentController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping(value = "/{id}")
     public ResponseEntity<ApiResponse<Object>> updateDepartment(@PathVariable("id") UUID departmentId, @RequestBody DepartmentRequest request){
         return ResponseEntity.ok(
@@ -47,6 +52,7 @@ public class DepartmentController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping(value = "/{id}")
     public ResponseEntity<ApiResponse<Object>> deleteDepartment(@PathVariable("id") UUID departmentId){
         return ResponseEntity.ok(
@@ -54,6 +60,7 @@ public class DepartmentController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping(value = "/{id}")
     public ResponseEntity<ApiResponse<Object>> updateDepartmentStatus(@PathVariable("id") UUID departmentId, @RequestBody DepartmentStatus status){
         return ResponseEntity.ok(

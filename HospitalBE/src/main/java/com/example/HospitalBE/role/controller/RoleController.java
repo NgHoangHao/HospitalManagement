@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,9 +23,7 @@ public class RoleController {
 
     private final RoleService roleService;
 
-    // =========================
-    // CREATE
-    // =========================
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ApiResponse<RoleResponse>> createRole(
             @Valid @RequestBody CreateRoleDTO request
@@ -43,9 +42,6 @@ public class RoleController {
                 );
     }
 
-    // =========================
-    // GET ALL
-    // =========================
     @GetMapping
     public ResponseEntity<ApiResponse<List<RoleResponse>>> getAllRoles() {
 
@@ -60,9 +56,6 @@ public class RoleController {
         );
     }
 
-    // =========================
-    // GET BY ID
-    // =========================
     @GetMapping("/{roleId}")
     public ResponseEntity<ApiResponse<RoleResponse>> getRoleById(
             @PathVariable UUID roleId
@@ -79,9 +72,6 @@ public class RoleController {
         );
     }
 
-    // =========================
-    // UPDATE
-    // =========================
     @PutMapping("/{roleId}")
     public ResponseEntity<ApiResponse<RoleResponse>> updateRole(
             @PathVariable UUID roleId,
@@ -100,9 +90,6 @@ public class RoleController {
         );
     }
 
-    // =========================
-    // DELETE
-    // =========================
     @DeleteMapping("/{roleId}")
     public ResponseEntity<ApiResponse<Void>> deleteRole(
             @PathVariable UUID roleId

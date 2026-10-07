@@ -13,6 +13,12 @@ public class PatientRegisterRequest {
     @Email(message = "Invalid email format")
     private String email;
 
+    @NotBlank(message = "Password must not be blank")
+    private String password;
+
+    @NotBlank(message = "Confirm password must not be blank")
+    private String confirmPassword;
+
     @NotNull(message = "ID Card image is required")
     private MultipartFile idCardImage;
 }

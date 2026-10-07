@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import com.example.HospitalBE.utils.ExcelHelper;
@@ -18,12 +19,14 @@ public class CashierController {
 
     private final CashierService cashierService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> createCashier(@Valid @ModelAttribute CashierCreateRequest request) {
         cashierService.createCashier(request);
         return ApiResponse.success(HttpStatus.OK.value(), "Cashier created successfully", null);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> importCashiers(@RequestParam("file") MultipartFile file) {
         if (!ExcelHelper.hasExcelFormat(file)) {
