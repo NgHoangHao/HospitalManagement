@@ -9,8 +9,17 @@ import com.example.HospitalBE.user.entity.User;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import org.mapstruct.MappingTarget;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.NullValuePropertyMappingStrategy;
+import com.example.HospitalBE.user.dto.resquest.UpdateProfileRequest;
+
 @Mapper(componentModel = "spring")
 public interface UserMapper {
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "avatar", ignore = true)
+    void updateUserFromRequest(UpdateProfileRequest request, @MappingTarget User user);
 
 
     @Mapping(target = "userId",              source = "user.userId")
