@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +36,7 @@ public class DoctorController {
     private final DoctorService doctorService;
     private final UserRepository userRepository;
 
+    @PreAuthorize("hasRole('ADMIN')")
     private void checkAdminRole() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -44,33 +46,39 @@ public class DoctorController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping( consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> createDoctor(@Valid @ModelAttribute DoctorCreateRequest request) {
         doctorService.createDoctor(request);
         return ApiResponse.success(HttpStatus.OK.value(), "Doctor created successfully", null);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ApiResponse<List<DoctorResponse>> getAllDoctors() {
         return ApiResponse.success(HttpStatus.OK.value(), "Success", doctorService.getAllDoctors());
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{doctorId}")
     public ApiResponse<DoctorResponse> getDoctorById(@PathVariable UUID doctorId) {
         return ApiResponse.success(HttpStatus.OK.value(), "Success", doctorService.getDoctorById(doctorId));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping(value = "/{doctorId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<DoctorResponse> updateDoctor(@PathVariable UUID doctorId, @Valid @ModelAttribute DoctorUpdateRequest request) {
         return ApiResponse.success(HttpStatus.OK.value(), "Doctor updated successfully", doctorService.updateDoctor(doctorId, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{doctorId}")
     public ApiResponse<Void> deleteDoctor(@PathVariable UUID doctorId) {
         doctorService.deleteDoctor(doctorId);
         return ApiResponse.success(HttpStatus.OK.value(), "Doctor deactivated successfully", null);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/schedule")
     public ApiResponse<List<DoctorScheduleResponse>> getDoctorSchedule(
             @AuthenticationPrincipal Jwt jwt,
@@ -88,6 +96,7 @@ public class DoctorController {
                 doctorService.getScheduleByDoctor(email, from, to));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Object> importDoctors(@RequestParam("file") MultipartFile file) {
         // checkAdminRole();

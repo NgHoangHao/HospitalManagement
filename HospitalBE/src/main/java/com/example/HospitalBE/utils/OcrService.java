@@ -21,19 +21,41 @@ public class OcrService {
     }
 
     public OcrResponse scanIdCard(MultipartFile file) throws IOException {
+
+        String contentType = file.getContentType();
+
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new RuntimeException("CCCD phải là file hình ảnh");
+        }
+
         MultipartBodyBuilder builder = new MultipartBodyBuilder();
-        builder.part("file", new ByteArrayResource(file.getBytes()) {
+
+        ByteArrayResource resource = new ByteArrayResource(file.getBytes()) {
             @Override
             public String getFilename() {
-                return file.getOriginalFilename() != null ? file.getOriginalFilename() : "id_card.jpg";
+                return file.getOriginalFilename() != null
+                        ? file.getOriginalFilename()
+                        : "id_card.jpg";
             }
-        }, MediaType.MULTIPART_FORM_DATA);
+        };
+
+        // Content-Type của FILE phải là image/jpeg, image/png,...
+        builder.part("file", resource)
+                .contentType(MediaType.parseMediaType(contentType));
 
         return webClient.post()
-                .uri("/") // Assuming the endpoint is the root /
+                .uri("/api/v1/extract-cccd")
+                // Content-Type của TOÀN BỘ request mới là multipart/form-data
                 .contentType(MediaType.MULTIPART_FORM_DATA)
                 .body(BodyInserters.fromMultipartData(builder.build()))
                 .retrieve()
+                .onStatus(
+                        status -> status.value() == 400,
+                        response -> response.bodyToMono(String.class)
+                                .map(body -> new RuntimeException(
+                                        "OCR API trả 400: " + body
+                                ))
+                )
                 .bodyToMono(OcrResponse.class)
                 .block();
     }
