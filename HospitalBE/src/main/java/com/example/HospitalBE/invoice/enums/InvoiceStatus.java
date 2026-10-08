@@ -1,4 +1,4 @@
-package com.example.HospitalBE.model.enums.payment;
+package com.example.HospitalBE.invoice.enums;
 
 public enum InvoiceStatus {
     PENDING, PAID, PARTIAL, REFUNDED, CANCELLED

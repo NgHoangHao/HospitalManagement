@@ -1,7 +1,8 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.payment.entity;
 
-import com.example.HospitalBE.model.enums.payment.PaymentMethod;
-import com.example.HospitalBE.model.enums.payment.PaymentStatus;
+import com.example.HospitalBE.payment.enums.PaymentMethod;
+import com.example.HospitalBE.payment.enums.PaymentStatus;
+import com.example.HospitalBE.invoice.entity.Invoice;
 import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;

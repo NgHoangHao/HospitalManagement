@@ -1,7 +1,7 @@
 package com.example.HospitalBE.doctor.entity;
 
 import com.example.HospitalBE.department.entity.Department;
-import com.example.HospitalBE.model.entity.Appointment;
+import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.schedule.generation.entity.Schedule;
 import com.example.HospitalBE.user.entity.User;
 import lombok.*;

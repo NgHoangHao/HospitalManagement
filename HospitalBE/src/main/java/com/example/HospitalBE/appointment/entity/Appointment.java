@@ -1,7 +1,9 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.appointment.entity;
 import com.example.HospitalBE.doctor.entity.Doctor;
-import com.example.HospitalBE.model.enums.schedule.AppointmentStatus;
-import com.example.HospitalBE.model.enums.schedule.SlotType;
+import com.example.HospitalBE.invoice.entity.Invoice;
+import com.example.HospitalBE.model.entity.MedicalRecord;
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
+import com.example.HospitalBE.appointment.enums.SlotType;
 import com.example.HospitalBE.patient.entity.Patient;
 import lombok.*;
 import jakarta.persistence.*;
