@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { patientService } from "@/features/patient/services/patientService";
 import { Invoice } from "@/features/patient/types";
-import { QRPaymentModal } from "@/components/patient/payment/QRPaymentModal";
+import { QRPaymentModal } from "@/patient/components/payment/QRPaymentModal";
 
 export default function InvoiceDetailPage() {
   const params = useParams();
