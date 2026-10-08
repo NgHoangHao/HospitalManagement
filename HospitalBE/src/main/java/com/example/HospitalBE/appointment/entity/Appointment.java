@@ -50,8 +50,8 @@ public class Appointment {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    @OneToOne(mappedBy = "appointment", cascade = CascadeType.ALL)
-    private Queue queue;
+    @Column(nullable = false)
+    private Integer queueNumber;
 
     @OneToOne(mappedBy = "appointment", cascade = CascadeType.ALL)
     private MedicalRecord medicalRecord;
