@@ -1,4 +1,5 @@
 package com.example.HospitalBE.appointment.entity;
+import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.invoice.entity.Invoice;
 import com.example.HospitalBE.model.entity.MedicalRecord;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
@@ -57,6 +58,10 @@ public class Appointment {
 
     @OneToMany(mappedBy = "appointment", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Invoice> invoices;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_id")
+    private Doctor doctor;
 
     @PrePersist
     protected void onCreate() {

@@ -19,11 +19,11 @@ import {
   Clock,
   AlertCircle,
 } from "lucide-react";
-import { DepartmentPicker } from "@/components/patient/booking/DepartmentPicker";
-import { ServicePicker } from "@/components/patient/booking/ServicePicker";
-import { DoctorPicker } from "@/components/patient/booking/DoctorPicker";
-import { TimeSlotPicker } from "@/components/patient/booking/TimeSlotPicker";
-import { QRPaymentModal } from "@/components/patient/payment/QRPaymentModal";
+import { DepartmentPicker } from "@/patient/components/booking/DepartmentPicker";
+import { ServicePicker } from "@/patient/components/booking/ServicePicker";
+import { DoctorPicker } from "@/patient/components/booking/DoctorPicker";
+import { TimeSlotPicker } from "@/patient/components/booking/TimeSlotPicker";
+import { QRPaymentModal } from "@/patient/components/payment/QRPaymentModal";
 import { patientService } from "@/features/patient/services/patientService";
 import {
   Department,
