@@ -1,7 +1,7 @@
 package com.example.HospitalBE.patient.entity;
 
 import com.example.HospitalBE.appointment.entity.Appointment;
-import com.example.HospitalBE.model.entity.Invoice;
+import com.example.HospitalBE.invoice.entity.Invoice;
 import com.example.HospitalBE.user.entity.User;
 import lombok.*;
 import jakarta.persistence.*;

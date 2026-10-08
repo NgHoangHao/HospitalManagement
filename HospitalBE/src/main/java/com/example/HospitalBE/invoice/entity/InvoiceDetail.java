@@ -1,7 +1,5 @@
-package com.example.HospitalBE.model.entity;
-
-import com.example.HospitalBE.appointment.enums.PaymentMethod;
-import com.example.HospitalBE.appointment.enums.PaymentStatus;
+package com.example.HospitalBE.invoice.entity;
+import com.example.HospitalBE.model.entity.Service;
 import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -9,34 +7,28 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "payments")
+@Table(name = "invoice_details")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Payment {
+public class InvoiceDetail {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID paymentId;
+    private UUID invoiceDetailId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "invoice_id", nullable = false)
     private Invoice invoice;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_id", nullable = false)
+    private Service service;
+
     @Column(precision = 18, scale = 2)
-    private BigDecimal amount;
-
-    @Column(length = 50)
-    @Enumerated(EnumType.STRING)
-    private PaymentMethod paymentMethod;
-
-    @Column(length = 255)
-    private String transactionId;
-
-    @Column(nullable = false)
-    @Enumerated(EnumType.STRING)
-    private PaymentStatus status;
+    private BigDecimal unitPrice;
+    
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -54,8 +46,4 @@ public class Payment {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
-
-
-
 }

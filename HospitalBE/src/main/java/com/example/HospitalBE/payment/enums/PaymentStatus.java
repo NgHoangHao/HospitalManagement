@@ -1,4 +1,4 @@
-package com.example.HospitalBE.appointment.enums;
+package com.example.HospitalBE.payment.enums;
 
 public enum PaymentStatus {
     PENDING, FAILED, SUCCESS, REFUNDED

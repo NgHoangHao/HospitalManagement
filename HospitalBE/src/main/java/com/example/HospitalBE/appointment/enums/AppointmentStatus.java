@@ -1,4 +1,4 @@
-package com.example.HospitalBE.model.enums.schedule;
+package com.example.HospitalBE.appointment.enums;
 
 public enum AppointmentStatus {
     PENDING, PAYMENT, CONFIRMED, CHECKED_IN, IN_CONSULTATION,
