@@ -1,4 +1,4 @@
-package com.example.HospitalBE.model.enums.queue;
+package com.example.HospitalBE.appointment.enums;
 
 public enum QueueStatus {
     RESERVED, WAITING, CALLED, IN_CONSULTATION, COMPLETED, CANCELLED
