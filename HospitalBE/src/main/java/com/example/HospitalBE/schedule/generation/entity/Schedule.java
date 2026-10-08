@@ -1,5 +1,6 @@
 package com.example.HospitalBE.schedule.generation.entity;
 
+import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.department.entity.Department;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.room.entity.Room;
@@ -10,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -63,4 +65,7 @@ public class Schedule {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private AssignmentStatus status;
+
+    @OneToMany(mappedBy = "schedule", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Appointment> appointments;
 }

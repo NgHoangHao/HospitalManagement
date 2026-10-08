@@ -1,10 +1,9 @@
 package com.example.HospitalBE.appointment.entity;
-import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.invoice.entity.Invoice;
 import com.example.HospitalBE.model.entity.MedicalRecord;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
-import com.example.HospitalBE.appointment.enums.SlotType;
 import com.example.HospitalBE.patient.entity.Patient;
+import com.example.HospitalBE.schedule.generation.entity.Schedule;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -28,22 +27,14 @@ public class Appointment {
     private Patient patient;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "doctor_id", nullable = false)
-    private Doctor doctor;
-
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "schedule_id", nullable = false)
-//    private Schedule schedule;
+    @JoinColumn(name = "schedule_id", nullable = false)
+    private Schedule schedule;
 
     @Column(nullable = false)
     private LocalDateTime startTime;
 
     @Column(nullable = false)
     private LocalDateTime endTime;
-
-    @Column(length = 50)
-    @Enumerated(EnumType.STRING)
-    private SlotType slotType;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
@@ -77,8 +68,5 @@ public class Appointment {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
-
-
 
 }
