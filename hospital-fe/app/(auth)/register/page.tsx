@@ -1,12 +1,3 @@
-import React from "react";
-import { LoginImagePanel } from "@/auth/components/login/LoginImagePanel";
-import { RegisterForm } from "@/auth/components/register/RegisterForm";
+import RegisterPage from "@/auth/components/register/RegisterPage";
 
-export default function RegisterPage() {
-  return (
-    <div className="min-h-screen bg-white lg:grid lg:grid-cols-2 antialiased">
-      <LoginImagePanel />
-      <RegisterForm />
-    </div>
-  );
-}
+export default RegisterPage;

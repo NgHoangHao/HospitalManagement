@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RegisterBrand } from "./RegisterBrand";
+import { RegisterBrand } from "../../RegisterBrand";
 import { useKycStore } from "@/lib/stores/useKycStore";
 import { KycDetailsSchema, KycDetailsInput } from "@/lib/schemas/auth";
 

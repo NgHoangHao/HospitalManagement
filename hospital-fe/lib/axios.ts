@@ -4,7 +4,7 @@ import axios, {
 } from "axios";
 
 import { tokenManager } from "./token-manager";
-
+import { useAuthStore } from "@/stores/auth-store";
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL;
 
@@ -61,6 +61,15 @@ function notifyRefreshSuccess(
   refreshSubscribers = [];
 }
 
+function clearSession(): void {
+  tokenManager.clearTokens();
+  useAuthStore.getState().reset();
+  if (typeof window !== "undefined" && window.location.pathname !== '/login') {
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
 
@@ -83,11 +92,7 @@ api.interceptors.response.use(
       tokenManager.getRefreshToken();
 
     if (!refreshToken) {
-      tokenManager.clearTokens();
-
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      }
+      clearSession()
 
       return Promise.reject(error);
     }
@@ -137,8 +142,7 @@ api.interceptors.response.use(
 
       return api(originalRequest);
     } catch (refreshError) {
-      tokenManager.clearTokens();
-
+      clearSession();
       refreshSubscribers = [];
 
       if (typeof window !== "undefined") {

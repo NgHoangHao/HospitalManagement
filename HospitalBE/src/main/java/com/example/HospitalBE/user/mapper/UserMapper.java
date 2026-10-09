@@ -32,6 +32,12 @@ public interface UserMapper {
     @Mapping(target = "avatar",              source = "user.avatar")
     @Mapping(target = "bloodType",           source = "patient.bloodType")
     @Mapping(target = "healthInsuranceCode", source = "patient.healthInsuranceCode")
+    @Mapping(
+            target = "roles",
+            expression = "java(user.getRoles().stream()"
+                    + ".map(r -> r.getRoleName().toUpperCase())"
+                    + ".toList())"
+    )
     GetMeResponse.PatientResponse toPatientResponse(User user, Patient patient);
 
 
@@ -47,6 +53,12 @@ public interface UserMapper {
     @Mapping(target = "licenseNumber",     source = "doctor.licenseNumber")
     @Mapping(target = "experienceYears",   source = "doctor.experienceYears")
     @Mapping(target = "monthlyTargetHours",source = "doctor.monthlyTargetHours")
+    @Mapping(
+            target = "roles",
+            expression = "java(user.getRoles().stream()"
+                    + ".map(r -> r.getRoleName().toUpperCase())"
+                    + ".toList())"
+    )
     GetMeResponse.DoctorResponse toDoctorResponse(User user, Doctor doctor);
 
 
@@ -59,6 +71,12 @@ public interface UserMapper {
     @Mapping(target = "address",      source = "user.address")
     @Mapping(target = "avatar",       source = "user.avatar")
     @Mapping(target = "employeeCode", source = "cashier.employeeCode")
+    @Mapping(
+            target = "roles",
+            expression = "java(user.getRoles().stream()"
+                    + ".map(r -> r.getRoleName().toUpperCase())"
+                    + ".toList())"
+    )
     GetMeResponse.CashierResponse toCashierResponse(User user, Cashier cashier);
 
 
@@ -70,6 +88,12 @@ public interface UserMapper {
     @Mapping(target = "gender",      source = "gender")
     @Mapping(target = "address",     source = "address")
     @Mapping(target = "avatar",      source = "avatar")
+    @Mapping(
+            target = "roles",
+            expression = "java(user.getRoles().stream()"
+                    + ".map(r -> r.getRoleName().toUpperCase())"
+                    + ".toList())"
+    )
     GetMeResponse.AdminResponse toAdminResponse(User user);
 
 
@@ -82,5 +106,11 @@ public interface UserMapper {
     @Mapping(target = "address",      source = "user.address")
     @Mapping(target = "avatar",       source = "user.avatar")
     @Mapping(target = "employeeCode", source = "departmentManager.employeeCode")
+    @Mapping(
+            target = "roles",
+            expression = "java(user.getRoles().stream()"
+                    + ".map(r -> r.getRoleName().toUpperCase())"
+                    + ".toList())"
+    )
     GetMeResponse.DepartmentManagerResponse toDepartmentManagerResponse(User user, DepartmentManager departmentManager);
 }

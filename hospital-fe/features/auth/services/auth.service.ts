@@ -1,35 +1,31 @@
 import { api } from "@/lib/axios";
-
-import {
-  LoginRequest,
-  AuthResponse as LoginResponse,
-  User,
-} from "../types/auth";
+import { AuthResponse, LoginRequest, OTPRequest, User } from "../types/auth";
 import { ApiResponse } from "@/components/types/ApiResponse";
 
 export const authService = {
-  async login(
-    data: LoginRequest
-  ): Promise<LoginResponse> {
-    const response =
-      await api.post<ApiResponse<LoginResponse>>(
-        "/auth/login",
-        data
-      );
-
-    return response.data.data;
+  login: async (login: LoginRequest): Promise<ApiResponse<User>> => {
+    const response = await api.post("/auth/login",
+      login
+    );
+    return response.data;
   },
 
-  async getCurrentUser(): Promise<User> {
-    const response =
-      await api.get<ApiResponse<User>>(
-        "/auth/me"
-      );
-
-    return response.data.data;
+  verifyOTP: async (otpCheck: OTPRequest): Promise<ApiResponse<AuthResponse>> => {
+    const response = await api.post("/auth/verify-otp",
+      otpCheck
+    );
+    return response.data;
   },
 
-  async logout(): Promise<void> {
-    await api.post("/auth/logout");
+  resendOTP: async (email: string): Promise<ApiResponse<null>> => {
+    const response = await api.post("/auth/resend-otp",
+      { email }
+    );
+    return response.data;
   },
-};
+
+  getMe: async (): Promise<ApiResponse<User>> => {
+    const response = await api.get("/user/getme");
+    return response.data;
+  }
+}

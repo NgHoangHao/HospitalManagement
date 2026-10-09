@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { Role } from "@/features/auth/types/auth";
+import { useAuthStore } from "@/stores/auth-store";
 
 interface RoleGuardProps {
   allowedRoles: Role[];
@@ -18,9 +18,9 @@ export function RoleGuard({
   const router = useRouter();
 
   const {
-    data: user,
-    isLoading,
-  } = useCurrentUser();
+    user,
+    isAuthenticated,
+  } = useAuthStore();
 
   const hasPermission =
     user?.roles.some((role) =>
@@ -28,17 +28,17 @@ export function RoleGuard({
     ) ?? false;
 
   useEffect(() => {
-    if (!isLoading && user && !hasPermission) {
+    if (!isAuthenticated && !hasPermission) {
       router.replace("/forbidden");
     }
   }, [
-    isLoading,
+    isAuthenticated,
     user,
     hasPermission,
     router,
   ]);
 
-  if (isLoading || !user) {
+  if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         Loading...

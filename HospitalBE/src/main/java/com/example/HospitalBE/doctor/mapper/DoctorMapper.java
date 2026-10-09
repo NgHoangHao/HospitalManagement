@@ -25,7 +25,7 @@ public interface DoctorMapper {
     @Mapping(target = "user", ignore = true)
     @Mapping(target = "userId", ignore = true)
     @Mapping(target = "department", ignore = true)
-    @Mapping(target = "appointments", ignore = true)
+//    @Mapping(target = "appointments", ignore = true)
     Doctor toDoctor(DoctorCreateRequest request);
 
     @Mapping(target = "doctorId", source = "doctor.userId")
