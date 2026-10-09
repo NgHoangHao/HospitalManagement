@@ -58,11 +58,11 @@ public class ExcelHelper {
                 Cell dateCell = currentRow.getCell(3);
                 if (dateCell != null) {
                     if (dateCell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(dateCell)) {
-                        req.setDateOfBirth(dateCell.getDateCellValue().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
+                        req.setDateOfBirth(dateCell.getDateCellValue().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
                     } else if (dateCell.getCellType() == CellType.STRING) {
                         try {
                             String dateStr = dateCell.getStringCellValue();
-                            req.setDateOfBirth(java.time.LocalDate.parse(dateStr).atStartOfDay());
+                            req.setDateOfBirth(java.time.LocalDate.parse(dateStr));
                         } catch (Exception e) {
                             req.setDateOfBirth(null);
                         }
@@ -150,11 +150,11 @@ public class ExcelHelper {
                 Cell dateCell = currentRow.getCell(3);
                 if (dateCell != null) {
                     if (dateCell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(dateCell)) {
-                        req.setDateOfBirth(dateCell.getDateCellValue().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
+                        req.setDateOfBirth(dateCell.getDateCellValue().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
                     } else if (dateCell.getCellType() == CellType.STRING) {
                         try {
                             String dateStr = dateCell.getStringCellValue();
-                            req.setDateOfBirth(java.time.LocalDate.parse(dateStr).atStartOfDay());
+                            req.setDateOfBirth(java.time.LocalDate.parse(dateStr));
                         } catch (Exception e) {
                             req.setDateOfBirth(null);
                         }
@@ -228,11 +228,11 @@ public class ExcelHelper {
                 Cell dateCell = currentRow.getCell(3);
                 if (dateCell != null) {
                     if (dateCell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(dateCell)) {
-                        req.setDateOfBirth(dateCell.getDateCellValue().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
+                        req.setDateOfBirth(dateCell.getDateCellValue().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
                     } else if (dateCell.getCellType() == CellType.STRING) {
                         try {
                             String dateStr = dateCell.getStringCellValue();
-                            req.setDateOfBirth(java.time.LocalDate.parse(dateStr).atStartOfDay());
+                            req.setDateOfBirth(java.time.LocalDate.parse(dateStr));
                         } catch (Exception e) {
                             req.setDateOfBirth(null);
                         }

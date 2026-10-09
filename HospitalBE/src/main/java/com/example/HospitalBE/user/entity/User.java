@@ -10,6 +10,8 @@ import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.role.entity.Role;
 import lombok.*;
 import jakarta.persistence.*;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +28,7 @@ public class User {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID userId;
 
-    @Column(nullable = false, length = 255)
+    @Column( columnDefinition = "nvarchar(255)")
     private String fullName;
 
     @Column(nullable = false, unique = true, length = 255)
@@ -39,13 +41,13 @@ public class User {
     private String password;
 
     @Column(name = "date_of_birth")
-    private LocalDateTime dateOfBirth;
+    private LocalDate dateOfBirth;
 
     @Column(length = 20)
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
-    @Column(length = 255)
+    @Column(length = 255,columnDefinition = "nvarchar(255)")
     private String address;
 
     @Column(length = 500)
