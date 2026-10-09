@@ -22,6 +22,14 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    public void sendOtpRegisterEmail(String toEmail, String otp) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("Your Register OTP");
+        message.setText("Your OTP for register is: " + otp + "\nThis OTP is valid for 5 minutes.");
+        mailSender.send(message);
+    }
+
     public void sendSetupPasswordEmail(String toEmail, String tempPassword, String token) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(toEmail);

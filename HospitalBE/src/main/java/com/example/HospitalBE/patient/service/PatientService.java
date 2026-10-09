@@ -1,7 +1,11 @@
 package com.example.HospitalBE.patient.service;
 
+import com.example.HospitalBE.auth.dto.OtpCheckRequest;
+import com.example.HospitalBE.auth.service.AuthService;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
+import com.example.HospitalBE.patient.dto.request.RegisterRequest;
+import com.example.HospitalBE.patient.dto.response.InfoResponse;
 import com.example.HospitalBE.user.enums.Gender;
 import com.example.HospitalBE.user.enums.PatientStatus;
 import com.example.HospitalBE.user.enums.UserStatus;
@@ -11,19 +15,24 @@ import com.example.HospitalBE.role.entity.Role;
 import com.example.HospitalBE.role.repository.RoleRepository;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.user.repository.UserRepository;
-import com.example.HospitalBE.patient.dto.PatientRegisterRequest;
+import com.example.HospitalBE.patient.dto.request.PatientRegisterRequest;
 import com.example.HospitalBE.patient.mapper.PatientMapper;
+import com.example.HospitalBE.utils.EmailService;
 import com.example.HospitalBE.utils.OcrService;
 import com.example.HospitalBE.utils.dto.OcrResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -33,28 +42,77 @@ public class PatientService {
     private final PatientRepository patientRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
     private final OcrService ocrService;
+    private final StringRedisTemplate redisTemplate;
     private final PatientMapper patientMapper;
+    private final AuthService authService;
+
+    private static final String OTP_PREFIX = "OTP:";
+    private static final long OTP_EXPIRATION_MINUTES = 5;
+
 
     @Transactional
-    public void registerPatient(PatientRegisterRequest request) {
+    public void registerAfterVerify(PatientRegisterRequest request) {
+        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(()
+                -> new AppException(ErrorCode.USER_NOT_FOUND));
+        patientMapper.updateUserInfo(user, request.getFullName(), request.getAddress(), request.getGender(), request.getDateOfBirth());
+        if (user.getPatient() != null) {
+            user.getPatient().setCitizenId(request.getCitizenId());
+        }
+    }
+
+    @Transactional
+    public void register(RegisterRequest request) {
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new AppException(ErrorCode.PASSWORD_NOT_MATCH);
         }
-
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTED);
         }
+        Role patientRole = roleRepository.findByRoleName("PATIENT")
+                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
+        User user = patientMapper.toUser(request);
+        user.setRoles(List.of(patientRole));
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        Patient patient = Patient.builder()
+                .user(user)
+                .status(PatientStatus.UNVERIFIED)
+                .build();
+        patientRepository.save(patient);
+        String otp = String.format("%06d", new Random().nextInt(999999));
+        redisTemplate.opsForValue().set(
+                OTP_PREFIX + request.getEmail(),
+                otp,
+                OTP_EXPIRATION_MINUTES,
+                TimeUnit.MINUTES
+        );
+        emailService.sendOtpEmail(user.getEmail(), otp);
+    }
 
+    @Transactional
+    public void verifyRegisterOTP(OtpCheckRequest request){
+        String savedOtp = redisTemplate.opsForValue().get(OTP_PREFIX + request.getEmail());
+        if (savedOtp == null || !savedOtp.equals(request.getOtp())) {
+            throw new AppException(ErrorCode.OTP_IS_WRONGOREXPIRED);
+        }
+        redisTemplate.delete(OTP_PREFIX + request.getEmail());
+        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if (user.getPatient() != null) {
+            user.getPatient().setStatus(PatientStatus.VERIFIED);
+        }
+    }
+
+
+    public InfoResponse verifyCitizenImage(MultipartFile idCardImage){
         OcrResponse ocrResponse;
         try {
-            ocrResponse = ocrService.scanIdCard(request.getIdCardImage());
+            ocrResponse = ocrService.scanIdCard(idCardImage);
         } catch (IOException e) {
             throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR);
         }
-
         if (ocrResponse == null || !ocrResponse.isSuccess() || ocrResponse.getData() == null) {
-            throw new AppException(ErrorCode.INVALID_IMPORT_FILE); // Or create a specific error code
+            throw new AppException(ErrorCode.INVALID_IMPORT_FILE);
         }
         OcrResponse.OcrData data = ocrResponse.getData();
         String citizenId = data.getId() != null ? data.getId().getValue() : null;
@@ -76,17 +134,7 @@ public class PatientService {
             } catch (Exception e) {
             }
         }
-        Role patientRole = roleRepository.findByRoleName("PATIENT")
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-        User user = patientMapper.toUser(request);
-        patientMapper.updateUserInfo(user, fullName, address, gender, dateOfBirth != null ? dateOfBirth.atStartOfDay() : null, passwordEncoder.encode(request.getPassword()), UserStatus.INACTIVE);
-        user.setRoles(List.of(patientRole));
-        user = userRepository.save(user);
-        Patient patient = Patient.builder()
-                .user(user)
-                .citizenId(citizenId)
-                .status(PatientStatus.UNVERIFIED)
-                .build();
-         patientRepository.save(patient);
+        return patientMapper.toInfoResponse(citizenId,fullName, address, gender, dateOfBirth);
     }
+
 }

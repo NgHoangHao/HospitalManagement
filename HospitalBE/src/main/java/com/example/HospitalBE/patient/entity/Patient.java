@@ -27,14 +27,9 @@ public class Patient {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(nullable = false, unique = true, length = 255)
+    @Column( unique = true, length = 255)
     private String citizenId;
 
-    @Column(length = 10)
-    private String bloodType;
-
-    @Column(length = 100)
-    private String healthInsuranceCode;
 
     @Builder.Default
     @Column(nullable = false)
