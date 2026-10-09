@@ -11,16 +11,18 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useResendOTP, useVerifyOTP } from "../hooks/useAuth";
 
 interface OtpModalProps {
   isOpen: boolean;
   onClose: () => void;
   email: string;
+  type: "LOGIN" | "REGISTER";
 }
 
 const INITIAL_TIMER_SECONDS = 120;
 
-export function OtpModal({ isOpen, onClose, email }: OtpModalProps) {
+export function OtpModal({ isOpen, onClose, email, type }: OtpModalProps) {
   const router = useRouter();
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [loading, setLoading] = useState(false);
@@ -28,6 +30,8 @@ export function OtpModal({ isOpen, onClose, email }: OtpModalProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [resendSuccessMsg, setResendSuccessMsg] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(INITIAL_TIMER_SECONDS);
+  const verifyOTP = useVerifyOTP();
+  const resendOTP = useResendOTP();
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -120,22 +124,17 @@ export function OtpModal({ isOpen, onClose, email }: OtpModalProps) {
     setErrorMsg(null);
 
     try {
-      const res = await fetch("/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp: fullOtp }),
+
+      await verifyOTP.mutateAsync({
+        email,
+        otp: fullOtp,
       });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || "Invalid OTP code. Please try again.");
-      }
-
       // Verification successful -> push to KYC method selection
-      router.push("/register/kyc");
+      if (type === "REGISTER") {
+        router.push("/register/kyc");
+      }
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to verify OTP.");
+      setErrorMsg(err.response.data.message || "Failed to verify OTP.");
     } finally {
       setLoading(false);
     }
@@ -149,21 +148,13 @@ export function OtpModal({ isOpen, onClose, email }: OtpModalProps) {
     setResendSuccessMsg(null);
 
     try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, isResend: true }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to resend OTP.");
+      const res = await resendOTP.mutateAsync(email);
+      if (res.success) {
+        setResendSuccessMsg(res.message);
       }
-
-      setResendSuccessMsg("A new OTP has been sent to your email.");
       setTimeLeft(INITIAL_TIMER_SECONDS);
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to resend OTP code.");
+      setErrorMsg(err.response.data.message || "Failed to resend OTP code.");
     } finally {
       setResending(false);
     }

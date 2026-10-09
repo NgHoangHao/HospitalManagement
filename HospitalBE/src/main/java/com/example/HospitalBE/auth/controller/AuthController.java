@@ -1,9 +1,6 @@
 package com.example.HospitalBE.auth.controller;
 
-import com.example.HospitalBE.auth.dto.AuthResponse;
-import com.example.HospitalBE.auth.dto.LoginRequest;
-import com.example.HospitalBE.auth.dto.OtpCheckRequest;
-import com.example.HospitalBE.auth.dto.RefreshTokenRequest;
+import com.example.HospitalBE.auth.dto.*;
 import com.example.HospitalBE.auth.service.AuthService;
 import com.example.HospitalBE.common.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -46,6 +43,15 @@ public class AuthController {
         authService.resendSetPassword(request);
         return ApiResponse.success(200, "Setup password email sent", null);
     }
+    @PostMapping("/resend-otp")
+    public ApiResponse<Void> resendOTP(
+            @Valid @RequestBody ResendOtpRequest request
+    ) {
+        authService.resendOTP(request);
+
+        return ApiResponse.success(200, "New OTP has been sent to your email.", null);
+    }
+
 
     @PostMapping("/logout")
     public ApiResponse<Void> logout(@RequestHeader("Authorization") String authHeader) {

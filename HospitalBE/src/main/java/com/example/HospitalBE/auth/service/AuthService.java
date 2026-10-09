@@ -4,6 +4,7 @@ import com.example.HospitalBE.auth.dto.AuthResponse;
 import com.example.HospitalBE.auth.dto.LoginRequest;
 import com.example.HospitalBE.auth.dto.OtpCheckRequest;
 import com.example.HospitalBE.auth.dto.RefreshTokenRequest;
+import com.example.HospitalBE.auth.dto.ResendOtpRequest;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.user.entity.User;
@@ -146,6 +147,31 @@ public class AuthService {
         } catch (Exception e) {
             // log error
         }
+    }
+
+    public void resendOTP(ResendOtpRequest request) {
+        User user = authRepository.findByEmail(request.email())
+                .orElseThrow(() ->
+                        new AppException(ErrorCode.USER_NOT_FOUND)
+                );
+
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AppException(ErrorCode.USER_IS_INACTIVE);
+        }
+
+        String otp = String.format(
+                "%06d",
+                new Random().nextInt(1_000_000)
+        );
+
+        redisTemplate.opsForValue().set(
+                OTP_PREFIX + user.getEmail(),
+                otp,
+                OTP_EXPIRATION_MINUTES,
+                TimeUnit.MINUTES
+        );
+
+        emailService.sendOtpEmail(user.getEmail(), otp);
     }
 
     public void logout(String authHeader) {

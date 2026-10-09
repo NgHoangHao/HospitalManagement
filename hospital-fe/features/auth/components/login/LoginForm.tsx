@@ -1,30 +1,73 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { LoginBrand } from "./LoginBrand";
 import { PasswordInput } from "./PasswordInput";
 import { SocialLoginButton } from "./SocialLoginButton";
-import { useLogin } from "@/features/admin/hooks/useLogin";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useRouter } from "next/navigation";
+import { LoginRequest } from "@/auth/types/auth";
+import { useLogin } from "@/auth/hooks/useAuth";
+import { toast } from "sonner";
+import { OtpModal } from "../OtpModal";
+
 
 export function LoginForm() {
-  const {
-    emailOrPhone,
-    setEmailOrPhone,
-    password,
-    setPassword,
-    rememberMe,
-    setRememberMe,
-    showPassword,
-    toggleShowPassword,
-    loading,
-    errorMessage,
-    handleSubmit,
-  } = useLogin();
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  // const [errorMessage, setErrorMessage] = useState("");
+  const login = useLogin();
+  const [isOtpOpen, setIsOtpOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+
+  const toggleShowPassword = () => {
+    setShowPassword((prev) => !prev);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    // setErrorMessage("");
+
+    // Client-side validation
+    if (!email.trim()) {
+      toast.error("Email is required.");
+      return;
+    }
+
+    if (!password) {
+      toast.error("Password is required.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const credentials: LoginRequest = {
+        email,
+        password,
+      };
+
+      const res = await login.mutateAsync(credentials);
+      if (res.success) {
+        setLoginEmail(email);
+        setIsOtpOpen(true)
+      }
+
+    } catch (err) {
+      console.error("Login error:", err);
+      // setErrorMessage("An unexpected error occurred. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-white px-6 py-12">
@@ -43,11 +86,11 @@ export function LoginForm() {
         </div>
 
         {/* Error Alert Message */}
-        {errorMessage && (
+        {/* {errorMessage && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 animate-fadeIn">
             {errorMessage}
           </div>
-        )}
+        )} */}
 
         {/* Form Container */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -59,8 +102,8 @@ export function LoginForm() {
             <Input
               type="text"
               placeholder="Enter email or phone number"
-              value={emailOrPhone}
-              onChange={(e) => setEmailOrPhone(e.target.value)}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="h-10 rounded-xl bg-white border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus-visible:ring-[#38BDB3] focus-visible:border-[#38BDB3]"
             />
           </div>
@@ -147,6 +190,13 @@ export function LoginForm() {
           </Link>
         </p>
       </div>
+
+      <OtpModal
+        isOpen={isOtpOpen}
+        onClose={() => setIsOtpOpen(false)}
+        email={loginEmail}
+        type="LOGIN"
+      />
     </div>
   );
 }

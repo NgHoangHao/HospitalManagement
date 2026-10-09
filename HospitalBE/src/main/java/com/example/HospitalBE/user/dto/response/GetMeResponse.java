@@ -1,13 +1,15 @@
 package com.example.HospitalBE.user.dto.response;
 
+import com.example.HospitalBE.role.entity.Role;
 import com.example.HospitalBE.user.enums.Gender;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "role")
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "roles")
 @JsonSubTypes({
         @JsonSubTypes.Type(value = GetMeResponse.PatientResponse.class,           name = "PATIENT"),
         @JsonSubTypes.Type(value = GetMeResponse.DoctorResponse.class,            name = "DOCTOR"),
@@ -33,7 +35,8 @@ public sealed interface GetMeResponse
             String       address,
             String       avatar,
             String       bloodType,
-            String       healthInsuranceCode
+            String       healthInsuranceCode,
+            List<String>   roles
     ) implements GetMeResponse {}
 
 
@@ -49,7 +52,8 @@ public sealed interface GetMeResponse
             String       specialty,
             String       licenseNumber,
             Integer      experienceYears,
-            Integer      monthlyTargetHours
+            Integer      monthlyTargetHours,
+            List<String>   roles
     ) implements GetMeResponse {}
 
 
@@ -62,7 +66,8 @@ public sealed interface GetMeResponse
             Gender       gender,
             String       address,
             String       avatar,
-            String       employeeCode
+            String       employeeCode,
+            List<String>   roles
     ) implements GetMeResponse {}
 
 
@@ -74,7 +79,8 @@ public sealed interface GetMeResponse
             LocalDateTime dateOfBirth,
             Gender       gender,
             String       address,
-            String       avatar
+            String       avatar,
+            List<String>   roles
     ) implements GetMeResponse {}
 
 
@@ -88,6 +94,7 @@ public sealed interface GetMeResponse
             String       address,
             String       avatar,
             String       specialty,
-            String       employeeCode
+            String       employeeCode,
+            List<String>   roles
     ) implements GetMeResponse {}
 }
