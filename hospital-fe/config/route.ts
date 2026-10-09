@@ -1,43 +1,23 @@
-import { Role } from "@/features/auth/types/auth";
+import { Role } from "@/auth/types/auth";
 
-export const ROUTES = {
-  login: "/login",
-
-  admin: {
-    root: "/admin",
-    users: "/admin/users",
-    doctors: "/admin/doctors",
-    schedules: "/admin/schedules",
-  },
-
-  doctor: {
-    root: "/doctor",
-    schedule: "/doctor/schedule",
-    profile: "/doctor/profile",
-  },
-
-  departmentManager: {
-    root: "/department-manager",
-    schedules: "/department-manager/schedules",
-    rooms: "/department-manager/rooms",
-  },
-  cashier: {
-    root: "/cashier",
-    invoices: "/cashier/invoices",
-  },
-  patient: {
-    root: "/patient",
-    appointments: "/patient/appointments",
-    invoices: "/patient/invoices",
-  },
-
-  forbidden: "/forbidden",
-} as const;
-
-export const ROLE_HOME: Record<Role, string> = {
-  [Role.ADMIN]: ROUTES.admin.root,
-  [Role.DOCTOR]: ROUTES.doctor.root,
-  [Role.DEPARTMENTMANAGER]: ROUTES.departmentManager.root,
-  [Role.CASHIER]: ROUTES.cashier.root,
-  [Role.PATIENT]: ROUTES.patient.root,
+const ROLE_HOME: Record<Role, string> = {
+  [Role.ADMIN]: "/admin",
+  [Role.CASHIER]: "/cashier",
+  [Role.DEPARTMENTMANAGER]: "/department-manager",
+  [Role.DOCTOR]: "/doctor",
+  [Role.PATIENT]: "/patient",
 };
+
+export function getRoleHome(roles: Role[]): string {
+  // Define a deterministic priority if a user has multiple roles.
+  const priority: Role[] = [
+    Role.ADMIN,
+    Role.DEPARTMENTMANAGER,
+    Role.DOCTOR,
+    Role.CASHIER,
+    Role.PATIENT,
+  ];
+
+  const role = priority.find((candidate) => roles.includes(candidate));
+  return role ? ROLE_HOME[role] : "/forbidden";
+}

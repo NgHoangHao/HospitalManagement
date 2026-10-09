@@ -13,7 +13,7 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: CURRENT_USER_QUERY_KEY,
 
-    queryFn: authService.getCurrentUser,
+    queryFn: authService.getMe,
 
     enabled: tokenManager.hasAccessToken() && tokenManager.hasRefreshToken(),
 

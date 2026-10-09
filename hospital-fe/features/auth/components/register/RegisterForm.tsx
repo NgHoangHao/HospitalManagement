@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Check, X, ShieldAlert } from "lucide-react";
 import { RegisterBrand } from "./RegisterBrand";
 import { PasswordInput } from "../login/PasswordInput";
-import { OtpModal } from "./OtpModal";
+import { OtpModal } from "../OtpModal";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -173,9 +173,8 @@ export function RegisterForm() {
                 </p>
                 <div className="space-y-1 text-xs">
                   <div
-                    className={`flex items-center gap-1.5 ${
-                      hasMinLength ? "text-teal-600 font-medium" : "text-slate-400"
-                    }`}
+                    className={`flex items-center gap-1.5 ${hasMinLength ? "text-teal-600 font-medium" : "text-slate-400"
+                      }`}
                   >
                     {hasMinLength ? (
                       <Check className="h-3.5 w-3.5" />
@@ -186,9 +185,8 @@ export function RegisterForm() {
                   </div>
 
                   <div
-                    className={`flex items-center gap-1.5 ${
-                      hasUppercase ? "text-teal-600 font-medium" : "text-slate-400"
-                    }`}
+                    className={`flex items-center gap-1.5 ${hasUppercase ? "text-teal-600 font-medium" : "text-slate-400"
+                      }`}
                   >
                     {hasUppercase ? (
                       <Check className="h-3.5 w-3.5" />
@@ -199,9 +197,8 @@ export function RegisterForm() {
                   </div>
 
                   <div
-                    className={`flex items-center gap-1.5 ${
-                      hasNumber ? "text-teal-600 font-medium" : "text-slate-400"
-                    }`}
+                    className={`flex items-center gap-1.5 ${hasNumber ? "text-teal-600 font-medium" : "text-slate-400"
+                      }`}
                   >
                     {hasNumber ? (
                       <Check className="h-3.5 w-3.5" />
@@ -275,6 +272,7 @@ export function RegisterForm() {
         isOpen={isOtpOpen}
         onClose={() => setIsOtpOpen(false)}
         email={registeredEmail}
+        type="REGISTER"
       />
     </div>
   );
