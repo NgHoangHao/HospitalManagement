@@ -30,8 +30,6 @@ public interface UserMapper {
     @Mapping(target = "gender",              source = "user.gender")
     @Mapping(target = "address",             source = "user.address")
     @Mapping(target = "avatar",              source = "user.avatar")
-    @Mapping(target = "bloodType",           source = "patient.bloodType")
-    @Mapping(target = "healthInsuranceCode", source = "patient.healthInsuranceCode")
     @Mapping(
             target = "roles",
             expression = "java(user.getRoles().stream()"
