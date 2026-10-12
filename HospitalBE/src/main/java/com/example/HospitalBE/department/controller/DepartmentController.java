@@ -5,10 +5,13 @@ import com.example.HospitalBE.department.dto.request.DepartmentRequest;
 import com.example.HospitalBE.department.dto.response.DepartmentResponse;
 import com.example.HospitalBE.department.enums.DepartmentStatus;
 import com.example.HospitalBE.department.service.DepartmentService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -37,16 +40,16 @@ public class DepartmentController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping
-    public ResponseEntity<ApiResponse<Object>> createDepartment(@RequestBody DepartmentRequest request){
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<Object>> createDepartment(@Valid @ModelAttribute DepartmentRequest request, @RequestPart(value = "image", required = false)MultipartFile image){
         return ResponseEntity.ok(
           departmentService.createDepartment(request)
         );
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping(value = "/{id}")
-    public ResponseEntity<ApiResponse<Object>> updateDepartment(@PathVariable("id") UUID departmentId, @RequestBody DepartmentRequest request){
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<Object>> updateDepartment(@PathVariable("id") UUID departmentId, @Valid @ModelAttribute DepartmentRequest request){
         return ResponseEntity.ok(
           departmentService.updateDepartment(departmentId, request)
         );

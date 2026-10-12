@@ -6,8 +6,11 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AuthGuard>
-        {children}
-    </AuthGuard>
+    // <AuthGuard>
+        
+    // </AuthGuard>
+    <div>
+      {children}
+    </div>
   );
 }
