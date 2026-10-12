@@ -29,7 +29,7 @@ import java.util.UUID;
 
 
 @RestController
-@RequestMapping("/api/v1/doctor")
+@RequestMapping("/api/v1/doctors")
 @RequiredArgsConstructor
 public class DoctorController {
 

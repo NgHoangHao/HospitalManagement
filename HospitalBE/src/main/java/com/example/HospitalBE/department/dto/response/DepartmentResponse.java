@@ -10,6 +10,7 @@ public record DepartmentResponse(
         String departmentName,
         String description,
         DepartmentStatus status,
+        String imageUrl,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {

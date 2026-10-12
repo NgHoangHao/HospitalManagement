@@ -9,9 +9,15 @@ export interface Department {
   name: string;
   location: string;
   staffCount: number;
-  description: string;
   image: string;
   avatars?: StaffAvatar[];
+  departmentId: string;
+  departmentName: string;
+  description: string;
+  status: "ACTIVE" | "INACTIVE";
+  imageUrl: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface StaffBreakdown {
@@ -28,4 +34,11 @@ export interface DepartmentStat {
   subtext: string;
   iconName: "building" | "specialty" | "users";
   trend?: string;
+}
+
+export interface DepartmentRequest {
+  departmentName: string;
+  description: string;
+  status: "ACTIVE" | "INACTIVE";
+  imageUrl: File | null;
 }

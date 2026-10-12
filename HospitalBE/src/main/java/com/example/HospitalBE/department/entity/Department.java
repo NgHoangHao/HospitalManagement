@@ -33,6 +33,9 @@ public class Department {
     @Enumerated(EnumType.STRING)
     private DepartmentStatus status;
 
+    @Column(length = 500)
+    private String imageUrl;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
