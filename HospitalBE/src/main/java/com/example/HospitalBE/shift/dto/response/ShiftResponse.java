@@ -6,7 +6,7 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 public record ShiftResponse(
-        UUID id, String code, String name, LocalTime startTime, LocalTime endTime,
+        UUID shiftId, String shiftCode, String shiftName, LocalTime startTime, LocalTime endTime,
         Integer durationMinutes, ShiftType type, Boolean overnight, Boolean active
 ) {
 }

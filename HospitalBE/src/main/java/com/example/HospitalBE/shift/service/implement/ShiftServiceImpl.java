@@ -109,6 +109,7 @@ public class ShiftServiceImpl implements ShiftService {
         }
 
         if (actualDurationMinutes != request.durationMinutes()) {
+            System.out.println("Actual duration: " + actualDurationMinutes + ", Provided duration: " + request.durationMinutes());
             throw new AppException(ErrorCode.INVALID_SHIFT_DURATION);
         }
     }

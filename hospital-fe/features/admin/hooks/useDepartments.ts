@@ -1,82 +1,63 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import {
-  Department,
-  StaffBreakdown,
-  DepartmentStat,
-} from "@/features/admin/types/department";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Department, DepartmentRequest, DepartmentStat } from "@/features/admin/types/department";
 import { departmentService } from "@/features/admin/services/department.service";
 
-export type StaffFilterOption = "all" | "under20" | "20-24" | "25plus";
+export type StaffFilterOption = "all" | "ACTIVE" | "INACTIVE";
 
 export function useDepartments() {
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [staffBreakdown, setStaffBreakdown] = useState<StaffBreakdown[]>([]);
-  const [stats, setStats] = useState<DepartmentStat[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [staffFilter, setStaffFilter] = useState<StaffFilterOption>("all");
   const [locationFilter, setLocationFilter] = useState<string>("all");
 
-  useEffect(() => {
-    async function loadData() {
-      setLoading(true);
-      try {
-        const [deptsData, breakdownData, statsData] = await Promise.all([
-          departmentService.getDepartments(),
-          departmentService.getStaffBreakdown(),
-          departmentService.getDepartmentStats(),
-        ]);
-        setDepartments(deptsData);
-        setStaffBreakdown(breakdownData);
-        setStats(statsData);
-      } catch (err) {
-        console.error("Failed to load departments data:", err);
-      } finally {
-        setLoading(false);
-      }
+  const loadDepartments = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await departmentService.getDepartments();
+      setDepartments(data);
+    } catch (err) {
+      console.error("Failed to load departments:", err);
+      setError("Failed to load departments. Please try again.");
+    } finally {
+      setLoading(false);
     }
-
-    loadData();
   }, []);
+
+  useEffect(() => {
+    loadDepartments();
+  }, [loadDepartments]);
+
+  /** Derive summary stats from real data */
+  const stats = useMemo<DepartmentStat[]>(() => {
+    const total = departments.length;
+    const active = departments.filter((d) => d.status === "ACTIVE").length;
+    const inactive = departments.filter((d) => d.status === "INACTIVE").length;
+    return [
+      { title: "Total", value: total, subtext: "departments", iconName: "building" },
+      { title: "Active", value: active, subtext: "currently active", iconName: "specialty" },
+      { title: "Inactive", value: inactive, subtext: "currently inactive", iconName: "users" },
+    ];
+  }, [departments]);
 
   const filteredDepartments = useMemo(() => {
     return departments.filter((dept) => {
-      // 1. Search Query filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matchesName = dept.name.toLowerCase().includes(q);
-        const matchesLocation = dept.location.toLowerCase().includes(q);
+        const matchesName = dept.departmentName.toLowerCase().includes(q);
         const matchesDesc = dept.description.toLowerCase().includes(q);
-
-        if (!matchesName && !matchesLocation && !matchesDesc) {
-          return false;
-        }
+        if (!matchesName && !matchesDesc) return false;
       }
-
-      // 2. Staff Count Filter
-      if (staffFilter === "under20" && dept.staffCount >= 20) return false;
-      if (
-        staffFilter === "20-24" &&
-        (dept.staffCount < 20 || dept.staffCount > 24)
-      )
-        return false;
-      if (staffFilter === "25plus" && dept.staffCount < 25) return false;
-
-      // 3. Location Filter
-      if (
-        locationFilter !== "all" &&
-        !dept.location.toLowerCase().includes(locationFilter.toLowerCase())
-      ) {
-        return false;
-      }
-
+      if (staffFilter !== "all" && dept.status !== staffFilter) return false;
       return true;
     });
-  }, [departments, searchQuery, staffFilter, locationFilter]);
+  }, [departments, searchQuery, staffFilter]);
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -84,12 +65,33 @@ export function useDepartments() {
     setLocationFilter("all");
   };
 
+  // ── Mutations ────────────────────────────────────────────────────────────────
+
+  const addDepartment = useCallback(async (data: DepartmentRequest) => {
+    await departmentService.createDepartment(data);
+    await loadDepartments();
+  }, [loadDepartments]);
+
+  const editDepartment = useCallback(
+    async (departmentId: string, data: DepartmentRequest) => {
+      await departmentService.updateDepartment(departmentId, data);
+      await loadDepartments();
+    },
+    [loadDepartments]
+  );
+
+  const removeDepartment = useCallback(async (departmentId: string) => {
+    await departmentService.deleteDepartment(departmentId);
+    setDepartments((prev) => prev.filter((d) => d.departmentId !== departmentId));
+  }, []);
+
   return {
     departments: filteredDepartments,
     allCount: departments.length,
-    staffBreakdown,
+    staffBreakdown: [] as never[],
     stats,
     loading,
+    error,
     searchQuery,
     setSearchQuery,
     staffFilter,
@@ -97,5 +99,8 @@ export function useDepartments() {
     locationFilter,
     setLocationFilter,
     resetFilters,
+    addDepartment,
+    editDepartment,
+    removeDepartment,
   };
 }

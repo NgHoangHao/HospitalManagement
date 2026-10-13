@@ -8,18 +8,29 @@ import { DepartmentSummaryCards } from "@/admin/components/departments/Departmen
 import { StaffBreakdownChart } from "@/admin/components/departments/StaffBreakdownChart";
 import { DepartmentToolbar } from "@/admin/components/departments/DepartmentToolbar";
 import { DepartmentGrid } from "@/admin/components/departments/DepartmentGrid";
+import { DepartmentFormModal } from "@/admin/components/departments/DepartmentFormModal";
+import { DeleteDepartmentDialog } from "@/admin/components/departments/DeleteDepartmentDialog";
 import { useDepartments } from "@/features/admin/hooks/useDepartments";
+import { Department, DepartmentRequest } from "@/features/admin/types/department";
 import { cn } from "@/lib/utils";
 
 export default function DepartmentsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Form modal state
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
+
+  // Delete dialog state
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletingDepartment, setDeletingDepartment] = useState<Department | null>(null);
+
   const {
     departments,
-    allCount,
     staffBreakdown,
     stats,
     loading,
+    error,
     searchQuery,
     setSearchQuery,
     staffFilter,
@@ -27,7 +38,41 @@ export default function DepartmentsPage() {
     locationFilter,
     setLocationFilter,
     resetFilters,
+    addDepartment,
+    editDepartment,
+    removeDepartment,
   } = useDepartments();
+
+  // ── Handlers ─────────────────────────────────────────────────────────────────
+
+  const handleOpenAdd = () => {
+    setEditingDepartment(null);
+    setFormOpen(true);
+  };
+
+  const handleOpenEdit = (dept: Department) => {
+    setEditingDepartment(dept);
+    setFormOpen(true);
+  };
+
+  const handleOpenDelete = (dept: Department) => {
+    setDeletingDepartment(dept);
+    setDeleteOpen(true);
+  };
+
+  const handleFormSubmit = async (data: DepartmentRequest) => {
+    if (editingDepartment) {
+      await editDepartment(editingDepartment.departmentId, data);
+    } else {
+      await addDepartment(data);
+    }
+  };
+
+  const handleDeleteConfirm = async (departmentId: string) => {
+    await removeDepartment(departmentId);
+  };
+
+  // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
     <div className="min-h-screen bg-background font-sans antialiased text-foreground">
@@ -44,7 +89,7 @@ export default function DepartmentsPage() {
         <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">
-          {/* Section 1: Page Header Title */}
+          {/* Section 1: Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
@@ -56,13 +101,20 @@ export default function DepartmentsPage() {
             </div>
           </div>
 
-          {/* Section 2: Top Summary Cards (180px Desktop) + Staff Breakdown Chart */}
+          {/* Error Banner */}
+          {error && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 font-medium">
+              {error}
+            </div>
+          )}
+
+          {/* Section 2: Summary Cards + Chart */}
           <div className="grid grid-cols-1 lg:grid-cols-[180px_1fr] gap-4 lg:gap-5 items-stretch">
             <DepartmentSummaryCards stats={stats} />
             <StaffBreakdownChart data={staffBreakdown} />
           </div>
 
-          {/* Section 3: Search & Filter Toolbar */}
+          {/* Section 3: Toolbar */}
           <DepartmentToolbar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -72,22 +124,49 @@ export default function DepartmentsPage() {
             onLocationFilterChange={setLocationFilter}
             onReset={resetFilters}
             totalCount={departments.length}
+            onAddDepartment={handleOpenAdd}
           />
 
-          {/* Section 4: 4-Column Department Grid */}
-          <DepartmentGrid
-            departments={departments}
-            onCardClick={(id) => {
-              console.log("Navigating to department details:", id);
-            }}
-          />
+          {/* Section 4: Grid */}
+          {loading ? (
+            <div className="flex items-center justify-center py-20 text-sm text-gray-400 font-medium">
+              <svg
+                className="mr-2 h-5 w-5 animate-spin text-teal-500"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v8z"
+                />
+              </svg>
+              Loading departments…
+            </div>
+          ) : (
+            <DepartmentGrid
+              departments={departments}
+              onCardClick={(id) => console.log("View department:", id)}
+              onEdit={handleOpenEdit}
+              onDelete={handleOpenDelete}
+            />
+          )}
 
           {/* Section 5: Footer */}
           <Footer />
         </main>
       </div>
 
-      {/* Mobile Sidebar Overlay Backdrop */}
+      {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-foreground/40 backdrop-blur-xs lg:hidden transition-opacity"
@@ -95,6 +174,22 @@ export default function DepartmentsPage() {
           aria-hidden="true"
         />
       )}
+
+      {/* Add / Edit Department Sheet */}
+      <DepartmentFormModal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        department={editingDepartment}
+        onSubmit={handleFormSubmit}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteDepartmentDialog
+        open={deleteOpen}
+        department={deletingDepartment}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDeleteConfirm}
+      />
     </div>
   );
 }

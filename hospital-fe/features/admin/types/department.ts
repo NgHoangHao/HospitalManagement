@@ -1,21 +1,9 @@
-export interface StaffAvatar {
-  initials: string;
-  bgColor: string;
-  textColor: string;
-}
-
 export interface Department {
-  id: string;
-  name: string;
-  location: string;
-  staffCount: number;
-  image: string;
-  avatars?: StaffAvatar[];
   departmentId: string;
   departmentName: string;
   description: string;
   status: "ACTIVE" | "INACTIVE";
-  imageUrl: string;
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
