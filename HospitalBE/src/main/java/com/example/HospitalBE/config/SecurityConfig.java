@@ -49,7 +49,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers( "/api/v1/admin").authenticated()
+//                        .requestMatchers( "/api/v1/admin").authenticated()
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -61,7 +61,9 @@ public class SecurityConfig {
                                 "/api/v1/role/**",
                                 "/api/v1/auth/set-password",
                                 "/api/v1/auth/resend-set-password",
-                                "/api/v1/patients/**"
+                                "/api/v1/patients/**",
+                                "/api/v1/appointments/**",
+                                "/api/v1/admin/**"
                                )
                         .permitAll()
                         .anyRequest().authenticated())
