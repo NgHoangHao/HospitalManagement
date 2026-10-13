@@ -12,7 +12,6 @@ import com.example.HospitalBE.department.repository.DepartmentRepository;
 import com.example.HospitalBE.department.service.DepartmentService;
 import com.example.HospitalBE.utils.FileStorageService;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;

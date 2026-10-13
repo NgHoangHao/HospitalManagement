@@ -35,7 +35,7 @@ public class AdminController {
 
     @PostMapping( consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> createAdmin(@Valid @ModelAttribute AdminCreateRequest request) {
-        checkAdminRole();
+        // checkAdminRole();
         adminService.createAdmin(request);
         return ApiResponse.success(HttpStatus.OK.value(), "Admin created successfully", null);
     }
