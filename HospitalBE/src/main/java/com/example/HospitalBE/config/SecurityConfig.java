@@ -64,6 +64,7 @@ public class SecurityConfig {
                                 "/api/v1/patients/**",
                                 "/api/v1/appointments/**",
                                 "/api/v1/admin/**"
+                                "/uploads/**"
                                )
                         .permitAll()
                         .anyRequest().authenticated())

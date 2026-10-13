@@ -7,11 +7,15 @@ import { DepartmentCard } from "./DepartmentCard";
 interface DepartmentGridProps {
   departments: Department[];
   onCardClick?: (id: string) => void;
+  onEdit?: (department: Department) => void;
+  onDelete?: (department: Department) => void;
 }
 
 export function DepartmentGrid({
   departments,
   onCardClick,
+  onEdit,
+  onDelete,
 }: DepartmentGridProps) {
   if (departments.length === 0) {
     return (
@@ -28,9 +32,11 @@ export function DepartmentGrid({
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
       {departments.map((dept) => (
         <DepartmentCard
-          key={dept.id}
+          key={dept.departmentId}
           department={dept}
-          onClick={() => onCardClick?.(dept.id)}
+          onClick={() => onCardClick?.(dept.departmentId)}
+          onEdit={onEdit}
+          onDelete={onDelete}
         />
       ))}
     </div>
