@@ -10,7 +10,7 @@ const API_URL =
 
 export const api = axios.create({
   baseURL: API_URL,
-  timeout: 15_000,
+  timeout: 20_000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -18,7 +18,7 @@ export const api = axios.create({
 
 const refreshClient = axios.create({
   baseURL: API_URL,
-  timeout: 15_000,
+  timeout: 20_000,
   headers: {
     "Content-Type": "application/json",
   },
