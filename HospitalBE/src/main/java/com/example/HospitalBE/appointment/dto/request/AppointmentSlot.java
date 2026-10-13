@@ -1,5 +1,6 @@
 package com.example.HospitalBE.appointment.dto.request;
 
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -17,4 +18,10 @@ public class AppointmentSlot {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private Integer queueNumber;
+    private AppointmentStatus status;
+
+    public AppointmentStatus getAppointmentStatus() {
+        return status;
+    }
 }
+

@@ -24,6 +24,11 @@ public enum ErrorCode {
     CANNOT_CANCEL_SCHEDULE(HttpStatus.BAD_REQUEST, "Schedule cannot be cancelled because it has been published"),
     APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Appointment not found"),
     DOCTOR_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor active not found"),
+    SLOT_NOT_FOUND(HttpStatus.NOT_FOUND, "Slot not found"),
+    SLOT_ALREADY_LOCKED(HttpStatus.CONFLICT, "Slot is currently locked by another user"),
+    SLOT_ALREADY_BOOKED(HttpStatus.CONFLICT, "Slot is already booked"),
+    SLOT_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "Slot is not available"),
+    SLOT_PAYMENT_TIMEOUT(HttpStatus.BAD_REQUEST, "Slot payment timed out"),
 
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),
