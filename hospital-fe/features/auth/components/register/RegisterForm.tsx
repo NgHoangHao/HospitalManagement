@@ -14,6 +14,9 @@ import {
   RegisterCredentialsSchema,
   RegisterCredentialsInput,
 } from "@/lib/schemas/auth";
+import { authService } from "@/auth/services/auth.service";
+import { useKycStore } from "@/lib/stores/useKycStore";
+import { toast } from "sonner";
 
 export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -21,6 +24,7 @@ export function RegisterForm() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isOtpOpen, setIsOtpOpen] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState("");
+  const setEmailInStore = useKycStore((state) => state.setEmail);
 
   const {
     register,
@@ -50,27 +54,27 @@ export function RegisterForm() {
     setServerError(null);
 
     try {
-      const response = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: data.email,
-          phone: data.phone,
-          password: data.password,
-        }),
+      const response = await authService.registerPatient({
+        email: data.email,
+        phone: data.phone,
+        password: data.password,
+        confirmPassword: data.confirmPassword,
       });
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Registration failed. Please try again.");
-      }
-
-      // On successful registration response, open OTP Modal
+      // On successful registration response, save email and open OTP Modal
+      setEmailInStore(data.email);
       setRegisteredEmail(data.email);
       setIsOtpOpen(true);
+      toast.success(
+        response.message || "Patient registered successfully. OTP has been sent to your email."
+      );
     } catch (err: any) {
-      setServerError(err.message || "An unexpected error occurred.");
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        "Registration failed. Please try again.";
+      setServerError(errorMsg);
+      toast.error(errorMsg);
     }
   };
 

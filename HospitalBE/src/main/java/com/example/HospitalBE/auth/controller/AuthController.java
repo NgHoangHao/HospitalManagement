@@ -5,6 +5,8 @@ import com.example.HospitalBE.auth.service.AuthService;
 import com.example.HospitalBE.common.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -33,13 +35,14 @@ public class AuthController {
     }
 
     @PostMapping("/set-password")
-    public ApiResponse<Void> setPassword(@Valid @RequestBody com.example.HospitalBE.auth.dto.SetPasswordRequest request) {
-        authService.setPassword(request);
-        return ApiResponse.success(200, "Password set successfully. Account is now active.", null);
+    public ApiResponse<Void> setPassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SetPasswordRequest request) {
+        String email = jwt.getSubject();
+        authService.setPassword(request,email);
+        return ApiResponse.success(200, "Password set successfully.", null);
     }
 
     @PostMapping("/resend-set-password")
-    public ApiResponse<Void> resendSetPassword(@Valid @RequestBody com.example.HospitalBE.auth.dto.ResendSetPasswordRequest request) {
+    public ApiResponse<Void> resendSetPassword(@Valid @RequestBody ResendSetPasswordRequest request) {
         authService.resendSetPassword(request);
         return ApiResponse.success(200, "Setup password email sent", null);
     }

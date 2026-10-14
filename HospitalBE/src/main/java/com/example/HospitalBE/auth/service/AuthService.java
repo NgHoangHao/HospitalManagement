@@ -1,10 +1,6 @@
 package com.example.HospitalBE.auth.service;
 
-import com.example.HospitalBE.auth.dto.AuthResponse;
-import com.example.HospitalBE.auth.dto.LoginRequest;
-import com.example.HospitalBE.auth.dto.OtpCheckRequest;
-import com.example.HospitalBE.auth.dto.RefreshTokenRequest;
-import com.example.HospitalBE.auth.dto.ResendOtpRequest;
+import com.example.HospitalBE.auth.dto.*;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.user.entity.User;
@@ -106,22 +102,17 @@ public class AuthService {
                 .build();
     }
 
-    public void setPassword(com.example.HospitalBE.auth.dto.SetPasswordRequest request) {
+    public void setPassword(SetPasswordRequest request,String email) {
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new AppException(ErrorCode.PASSWORD_NOT_MATCH); // or BAD_REQUEST
         }
-        String email = redisTemplate.opsForValue().get("SETUP_TOKEN:" + request.getToken());
-        if (email == null) {
-            throw new AppException(ErrorCode.TOKEN_INVALID); // or custom token invalid
-        }
+
         User user = authRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-        user.setStatus(UserStatus.ACTIVE);
         authRepository.save(user);
-        
-        redisTemplate.delete("SETUP_TOKEN:" + request.getToken());
+
     }
 
     public void resendSetPassword(com.example.HospitalBE.auth.dto.ResendSetPasswordRequest request) {
