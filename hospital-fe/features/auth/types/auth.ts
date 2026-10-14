@@ -37,3 +37,32 @@ export interface RefreshTokenResponse {
   accessToken: string;
   refreshToken: string;
 }
+
+export interface RegisterPatientRequest {
+  email: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface VerifyPatientOtpRequest {
+  email: string;
+  otp: string;
+}
+
+export interface CitizenInfo {
+  fullName: string;
+  citizenId: string;
+  dateOfBirth: string;
+  gender: "MALE" | "FEMALE" | "OTHER";
+  address: string;
+}
+
+export interface PatientRegisterRequest {
+  email: string;
+  fullName: string;
+  dateOfBirth: string;
+  gender: "MALE" | "FEMALE" | "OTHER";
+  address: string;
+  citizenId: string;
+}

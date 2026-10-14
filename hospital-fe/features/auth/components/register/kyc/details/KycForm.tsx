@@ -1,89 +1,82 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, ShieldCheck, CheckCircle2, ArrowLeft, AlertCircle } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Loader2,
+  ShieldCheck,
+  CheckCircle2,
+  ArrowLeft,
+  AlertCircle,
+  User,
+  CreditCard,
+  Calendar,
+  MapPin,
+  Mail,
+  Lock,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { RegisterBrand } from "../../RegisterBrand";
 import { useKycStore } from "@/lib/stores/useKycStore";
-import { KycDetailsSchema, KycDetailsInput } from "@/lib/schemas/auth";
+import { authService } from "@/auth/services/auth.service";
+import { toast } from "sonner";
 
 export function KycForm() {
   const router = useRouter();
-  const { extractedData, clearStore } = useKycStore();
+  const { email, extractedData, clearStore } = useKycStore();
+  const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors, isSubmitting },
-  } = useForm<KycDetailsInput>({
-    resolver: zodResolver(KycDetailsSchema),
-    defaultValues: {
-      fullName: extractedData?.fullName || "",
-      identityCard: extractedData?.identityCard || "",
-      dob: extractedData?.dob || "",
-      gender: extractedData?.gender || "MALE",
-      address: extractedData?.address || "",
-      confirmedLegal: false,
-    },
-    mode: "onChange",
-  });
+  const fullName = extractedData?.fullName || "";
+  const citizenId = extractedData?.citizenId || extractedData?.identityCard || "";
+  const dateOfBirth = extractedData?.dateOfBirth || extractedData?.dob || "";
+  const gender = extractedData?.gender || "OTHER";
+  const address = extractedData?.address || "";
 
-  useEffect(() => {
-    if (extractedData) {
-      if (extractedData.fullName) setValue("fullName", extractedData.fullName);
-      if (extractedData.identityCard) setValue("identityCard", extractedData.identityCard);
-      if (extractedData.dob) setValue("dob", extractedData.dob);
-      if (extractedData.gender) setValue("gender", extractedData.gender);
-      if (extractedData.address) setValue("address", extractedData.address);
+  const handleConfirmRegistration = async () => {
+    if (!email) {
+      setServerError("Không tìm thấy thông tin email đăng ký. Vui lòng quay lại bước đăng ký ban đầu.");
+      return;
     }
-  }, [extractedData, setValue]);
 
-  const onSubmit = async (data: KycDetailsInput) => {
+    if (!citizenId || !fullName) {
+      setServerError("Thông tin CCCD chưa đầy đủ. Vui lòng quét lại thẻ CCCD.");
+      return;
+    }
+
+    setSubmitting(true);
     setServerError(null);
 
     try {
-      const response = await fetch("/api/auth/kyc", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: data.fullName,
-          identityCard: data.identityCard,
-          dob: data.dob,
-          gender: data.gender,
-          address: data.address,
-        }),
+      const response = await authService.registerPatientAfterVerify({
+        email,
+        fullName,
+        dateOfBirth,
+        gender: gender as "MALE" | "FEMALE" | "OTHER",
+        address,
+        citizenId,
       });
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to submit KYC details.");
-      }
-
-      // Clear temporary store and redirect to dashboard
+      toast.success(response.message || "Đăng ký thành công! Vui lòng đăng nhập.");
       clearStore();
-      router.push("/patient/dashboard");
+      router.push("/login");
     } catch (err: any) {
-      setServerError(err.message || "An unexpected error occurred during KYC submission.");
+      const message =
+        err.response?.data?.message ||
+        err.message ||
+        "Đăng ký thất bại. Vui lòng thử lại.";
+      setServerError(message);
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const formValues = watch();
+  const getGenderLabel = (g: string) => {
+    if (g === "MALE") return "Nam";
+    if (g === "FEMALE") return "Nữ";
+    return "Khác";
+  };
 
   return (
     <div className="w-full max-w-xl mx-auto space-y-6 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-md">
@@ -92,30 +85,28 @@ export function KycForm() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => router.push("/register/kyc")}
+          onClick={() => router.push("/register/kyc/scan")}
           className="text-xs font-semibold text-slate-600 hover:text-slate-900 -ml-2"
         >
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
+          <ArrowLeft className="h-4 w-4 mr-1" /> Quét lại CCCD
         </Button>
         <RegisterBrand />
       </div>
 
       <div className="space-y-1 text-center">
         <h2 className="text-2xl font-bold text-slate-800 tracking-tight">
-          Confirm Your KYC Information
+          Xác Nhận Thông Tin Đăng Ký
         </h2>
         <p className="text-xs text-slate-500 max-w-md mx-auto">
-          Please review your personal information carefully before submitting. All information must match your official CCCD / Identity Document.
+          Thông tin được trích xuất tự động từ thẻ CCCD của bạn. Vui lòng kiểm tra lại trước khi hoàn tất đăng ký.
         </p>
       </div>
 
-      {/* OCR Auto-fill Notification Badge */}
-      {extractedData && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs font-semibold text-[#2fa79d]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>Information auto-filled from your CCCD scan. You can edit any details below.</span>
-        </div>
-      )}
+      {/* Verified from CCCD Badge */}
+      <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200/80 text-xs font-semibold text-[#2fa79d]">
+        <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <span>Thông tin định danh CCCD đã được trích xuất thành công (Chế độ chỉ đọc).</span>
+      </div>
 
       {/* Server Error Alert */}
       {serverError && (
@@ -125,184 +116,133 @@ export function KycForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      {/* Read-only Information Display */}
+      <div className="space-y-3.5">
         {/* Full Name */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700">
-            Full Name (As on ID card)
-          </label>
-          <Input
-            type="text"
-            placeholder="NGUYEN VAN A"
-            {...register("fullName")}
-            className="h-10 rounded-xl bg-white border-slate-200 text-sm text-slate-800 uppercase focus-visible:ring-[#38BDB3]"
-          />
-          {errors.fullName && (
-            <p className="text-[11px] font-semibold text-rose-600">
-              {errors.fullName.message}
-            </p>
-          )}
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-slate-500">
+              <User className="h-4 w-4 text-[#38BDB3]" />
+            </div>
+            <div>
+              <span className="block text-[11px] font-medium text-slate-400">Họ và tên</span>
+              <span className="text-sm font-bold text-slate-800 uppercase">
+                {fullName || "—"}
+              </span>
+            </div>
+          </div>
+          <Lock className="h-3.5 w-3.5 text-slate-400" />
         </div>
 
-        {/* Identity Card Number */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700">
-            National ID (CCCD) Number
-          </label>
-          <Input
-            type="text"
-            maxLength={12}
-            placeholder="012345678901"
-            {...register("identityCard")}
-            className="h-10 rounded-xl bg-white border-slate-200 text-sm text-slate-800 focus-visible:ring-[#38BDB3]"
-          />
-          {errors.identityCard && (
-            <p className="text-[11px] font-semibold text-rose-600">
-              {errors.identityCard.message}
-            </p>
-          )}
+        {/* Citizen ID */}
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-slate-500">
+              <CreditCard className="h-4 w-4 text-[#38BDB3]" />
+            </div>
+            <div>
+              <span className="block text-[11px] font-medium text-slate-400">Số CCCD / Định danh</span>
+              <span className="text-sm font-bold text-slate-800 tracking-wider">
+                {citizenId || "—"}
+              </span>
+            </div>
+          </div>
+          <Lock className="h-3.5 w-3.5 text-slate-400" />
         </div>
 
-        {/* Date of Birth & Gender Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">
-              Date of Birth
-            </label>
-            <Input
-              type="date"
-              {...register("dob")}
-              className="h-10 rounded-xl bg-white border-slate-200 text-sm text-slate-800 focus-visible:ring-[#38BDB3]"
-            />
-            {errors.dob && (
-              <p className="text-[11px] font-semibold text-rose-600">
-                {errors.dob.message}
-              </p>
-            )}
+        {/* DOB & Gender Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-slate-500">
+                <Calendar className="h-4 w-4 text-[#38BDB3]" />
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-slate-400">Ngày sinh</span>
+                <span className="text-sm font-semibold text-slate-800">
+                  {dateOfBirth || "—"}
+                </span>
+              </div>
+            </div>
+            <Lock className="h-3.5 w-3.5 text-slate-400" />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">
-              Gender
-            </label>
-            <Select
-              value={formValues.gender}
-              onValueChange={(val) =>
-                setValue("gender", val as "MALE" | "FEMALE" | "OTHER", {
-                  shouldValidate: true,
-                })
-              }
-            >
-              <SelectTrigger className="h-10 rounded-xl bg-white border-slate-200 text-sm text-slate-800 focus:ring-[#38BDB3]">
-                <SelectValue placeholder="Select gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="MALE">Male</SelectItem>
-                <SelectItem value="FEMALE">Female</SelectItem>
-                <SelectItem value="OTHER">Other</SelectItem>
-              </SelectContent>
-            </Select>
-            {errors.gender && (
-              <p className="text-[11px] font-semibold text-rose-600">
-                {errors.gender.message}
-              </p>
-            )}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-slate-500">
+                <User className="h-4 w-4 text-[#38BDB3]" />
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-slate-400">Giới tính</span>
+                <span className="text-sm font-semibold text-slate-800">
+                  {getGenderLabel(gender)}
+                </span>
+              </div>
+            </div>
+            <Lock className="h-3.5 w-3.5 text-slate-400" />
           </div>
         </div>
 
         {/* Address */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700">
-            Permanent / Current Address
-          </label>
-          <Input
-            type="text"
-            placeholder="123 Ward 1, District 1, Ho Chi Minh City"
-            {...register("address")}
-            className="h-10 rounded-xl bg-white border-slate-200 text-sm text-slate-800 focus-visible:ring-[#38BDB3]"
-          />
-          {errors.address && (
-            <p className="text-[11px] font-semibold text-rose-600">
-              {errors.address.message}
-            </p>
-          )}
-        </div>
-
-        {/* Information Summary Review Box */}
-        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
-          <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
-            Review Summary
-          </h4>
-          <div className="grid grid-cols-2 gap-2 text-slate-600">
-            <div>
-              <span className="text-slate-400 block text-[10px]">Full Name</span>
-              <span className="font-semibold text-slate-800">
-                {formValues.fullName || "—"}
-              </span>
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-slate-500">
+              <MapPin className="h-4 w-4 text-[#38BDB3]" />
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px]">National ID</span>
-              <span className="font-semibold text-slate-800">
-                {formValues.identityCard || "—"}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block text-[10px]">DOB</span>
-              <span className="font-semibold text-slate-800">
-                {formValues.dob || "—"}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block text-[10px]">Gender</span>
-              <span className="font-semibold text-slate-800">
-                {formValues.gender || "—"}
+              <span className="block text-[11px] font-medium text-slate-400">Nơi thường trú / Địa chỉ</span>
+              <span className="text-sm font-medium text-slate-800">
+                {address || "—"}
               </span>
             </div>
           </div>
+          <Lock className="h-3.5 w-3.5 text-slate-400" />
         </div>
 
-        {/* Legal Confirmation Checkbox */}
-        <div className="flex items-start space-x-3 pt-1">
-          <Checkbox
-            id="confirmedLegal"
-            checked={formValues.confirmedLegal}
-            onCheckedChange={(checked) =>
-              setValue("confirmedLegal", !!checked, { shouldValidate: true })
-            }
-            className="mt-0.5 rounded-md border-slate-300 data-[state=checked]:bg-[#38BDB3] data-[state=checked]:border-[#38BDB3]"
-          />
-          <label
-            htmlFor="confirmedLegal"
-            className="text-xs text-slate-600 cursor-pointer select-none leading-relaxed"
-          >
-            I hereby certify that all provided personal data matches my legal documents and official national identification.
-          </label>
-        </div>
-        {errors.confirmedLegal && (
-          <p className="text-[11px] font-semibold text-rose-600">
-            {errors.confirmedLegal.message}
-          </p>
+        {/* Registered Email */}
+        {email && (
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-slate-500">
+                <Mail className="h-4 w-4 text-[#38BDB3]" />
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-slate-400">Email đăng ký</span>
+                <span className="text-sm font-medium text-slate-800">
+                  {email}
+                </span>
+              </div>
+            </div>
+            <Lock className="h-3.5 w-3.5 text-slate-400" />
+          </div>
         )}
+      </div>
 
-        {/* Submit CTA */}
+      {/* Confirmation CTA */}
+      <div className="pt-2 space-y-3">
         <Button
-          type="submit"
-          disabled={isSubmitting || !formValues.confirmedLegal}
-          className="w-full h-11 rounded-full bg-[#38BDB3] hover:bg-[#2fa79d] text-white font-semibold text-sm shadow-sm transition-colors mt-4 disabled:opacity-50"
+          type="button"
+          onClick={handleConfirmRegistration}
+          disabled={submitting || !citizenId}
+          className="w-full h-12 rounded-full bg-[#38BDB3] hover:bg-[#2fa79d] text-white font-bold text-sm shadow-md transition-all disabled:opacity-50"
         >
-          {isSubmitting ? (
+          {submitting ? (
             <span className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Verifying & Submitting KYC...
+              Đang xác nhận thông tin...
             </span>
           ) : (
             <span className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4" />
-              Submit & Complete KYC
+              Xác Nhận Thông Tin & Hoàn Tất Đăng Ký
             </span>
           )}
         </Button>
-      </form>
+
+        <p className="text-center text-[11px] text-slate-400">
+          Bằng việc nhấn xác nhận, bạn xác nhận thông tin trên là chính xác và trùng khớp với CCCD của bạn.
+        </p>
+      </div>
     </div>
   );
 }

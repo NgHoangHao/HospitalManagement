@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useResendOTP, useVerifyOTP } from "../hooks/useAuth";
+import { authService } from "../services/auth.service";
+import { toast } from "sonner";
 
 interface OtpModalProps {
   isOpen: boolean;
@@ -124,17 +126,25 @@ export function OtpModal({ isOpen, onClose, email, type }: OtpModalProps) {
     setErrorMsg(null);
 
     try {
-
-      await verifyOTP.mutateAsync({
-        email,
-        otp: fullOtp,
-      });
-      // Verification successful -> push to KYC method selection
       if (type === "REGISTER") {
-        router.push("/register/kyc");
+        const response = await authService.verifyPatientOtp({
+          email,
+          otp: fullOtp,
+        });
+        toast.success(response.message || "Xác thực OTP thành công!");
+        onClose();
+        router.push("/register/kyc/scan");
+      } else {
+        await verifyOTP.mutateAsync({
+          email,
+          otp: fullOtp,
+        });
       }
     } catch (err: any) {
-      setErrorMsg(err.response.data.message || "Failed to verify OTP.");
+      const message =
+        err.response?.data?.message || err.message || "Failed to verify OTP.";
+      setErrorMsg(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
