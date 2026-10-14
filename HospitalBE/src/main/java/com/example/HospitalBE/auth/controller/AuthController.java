@@ -51,7 +51,6 @@ public class AuthController {
             @Valid @RequestBody ResendOtpRequest request
     ) {
         authService.resendOTP(request);
-
         return ApiResponse.success(200, "New OTP has been sent to your email.", null);
     }
 
@@ -60,6 +59,26 @@ public class AuthController {
     public ApiResponse<Void> logout(@RequestHeader("Authorization") String authHeader) {
         authService.logout(authHeader);
         return ApiResponse.success(200, "Logout successful", null);
+    }
+
+    @PostMapping("/resend-forgototp")
+    public ApiResponse<Void> resendOTPForForgot(
+            @Valid @RequestBody ResendOtpRequest request
+    ) {
+        authService.resendOTPForForgot(request);
+        return ApiResponse.success(200, "New OTP has been sent to your email.", null);
+    }
+
+    @PostMapping("/verify-forgototp")
+    public ApiResponse<Void> verifyOtpForForgot(@Valid @RequestBody OtpCheckRequest request) {
+        authService.verifyForgotOTP(request);
+        return ApiResponse.success(200, "Verify OTP successful", null);
+    }
+
+    @PostMapping("/forgot-password")
+    public ApiResponse<Void> updatePasswordForForgot(@Valid @RequestBody ForgotPassRequest request) {
+        authService.updatePasswordForForgot(request);
+        return ApiResponse.success(200, "Update password successfully", null);
     }
 }
 

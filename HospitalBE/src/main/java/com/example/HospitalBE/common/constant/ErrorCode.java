@@ -47,6 +47,7 @@ public enum ErrorCode {
     DOCTOR_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor not found"),
     LICENSE_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "License number already exist"),
     USER_IS_INACTIVE(HttpStatus.BAD_REQUEST, "User account is inactive"),
+    USER_IS_NOT_FORGOT(HttpStatus.BAD_REQUEST, "User have to input OTP before"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "Access Denied"),
     EMAIL_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "User email is existed"),
 

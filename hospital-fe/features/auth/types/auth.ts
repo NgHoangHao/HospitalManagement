@@ -66,3 +66,18 @@ export interface PatientRegisterRequest {
   address: string;
   citizenId: string;
 }
+
+export interface ResendForgotOtpRequest {
+  email: string;
+}
+
+export interface VerifyForgotOtpRequest {
+  email: string;
+  otp: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+  newPassword: string;
+  confirmPassword: string;
+}

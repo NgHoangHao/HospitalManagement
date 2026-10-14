@@ -87,7 +87,7 @@ public class PatientService {
                 OTP_EXPIRATION_MINUTES,
                 TimeUnit.MINUTES
         );
-        emailService.sendOtpRegisterEmail(user.getEmail(), otp);
+        emailService.sendOtpEmail(user.getEmail(), otp,"REGISTER");
     }
 
     @Transactional
