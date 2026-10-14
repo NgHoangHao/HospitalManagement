@@ -8,6 +8,8 @@ import {
   VerifyPatientOtpRequest,
   CitizenInfo,
   PatientRegisterRequest,
+  VerifyForgotOtpRequest,
+  ForgotPasswordRequest,
 } from "../types/auth";
 import { ApiResponse } from "@/components/types/ApiResponse";
 
@@ -64,6 +66,25 @@ export const authService = {
     data: PatientRegisterRequest
   ): Promise<ApiResponse<void>> => {
     const response = await api.post("/patients/register", data);
+    return response.data;
+  },
+
+  resendForgotOtp: async (email: string): Promise<ApiResponse<null>> => {
+    const response = await api.post("/auth/resend-forgototp", { email });
+    return response.data;
+  },
+
+  verifyForgotOtp: async (
+    data: VerifyForgotOtpRequest
+  ): Promise<ApiResponse<null>> => {
+    const response = await api.post("/auth/verify-forgototp", data);
+    return response.data;
+  },
+
+  forgotPassword: async (
+    data: ForgotPasswordRequest
+  ): Promise<ApiResponse<null>> => {
+    const response = await api.post("/auth/forgot-password", data);
     return response.data;
   },
 };

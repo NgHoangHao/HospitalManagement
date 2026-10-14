@@ -14,19 +14,25 @@ public class EmailService {
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
 
-    public void sendOtpEmail(String toEmail, String otp) {
+    public void sendOtpEmail(String toEmail, String otp, String type) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(toEmail);
-        message.setSubject("Your Login OTP");
-        message.setText("Your OTP for login is: " + otp + "\nThis OTP is valid for 5 minutes.");
-        mailSender.send(message);
-    }
-
-    public void sendOtpRegisterEmail(String toEmail, String otp) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(toEmail);
-        message.setSubject("Your Register OTP");
-        message.setText("Your OTP for register is: " + otp + "\nThis OTP is valid for 5 minutes.");
+        String subject;
+        String content;
+        if ("LOGIN".equalsIgnoreCase(type)) {
+            subject = "Your Login OTP";
+            content = "Your OTP for login is: " + otp;
+        } else if ("REGISTER".equalsIgnoreCase(type)) {
+            subject = "Your Register OTP";
+            content = "Your OTP for register is: " + otp;
+        } else if ("FORGOT_PASSWORD".equalsIgnoreCase(type)) {
+            subject = "Your Password Reset OTP";
+            content = "Your OTP for password reset is: " + otp;
+        } else {
+            throw new IllegalArgumentException("Invalid OTP type: " + type);
+        }
+        message.setSubject(subject);
+        message.setText(content + "\nThis OTP is valid for 5 minutes.");
         mailSender.send(message);
     }
 

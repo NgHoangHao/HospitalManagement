@@ -115,7 +115,7 @@ export function LoginForm() {
                 Password
               </label>
               <Link
-                href="/forgot-password"
+                href={email.trim() ? `/forgot-password?email=${encodeURIComponent(email.trim())}` : "/forgot-password"}
                 className="text-xs font-semibold text-[#38BDB3] hover:underline"
               >
                 Forgot password?

@@ -5,6 +5,7 @@ import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.auth.repository.AuthRepository;
+import com.example.HospitalBE.user.enums.PatientStatus;
 import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.utils.EmailService;
 import com.example.HospitalBE.utils.JwtUtil;
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -49,7 +51,7 @@ public class AuthService {
                 OTP_EXPIRATION_MINUTES,
                 TimeUnit.MINUTES
         );
-        emailService.sendOtpEmail(user.getEmail(), otp);
+        emailService.sendOtpEmail(user.getEmail(), otp,"LOGIN");
     }
 
     public AuthResponse verifyOtp(OtpCheckRequest request) {
@@ -140,29 +142,26 @@ public class AuthService {
         }
     }
 
+
     public void resendOTP(ResendOtpRequest request) {
         User user = authRepository.findByEmail(request.email())
                 .orElseThrow(() ->
                         new AppException(ErrorCode.USER_NOT_FOUND)
                 );
-
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new AppException(ErrorCode.USER_IS_INACTIVE);
         }
-
         String otp = String.format(
                 "%06d",
                 new Random().nextInt(1_000_000)
         );
-
         redisTemplate.opsForValue().set(
                 OTP_PREFIX + user.getEmail(),
                 otp,
                 OTP_EXPIRATION_MINUTES,
                 TimeUnit.MINUTES
         );
-
-        emailService.sendOtpEmail(user.getEmail(), otp);
+        emailService.sendOtpEmail(user.getEmail(), otp,"LOGIN");
     }
 
     public void logout(String authHeader) {
@@ -178,6 +177,52 @@ public class AuthService {
         }
         
         redisTemplate.delete(REFRESH_TOKEN_PREFIX + username);
+    }
+
+    public void resendOTPForForgot(ResendOtpRequest request) {
+        User user = authRepository.findByEmail(request.email())
+                .orElseThrow(() ->
+                        new AppException(ErrorCode.USER_NOT_FOUND)
+                );
+        String otp = String.format(
+                "%06d",
+                new Random().nextInt(1_000_000)
+        );
+        redisTemplate.opsForValue().set(
+                OTP_PREFIX + user.getEmail(),
+                otp,
+                OTP_EXPIRATION_MINUTES,
+                TimeUnit.MINUTES
+        );
+
+        emailService.sendOtpEmail(user.getEmail(), otp,"FORGOT_PASSWORD");
+    }
+
+    @Transactional
+    public void verifyForgotOTP(OtpCheckRequest request){
+        String savedOtp = redisTemplate.opsForValue().get(OTP_PREFIX + request.getEmail());
+        if (savedOtp == null || !savedOtp.equals(request.getOtp())) {
+            throw new AppException(ErrorCode.OTP_IS_WRONGOREXPIRED);
+        }
+        redisTemplate.delete(OTP_PREFIX + request.getEmail());
+        User user = authRepository.findByEmail(request.getEmail()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        user.setStatus(UserStatus.FORGOT_PASS);
+    }
+
+    public void updatePasswordForForgot(ForgotPassRequest request){
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_NOT_MATCH); // or BAD_REQUEST
+        }
+        User user = authRepository.findByEmail(request.getEmail())
+                .orElseThrow(() ->
+                        new AppException(ErrorCode.USER_NOT_FOUND)
+                );
+        if (user.getStatus() != UserStatus.FORGOT_PASS) {
+            throw new AppException(ErrorCode.USER_IS_NOT_FORGOT);
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setStatus(UserStatus.ACTIVE);
+        authRepository.save(user);
     }
 }
 

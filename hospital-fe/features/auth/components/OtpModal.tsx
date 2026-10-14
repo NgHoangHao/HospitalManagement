@@ -19,12 +19,13 @@ interface OtpModalProps {
   isOpen: boolean;
   onClose: () => void;
   email: string;
-  type: "LOGIN" | "REGISTER";
+  type: "LOGIN" | "REGISTER" | "FORGOT_PASSWORD";
+  onSuccess?: () => void;
 }
 
 const INITIAL_TIMER_SECONDS = 120;
 
-export function OtpModal({ isOpen, onClose, email, type }: OtpModalProps) {
+export function OtpModal({ isOpen, onClose, email, type, onSuccess }: OtpModalProps) {
   const router = useRouter();
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [loading, setLoading] = useState(false);
@@ -134,6 +135,14 @@ export function OtpModal({ isOpen, onClose, email, type }: OtpModalProps) {
         toast.success(response.message || "Xác thực OTP thành công!");
         onClose();
         router.push("/register/kyc/scan");
+      } else if (type === "FORGOT_PASSWORD") {
+        const response = await authService.verifyForgotOtp({
+          email,
+          otp: fullOtp,
+        });
+        toast.success(response.message || "Xác thực OTP thành công!");
+        onClose();
+        onSuccess?.();
       } else {
         await verifyOTP.mutateAsync({
           email,
@@ -158,13 +167,23 @@ export function OtpModal({ isOpen, onClose, email, type }: OtpModalProps) {
     setResendSuccessMsg(null);
 
     try {
-      const res = await resendOTP.mutateAsync(email);
-      if (res.success) {
-        setResendSuccessMsg(res.message);
+      if (type === "FORGOT_PASSWORD") {
+        const res = await authService.resendForgotOtp(email);
+        if (res.success || res.status === 200) {
+          setResendSuccessMsg(res.message || "New OTP has been sent to your email.");
+        }
+        setTimeLeft(INITIAL_TIMER_SECONDS);
+      } else {
+        const res = await resendOTP.mutateAsync(email);
+        if (res.success) {
+          setResendSuccessMsg(res.message);
+        }
+        setTimeLeft(INITIAL_TIMER_SECONDS);
       }
-      setTimeLeft(INITIAL_TIMER_SECONDS);
     } catch (err: any) {
-      setErrorMsg(err.response.data.message || "Failed to resend OTP code.");
+      const message =
+        err.response?.data?.message || err.message || "Failed to resend OTP code.";
+      setErrorMsg(message);
     } finally {
       setResending(false);
     }

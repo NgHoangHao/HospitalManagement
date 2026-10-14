@@ -72,3 +72,39 @@ export function useGetMe() {
         retry: false,
     });
 }
+
+export function useResendForgotOtp() {
+    return useMutation({
+        mutationFn: (email: string) => authService.resendForgotOtp(email),
+        onSuccess: (response) => {
+            toast.success(response.message || "OTP has been sent to your email.");
+        },
+        onError: (error: any) => {
+            toast.error(error.response?.data?.message || "Failed to send OTP.");
+        },
+    });
+}
+
+export function useVerifyForgotOtp() {
+    return useMutation({
+        mutationFn: authService.verifyForgotOtp,
+        onSuccess: (response) => {
+            toast.success(response.message || "OTP verified successfully.");
+        },
+        onError: (error: any) => {
+            toast.error(error.response?.data?.message || "Failed to verify OTP.");
+        },
+    });
+}
+
+export function useForgotPassword() {
+    return useMutation({
+        mutationFn: authService.forgotPassword,
+        onSuccess: (response) => {
+            toast.success(response.message || "Password updated successfully!");
+        },
+        onError: (error: any) => {
+            toast.error(error.response?.data?.message || "Failed to update password.");
+        },
+    });
+}
