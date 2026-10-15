@@ -39,6 +39,13 @@ public class UserController {
         return ApiResponse.success(200, "User deleted successfully", null);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("soft-delete/{userId}")
+    public ApiResponse<Void> softDeleteUser(@PathVariable UUID userId) {
+        userService.softDeleteUser(userId);
+        return ApiResponse.success(200, "User deleted successfully", null);
+    }
+
     @PutMapping("/profile")
     public ApiResponse<GetMeResponse> updateProfile(@AuthenticationPrincipal Jwt jwt, @ModelAttribute @Valid UpdateProfileRequest request) {
         String email = jwt.getSubject();

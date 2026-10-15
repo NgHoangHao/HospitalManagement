@@ -22,7 +22,6 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final RoleMapper roleMapper;
 
-    // CREATE ROLE
     public RoleResponse createRole(CreateRoleDTO request) {
         String roleName = request.getRoleName().trim();
         if (roleRepository.existsByRoleNameIgnoreCase(roleName)) {
@@ -37,8 +36,6 @@ public class RoleService {
     }
 
 
-    // GET ALL ROLES
-    @Transactional(readOnly = true)
     public List<RoleResponse> getAllRoles() {
         return roleRepository.findAll()
                 .stream()
@@ -46,8 +43,7 @@ public class RoleService {
                 .toList();
     }
 
-    // GET ROLE BY ID
-    @Transactional(readOnly = true)
+
     public RoleResponse getRoleById(UUID roleId) {
 
         Role role = roleRepository.findById(roleId)
@@ -58,7 +54,7 @@ public class RoleService {
         return roleMapper.toRoleResponse(role);
     }
 
-    // UPDATE ROLE
+    @Transactional
     public RoleResponse updateRole(
             UUID roleId,
             CreateRoleDTO request
@@ -81,7 +77,7 @@ public class RoleService {
     }
 
 
-    // DELETE ROLE
+    @Transactional
     public void deleteRole(UUID roleId) {
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() ->
@@ -94,7 +90,6 @@ public class RoleService {
                     ErrorCode.ROLE_IS_USED
             );
         }
-
         roleRepository.delete(role);
     }
 }

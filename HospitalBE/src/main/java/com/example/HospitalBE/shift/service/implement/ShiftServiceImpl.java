@@ -12,6 +12,7 @@ import com.example.HospitalBE.shift.repository.ShiftRepository;
 import com.example.HospitalBE.shift.service.ShiftService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
@@ -39,6 +40,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<ShiftResponse> createShift(CreateShiftRequest request) {
         if (shiftRepository.existsByShiftCode(request.code())) {
             throw new AppException(ErrorCode.SHIFT_CODE_ALREADY_EXISTED);
@@ -67,6 +69,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<ShiftResponse> updateShift(UUID shiftId, UpdateShiftRequest shift) {
         Shift shiftEntity = shiftRepository.findById(shiftId).orElseThrow(() -> new AppException(ErrorCode.SHIFT_NOT_FOUND));
 
@@ -83,6 +86,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<Object> deleteShift(UUID shiftId) {
         if(!shiftRepository.existsById(shiftId)){
             throw new AppException(ErrorCode.SHIFT_NOT_FOUND);

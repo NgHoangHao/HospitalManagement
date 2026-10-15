@@ -35,6 +35,7 @@ public class AuthService {
     private static final long OTP_EXPIRATION_MINUTES = 5;
     private static final long REFRESH_TOKEN_EXPIRATION_DAYS = 1;
 
+    @Transactional
     public void loginAndSendOtp(LoginRequest request) {
         User user = authRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -54,6 +55,7 @@ public class AuthService {
         emailService.sendOtpEmail(user.getEmail(), otp,"LOGIN");
     }
 
+    @Transactional
     public AuthResponse verifyOtp(OtpCheckRequest request) {
         String savedOtp = redisTemplate.opsForValue().get(OTP_PREFIX + request.getEmail());
         if (savedOtp == null || !savedOtp.equals(request.getOtp())) {
@@ -80,6 +82,7 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional
     public AuthResponse refreshToken(RefreshTokenRequest request) {
         String incomingRefreshToken = request.getRefreshToken();
         String username;
@@ -104,6 +107,7 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional
     public void setPassword(SetPasswordRequest request,String email) {
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new AppException(ErrorCode.PASSWORD_NOT_MATCH); // or BAD_REQUEST
@@ -117,6 +121,7 @@ public class AuthService {
 
     }
 
+    @Transactional
     public void resendSetPassword(com.example.HospitalBE.auth.dto.ResendSetPasswordRequest request) {
         User user = authRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -143,6 +148,7 @@ public class AuthService {
     }
 
 
+    @Transactional
     public void resendOTP(ResendOtpRequest request) {
         User user = authRepository.findByEmail(request.email())
                 .orElseThrow(() ->
@@ -164,6 +170,7 @@ public class AuthService {
         emailService.sendOtpEmail(user.getEmail(), otp,"LOGIN");
     }
 
+    @Transactional
     public void logout(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             throw new AppException(ErrorCode.TOKEN_INVALID);
@@ -209,6 +216,7 @@ public class AuthService {
         user.setStatus(UserStatus.FORGOT_PASS);
     }
 
+    @Transactional
     public void updatePasswordForForgot(ForgotPassRequest request){
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new AppException(ErrorCode.PASSWORD_NOT_MATCH); // or BAD_REQUEST

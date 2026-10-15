@@ -14,6 +14,7 @@ import com.example.HospitalBE.room.repository.RoomRepository;
 import com.example.HospitalBE.room.service.RoomService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +27,7 @@ public class RoomServiceImpl implements RoomService {
     private final RoomMapper roomMapper;
 
     @Override
+    @Transactional
     public ApiResponse<RoomResponse> createRoom(CreateRoomRequest request) {
         if(roomRepository.existsByRoomNameOrRoomNumber(
                 request.roomName(), request.roomNumber()
@@ -53,6 +55,7 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<RoomResponse> updateRoom(UUID roomId, UpdateRoomRequest room) {
         Room roomEntity = roomRepository.findById(roomId).orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND));
 
@@ -74,6 +77,7 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<Object> deleteRoom(UUID roomId) {
         roomRepository.deleteById(roomId);
         return ApiResponse.success(200, "Delete room successfully", null);

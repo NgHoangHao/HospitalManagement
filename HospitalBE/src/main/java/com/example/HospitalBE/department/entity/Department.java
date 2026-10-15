@@ -23,7 +23,7 @@ public class Department {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID departmentId;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 255,columnDefinition = "nvarchar(255)")
     private String departmentName;
 
     @Column(length = 255)
