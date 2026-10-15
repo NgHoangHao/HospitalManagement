@@ -9,6 +9,7 @@ import com.example.HospitalBE.user.enums.PatientStatus;
 import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.utils.EmailService;
 import com.example.HospitalBE.utils.JwtUtil;
+import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -36,7 +37,7 @@ public class AuthService {
     private static final long REFRESH_TOKEN_EXPIRATION_DAYS = 1;
 
     @Transactional
-    public void loginAndSendOtp(LoginRequest request) {
+    public void loginAndSendOtp(LoginRequest request) throws MessagingException {
         User user = authRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
@@ -149,7 +150,7 @@ public class AuthService {
 
 
     @Transactional
-    public void resendOTP(ResendOtpRequest request) {
+    public void resendOTP(ResendOtpRequest request) throws MessagingException {
         User user = authRepository.findByEmail(request.email())
                 .orElseThrow(() ->
                         new AppException(ErrorCode.USER_NOT_FOUND)
@@ -186,7 +187,7 @@ public class AuthService {
         redisTemplate.delete(REFRESH_TOKEN_PREFIX + username);
     }
 
-    public void resendOTPForForgot(ResendOtpRequest request) {
+    public void resendOTPForForgot(ResendOtpRequest request) throws MessagingException {
         User user = authRepository.findByEmail(request.email())
                 .orElseThrow(() ->
                         new AppException(ErrorCode.USER_NOT_FOUND)

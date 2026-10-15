@@ -3,6 +3,7 @@ package com.example.HospitalBE.auth.controller;
 import com.example.HospitalBE.auth.dto.*;
 import com.example.HospitalBE.auth.service.AuthService;
 import com.example.HospitalBE.common.response.ApiResponse;
+import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,7 +18,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ApiResponse<String> login(@Valid @RequestBody LoginRequest request) {
+    public ApiResponse<String> login(@Valid @RequestBody LoginRequest request) throws MessagingException {
         authService.loginAndSendOtp(request);
         return ApiResponse.success(200, "OTP has been sent to your email.", null);
     }
@@ -47,9 +48,9 @@ public class AuthController {
         return ApiResponse.success(200, "Setup password email sent", null);
     }
     @PostMapping("/resend-otp")
-    public ApiResponse<Void> resendOTP(
+    public ApiResponse<Void> resendOTP (
             @Valid @RequestBody ResendOtpRequest request
-    ) {
+    ) throws MessagingException {
         authService.resendOTP(request);
         return ApiResponse.success(200, "New OTP has been sent to your email.", null);
     }
@@ -62,9 +63,9 @@ public class AuthController {
     }
 
     @PostMapping("/resend-forgototp")
-    public ApiResponse<Void> resendOTPForForgot(
+    public ApiResponse<Void> resendOTPForForgot (
             @Valid @RequestBody ResendOtpRequest request
-    ) {
+    ) throws MessagingException{
         authService.resendOTPForForgot(request);
         return ApiResponse.success(200, "New OTP has been sent to your email.", null);
     }
