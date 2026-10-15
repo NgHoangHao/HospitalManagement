@@ -80,7 +80,7 @@ public class DoctorService {
         doctorRepository.save(doctor);
     }
 
-    @Transactional(readOnly = true)
+
     public List<DoctorResponse> getAllDoctors() {
         List<Doctor> doctors = doctorRepository.findAll();
         return doctors.stream()
@@ -88,7 +88,7 @@ public class DoctorService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
+
     public DoctorResponse getDoctorById(UUID doctorId) {
         Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));

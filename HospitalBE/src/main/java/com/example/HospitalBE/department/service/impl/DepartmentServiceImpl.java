@@ -12,6 +12,7 @@ import com.example.HospitalBE.department.repository.DepartmentRepository;
 import com.example.HospitalBE.department.service.DepartmentService;
 import com.example.HospitalBE.utils.FileStorageService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<Object> createDepartment(DepartmentRequest request) {
         boolean isExistedDepartment = departmentRepository.existsByDepartmentNameContainingIgnoreCase(request.departmentName());
         if (isExistedDepartment) {
@@ -44,6 +46,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<Object> updateDepartment(UUID departmentId, DepartmentRequest request) {
         Department department = departmentRepository.findById(departmentId).orElseThrow(() -> new AppException(ErrorCode.DEPARTMENT_NOT_FOUND));
 
@@ -59,6 +62,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<Object> deleteDepartment(UUID departmentId) {
         Department department = departmentRepository.findById(departmentId).orElseThrow(() -> new AppException(ErrorCode.DEPARTMENT_NOT_FOUND));
 
@@ -85,6 +89,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @Transactional
     public ApiResponse<Object> updateDepartmentStatus(UUID departmentId, DepartmentStatus status) {
         Department department = departmentRepository.findById(departmentId).orElseThrow(() -> new AppException(ErrorCode.DEPARTMENT_NOT_FOUND));
         department.setStatus(status);
