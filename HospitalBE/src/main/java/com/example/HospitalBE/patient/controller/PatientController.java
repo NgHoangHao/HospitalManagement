@@ -7,6 +7,7 @@ import com.example.HospitalBE.patient.dto.request.PatientRegisterRequest;
 import com.example.HospitalBE.patient.dto.request.RegisterRequest;
 import com.example.HospitalBE.patient.dto.response.InfoResponse;
 import com.example.HospitalBE.patient.service.PatientService;
+import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -28,7 +29,7 @@ public class PatientController {
     }
 
     @PostMapping()
-    public ApiResponse<Void> register(@Valid @RequestBody RegisterRequest request) {
+    public ApiResponse<Void> register (@Valid @RequestBody RegisterRequest request) throws MessagingException {
         patientService.register(request);
         return ApiResponse.success(200, "Patient registered successfully.OTP has been sent to your email.", null);
     }

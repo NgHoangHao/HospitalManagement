@@ -20,6 +20,7 @@ import com.example.HospitalBE.patient.mapper.PatientMapper;
 import com.example.HospitalBE.utils.EmailService;
 import com.example.HospitalBE.utils.OcrService;
 import com.example.HospitalBE.utils.dto.OcrResponse;
+import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -63,7 +64,7 @@ public class PatientService {
     }
 
     @Transactional
-    public void register(RegisterRequest request) {
+    public void register(RegisterRequest request) throws MessagingException {
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new AppException(ErrorCode.PASSWORD_NOT_MATCH);
         }
