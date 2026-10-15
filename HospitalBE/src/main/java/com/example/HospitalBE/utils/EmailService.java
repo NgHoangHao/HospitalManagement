@@ -17,15 +17,9 @@ public class EmailService {
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
 
-    public void sendOtpEmail(
-            String toEmail,
-            String otp,
-            String type
-    ) throws MessagingException {
-
+    public void sendOtpEmail(String toEmail, String otp, String type) throws MessagingException {
         String subject;
         String action;
-
         if ("LOGIN".equalsIgnoreCase(type)) {
             subject = "Your Login OTP";
             action = "đăng nhập";
@@ -40,7 +34,6 @@ public class EmailService {
                     "Invalid OTP type: " + type
             );
         }
-
         String html = """
             <!DOCTYPE html>
             <html>
@@ -108,17 +101,11 @@ public class EmailService {
             </body>
             </html>
             """.formatted(action, otp);
-
         MimeMessage message = mailSender.createMimeMessage();
-
-        MimeMessageHelper helper = new MimeMessageHelper(
-                message, true, "UTF-8"
-        );
-
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
         helper.setTo(toEmail);
         helper.setSubject(subject);
         helper.setText(html, true);
-
         mailSender.send(message);
     }
 
