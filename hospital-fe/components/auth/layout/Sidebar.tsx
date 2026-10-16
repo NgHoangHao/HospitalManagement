@@ -21,6 +21,9 @@ import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { ImageIcon } from "@/public/image";
+import  { useState } from "react";
+import { useLogout } from "@/features/auth/hooks/useAuth";
+import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -37,10 +40,21 @@ const navigation = [
 
 interface SidebarProps {
   className?: string;
+  onLogout?: () => void;
 }
 
-export function Sidebar({ className }: SidebarProps) {
+export function Sidebar({ className, onLogout }: SidebarProps) {
   const pathname = usePathname();
+  const [showConfirm, setShowConfirm] = useState(false);
+  const { mutate: defaultLogout, isPending } = useLogout();
+
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+    } else {
+      setShowConfirm(true);
+    }
+  };
 
   return (
     <aside
@@ -113,15 +127,29 @@ export function Sidebar({ className }: SidebarProps) {
             </button>
           </div>
 
-          <button className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors">
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isPending}
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-50 cursor-pointer"
+          >
             <LogOut
               className="h-5 w-5 text-sidebar-foreground/50"
               aria-hidden="true"
             />
-            Sign Out
+            {isPending ? "Signing Out..." : "Sign Out"}
           </button>
         </div>
       </div>
+
+      {!onLogout && (
+        <LogoutConfirmDialog
+          open={showConfirm}
+          onClose={() => setShowConfirm(false)}
+          onConfirm={() => defaultLogout()}
+          isLoading={isPending}
+        />
+      )}
     </aside>
   );
 }

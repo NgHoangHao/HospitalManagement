@@ -19,14 +19,23 @@ import {
 import { appointments } from "@/features/admin/data/appointments";
 import { reports } from "@/features/admin/data/reports";
 import { cn } from "@/lib/utils";
+import { useLogout } from "@/features/auth/hooks/useAuth";
+import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 
 export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const { mutate: logout, isPending } = useLogout();
+
+  const handleConfirmLogout = () => {
+    logout();
+  };
 
   return (
     <div className="min-h-screen bg-background font-sans antialiased text-foreground">
       {/* Fixed Left Sidebar */}
       <Sidebar
+        onLogout={() => setShowLogoutConfirm(true)}
         className={cn(
           "transition-transform duration-300 ease-in-out z-40",
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
@@ -35,7 +44,10 @@ export default function DashboardPage() {
 
       {/* Main Content Area */}
       <div className="lg:pl-64 flex flex-col min-h-screen">
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
+        <DashboardHeader
+          onMenuClick={() => setSidebarOpen(true)}
+          onLogout={() => setShowLogoutConfirm(true)}
+        />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
@@ -82,6 +94,14 @@ export default function DashboardPage() {
           aria-hidden="true"
         />
       )}
+
+      {/* Logout Confirmation Dialog */}
+      <LogoutConfirmDialog
+        open={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={handleConfirmLogout}
+        isLoading={isPending}
+      />
     </div>
   );
 }
