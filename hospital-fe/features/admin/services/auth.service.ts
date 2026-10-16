@@ -1,4 +1,5 @@
 import { LoginCredentials, AuthResponse } from "@/features/admin/types/auth";
+import { authService as realAuthService } from "@/features/auth/services/auth.service";
 
 export const authService = {
   /**
@@ -34,6 +35,6 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
-    return Promise.resolve();
+    await realAuthService.logout();
   },
 };

@@ -15,10 +15,29 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useLogout } from "@/features/auth/hooks/useAuth";
+import { useAuthStore } from "@/stores/auth-store";
+import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 
-export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
+interface DashboardHeaderProps {
+  onMenuClick?: () => void;
+  onLogout?: () => void;
+}
+
+export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const currentUser = useAuthStore((state) => state.user);
+  const { mutate: defaultLogout, isPending } = useLogout();
+
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+    } else {
+      setShowConfirm(true);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
@@ -78,14 +97,23 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
           <div className="flex items-center gap-3 ml-2 pl-3 border-l border-border">
             <Avatar>
               <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
-                JC
+                {currentUser?.fullName
+                  ? currentUser.fullName
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()
+                  : "JC"}
               </AvatarFallback>
             </Avatar>
             <div className="text-left hidden sm:block">
               <p className="text-sm font-semibold text-foreground leading-tight">
-                James Curtis
+                {currentUser?.fullName || "James Curtis"}
               </p>
-              <p className="text-xs text-muted-foreground font-medium">Admin</p>
+              <p className="text-xs text-muted-foreground font-medium">
+                {currentUser?.roles?.[0] || "Admin"}
+              </p>
             </div>
             {/* Base UI DropdownMenu: Trigger renders its own button, wrap in DropdownMenu without asChild */}
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -103,10 +131,10 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-semibold text-foreground">
-                        James Curtis
+                        {currentUser?.fullName || "James Curtis"}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        james.curtis@medlink.com
+                      <p className="text-xs text-muted-foreground truncate">
+                        {currentUser?.email || "james.curtis@medlink.com"}
                       </p>
                     </div>
                   </DropdownMenuLabel>
@@ -126,8 +154,12 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
                     Settings
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border" />
-                  <DropdownMenuItem className="text-rose-600 focus:text-rose-700 focus:bg-rose-50">
-                    Log out
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    disabled={isPending}
+                    className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 cursor-pointer"
+                  >
+                    {isPending ? "Logging out..." : "Log out"}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -135,6 +167,15 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
           </div>
         </div>
       </div>
+
+      {!onLogout && (
+        <LogoutConfirmDialog
+          open={showConfirm}
+          onClose={() => setShowConfirm(false)}
+          onConfirm={() => defaultLogout()}
+          isLoading={isPending}
+        />
+      )}
     </header>
   );
 }

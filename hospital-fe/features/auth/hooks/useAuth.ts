@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authService } from "../services/auth.service";
 import { tokenManager } from "@/lib/token-manager";
 import { toast } from "sonner";
@@ -105,6 +105,32 @@ export function useForgotPassword() {
         },
         onError: (error: any) => {
             toast.error(error.response?.data?.message || "Failed to update password.");
+        },
+    });
+}
+
+export function useLogout() {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const reset = useAuthStore((state) => state.reset);
+
+    return useMutation({
+        mutationFn: authService.logout,
+        onSuccess: (response) => {
+            tokenManager.clearTokens();
+            reset();
+            queryClient.clear();
+            toast.success(response?.message || "Logout successful");
+            router.push("/login");
+            router.refresh();
+        },
+        onError: (error: any) => {
+            tokenManager.clearTokens();
+            reset();
+            queryClient.clear();
+            toast.error(error.response?.data?.message || "Logout completed");
+            router.push("/login");
+            router.refresh();
         },
     });
 }
