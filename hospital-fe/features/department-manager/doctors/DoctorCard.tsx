@@ -126,6 +126,7 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
               src={doctor.avatar}
               alt={doctor.name}
               fill
+              unoptimized
               className="object-cover"
               onError={() => setImgError(true)}
             />
