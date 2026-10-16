@@ -79,6 +79,13 @@ public class DoctorController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
+    @RequestMapping(value = "/{doctorId}/activate", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    public ApiResponse<Void> activateDoctor(@PathVariable UUID doctorId) {
+        doctorService.activateDoctor(doctorId);
+        return ApiResponse.success(HttpStatus.OK.value(), "Doctor activated successfully", null);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/schedule")
     public ApiResponse<List<DoctorScheduleResponse>> getDoctorSchedule(
             @AuthenticationPrincipal Jwt jwt,
