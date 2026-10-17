@@ -10,6 +10,8 @@ public enum ErrorCode {
     ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "Room not found"),
     ROOM_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Room already exist"),
     ROOM_NAME_OR_ROOM_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Room name or room number already exist"),
+    SERVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "Service not found"),
+    SERVICE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Service already exist"),
     SHIFT_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift not found"),
     SHIFT_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift active not found"),
     SHIFT_CODE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift code already exist"),
