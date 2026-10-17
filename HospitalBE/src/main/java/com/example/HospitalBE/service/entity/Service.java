@@ -1,4 +1,4 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.service.entity;
 
 import com.example.HospitalBE.department.entity.Department;
 import com.example.HospitalBE.invoice.entity.InvoiceDetail;
