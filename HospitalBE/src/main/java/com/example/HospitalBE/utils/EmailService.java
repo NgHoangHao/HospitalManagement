@@ -67,7 +67,7 @@ public class EmailService {
                     border-radius: 8px;
                 ">
                   <p style="color: #64748b;">
-                    Mã xác thực OTP
+                    OTP verification code
                   </p>
 
                   <div style="

@@ -33,7 +33,7 @@ export function LogoutConfirmDialog({
         <div className="px-6 pb-6 pt-5">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-1">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 border border-rose-100 text-rose-600">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e8f5f3] border border-[#2d9e92]/30 text-[#2d9e92]">
                 <LogOut className="h-5 w-5" />
               </div>
               <DialogTitle className="text-base font-bold text-foreground">
@@ -41,7 +41,7 @@ export function LogoutConfirmDialog({
               </DialogTitle>
             </div>
             <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-2">
-             Are you sure you want to log out of your administrator account? Your current session will end, and you will be redirected to the login page.
+              Are you sure you want to log out of your administrator account? Your current session will end, and you will be redirected to the login page.
             </DialogDescription>
           </DialogHeader>
 
@@ -53,18 +53,18 @@ export function LogoutConfirmDialog({
               onClick={onClose}
               disabled={isLoading}
             >
-              Hủy bỏ
+              Cancel
             </Button>
             <Button
               type="button"
               onClick={onConfirm}
               disabled={isLoading}
-              className="flex-1 h-10 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors"
+              className="flex-1 h-10 rounded-xl text-xs font-semibold bg-[#2d9e92] hover:bg-[#25877d] text-white transition-colors"
             >
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                  Signing out...
+                  Siging out..
                 </>
               ) : (
                 "Logout"
