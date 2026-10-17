@@ -51,13 +51,13 @@ public class EmailService {
                   border-radius: 12px;
               ">
                 <h2 style="color: #176B87;">
-                    Hospital Management
+                    SMARTCARE HMS
                 </h2>
 
-                <h3>Xác thực email</h3>
+                <h3>Email verification</h3>
 
                 <p>
-                  Sử dụng mã OTP bên dưới để %s.
+                  Use the OTP code below to %s.
                 </p>
 
                 <div style="
@@ -78,7 +78,7 @@ public class EmailService {
                   ">%s</div>
 
                   <p style="color: #64748b; font-size: 13px;">
-                    Mã có hiệu lực trong 5 phút.
+                    The code is valid for 5 minutes.
                   </p>
 
                   <p style="margin-top: 20px;">
@@ -89,13 +89,13 @@ public class EmailService {
                         color: #ffffff;
                         border-radius: 6px;
                         font-weight: bold;
-                    ">Sao chép mã OTP thủ công</span>
+                    ">Manually copy the OTP code</span>
                   </p>
                 </div>
 
                 <p style="font-size: 13px; color: #64748b;">
-                  Nếu bạn không thực hiện yêu cầu này,
-                  vui lòng bỏ qua email.
+                  If you did not make this request,
+                  please disregard this email.
                 </p>
               </div>
             </body>
