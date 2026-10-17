@@ -4,14 +4,17 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { DoctorListItem } from "@/features/admin/types/doctor";
-import { MoreHorizontal, MessageSquare, Share2, Calendar, Clock, Check, UserPlus } from "lucide-react";
+import { MoreHorizontal, MessageSquare, Share2, Calendar, Clock, Check, UserPlus, UserRoundX, UserCheck } from "lucide-react";
 
 interface DoctorCardProps {
   doctor: DoctorListItem;
   onAssignPatient: (doctor: DoctorListItem) => void;
+  onEdit?: (doctor: DoctorListItem) => void;
+  onDeactivate?: (doctor: DoctorListItem) => void;
+  onActivate?: (doctor: DoctorListItem) => void;
 }
 
-export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
+export function DoctorCard({ doctor, onAssignPatient, onEdit, onDeactivate, onActivate }: DoctorCardProps) {
   const [imgError, setImgError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -97,8 +100,8 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
               </Link>
               <button
                 onClick={() => {
-                  alert(`Edit action for ${doctor.name}`);
                   setMenuOpen(false);
+                  onEdit?.(doctor);
                 }}
                 className="block w-full rounded-lg px-3 py-1.5 text-xs text-left text-foreground hover:bg-muted font-medium cursor-pointer"
               >
@@ -110,6 +113,30 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
               >
                 Copy Doctor ID ({doctor.id})
               </button>
+
+              {isAvailable ? (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDeactivate?.(doctor);
+                  }}
+                  className="flex items-center gap-2 w-full rounded-lg px-3 py-1.5 text-xs text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium cursor-pointer transition-colors pt-1.5 border-t border-border/50"
+                >
+                  <UserRoundX className="h-3.5 w-3.5" />
+                  <span>Deactivate Doctor</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onActivate?.(doctor);
+                  }}
+                  className="flex items-center gap-2 w-full rounded-lg px-3 py-1.5 text-xs text-left text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 font-medium cursor-pointer transition-colors pt-1.5 border-t border-border/50"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>Activate Doctor</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -126,6 +153,7 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
               src={doctor.avatar}
               alt={doctor.name}
               fill
+              unoptimized
               className="object-cover"
               onError={() => setImgError(true)}
             />

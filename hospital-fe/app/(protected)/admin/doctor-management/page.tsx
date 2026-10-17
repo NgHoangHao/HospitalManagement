@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Sidebar } from "@/components/auth/layout/Sidebar";
 import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
 import { Footer } from "@/components/auth/layout/Footer";
@@ -8,10 +8,13 @@ import { DoctorToolbar } from "@/components/doctors/DoctorToolbar";
 import { DepartmentFilterTabs } from "@/components/doctors/DepartmentFilterTabs";
 import { DoctorCard } from "@/components/doctors/DoctorCard";
 import { AddDoctorModal } from "@/components/doctors/AddDoctorModal";
+import { EditDoctorModal } from "@/components/doctors/EditDoctorModal";
+import { DeactivateDoctorModal } from "@/components/doctors/DeactivateDoctorModal";
+import { ActivateDoctorModal } from "@/components/doctors/ActivateDoctorModal";
 import { AssignPatientModal } from "@/components/doctors/AssignPatientModal";
 import { useDoctors } from "@/features/admin/hooks/useDoctors";
-import { getDoctors, addDoctor } from "@/features/admin/services/doctor.service";
-import { DoctorListItem } from "@/features/admin/types/doctor";
+import { getDoctors, createDoctor } from "@/features/admin/services/doctor.service";
+import { DoctorListItem, DoctorCreateInput } from "@/features/admin/types/doctor";
 import { Stethoscope, RefreshCw } from "lucide-react";
 
 export default function DoctorsDirectoryPage() {
@@ -19,14 +22,42 @@ export default function DoctorsDirectoryPage() {
   const [initialData, setInitialData] = useState<DoctorListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingDoctorId, setEditingDoctorId] = useState<string | null>(null);
+  const [deactivatingDoctor, setDeactivatingDoctor] = useState<DoctorListItem | null>(null);
+  const [activatingDoctor, setActivatingDoctor] = useState<DoctorListItem | null>(null);
   const [assignDoctor, setAssignDoctor] = useState<DoctorListItem | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    getDoctors().then((data) => {
-      setInitialData(data);
-      setLoading(false);
-    });
-  }, []);
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    getDoctors()
+      .then((data) => {
+        if (!cancelled) {
+          setInitialData(data);
+          setLoading(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const httpStatus =
+            (err as { response?: { status?: number } })?.response?.status;
+          setError(
+            httpStatus === 403
+              ? "Bạn không có quyền truy cập danh sách bác sĩ."
+              : "Không thể tải danh sách bác sĩ. Vui lòng thử lại."
+          );
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [retryKey]);
 
   const {
     selectedDepartment,
@@ -41,10 +72,15 @@ export default function DoctorsDirectoryPage() {
     addDoctorToState,
   } = useDoctors({ initialDoctors: initialData });
 
-  const handleCreateDoctor = async (doctorData: Omit<DoctorListItem, "id">) => {
-    const created = await addDoctor(doctorData);
-    addDoctorToState(created);
+  const handleCreateDoctor = async (doctorData: DoctorCreateInput) => {
+    await createDoctor(doctorData);
+    // Reload live list from backend database without creating fake records in doctorsStore
+    setRetryKey((k) => k + 1);
   };
+
+  const handleRetry = useCallback(() => {
+    setRetryKey((k) => k + 1);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background font-sans antialiased text-foreground">
@@ -94,8 +130,26 @@ export default function DoctorsDirectoryPage() {
             onSelectDepartment={setSelectedDepartment}
           />
 
-          {/* Card Grid / Skeletons / Empty State */}
-          {loading ? (
+          {/* Card Grid / Skeletons / Error / Empty State */}
+          {error ? (
+            <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-12 text-center space-y-4 shadow-xs">
+              <div className="mx-auto h-16 w-16 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
+                <Stethoscope className="h-8 w-8" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-foreground">Không thể tải danh sách</h3>
+                <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">{error}</p>
+              </div>
+              <button
+                onClick={handleRetry}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Thử lại</span>
+              </button>
+            </div>
+          ) : loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6">
               {[...Array(8)].map((_, i) => (
                 <div
@@ -142,6 +196,9 @@ export default function DoctorsDirectoryPage() {
                   key={doctor.id}
                   doctor={doctor}
                   onAssignPatient={(doc) => setAssignDoctor(doc)}
+                  onEdit={(doc) => setEditingDoctorId(doc.id)}
+                  onDeactivate={(doc) => setDeactivatingDoctor(doc)}
+                  onActivate={(doc) => setActivatingDoctor(doc)}
                 />
               ))}
             </div>
@@ -156,6 +213,36 @@ export default function DoctorsDirectoryPage() {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onAddDoctor={handleCreateDoctor}
+      />
+
+      <EditDoctorModal
+        isOpen={!!editingDoctorId}
+        doctorId={editingDoctorId}
+        onClose={() => setEditingDoctorId(null)}
+        onSuccess={() => {
+          setEditingDoctorId(null);
+          setRetryKey((k) => k + 1);
+        }}
+      />
+
+      <DeactivateDoctorModal
+        isOpen={!!deactivatingDoctor}
+        doctor={deactivatingDoctor}
+        onClose={() => setDeactivatingDoctor(null)}
+        onSuccess={() => {
+          setDeactivatingDoctor(null);
+          setRetryKey((k) => k + 1);
+        }}
+      />
+
+      <ActivateDoctorModal
+        isOpen={!!activatingDoctor}
+        doctor={activatingDoctor}
+        onClose={() => setActivatingDoctor(null)}
+        onSuccess={() => {
+          setActivatingDoctor(null);
+          setRetryKey((k) => k + 1);
+        }}
       />
 
       <AssignPatientModal
