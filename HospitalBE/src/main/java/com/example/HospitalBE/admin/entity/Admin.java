@@ -1,13 +1,15 @@
 package com.example.HospitalBE.admin.entity;
+
 import com.example.HospitalBE.user.entity.User;
-import lombok.*;
 import jakarta.persistence.*;
+import lombok.*;
 
 import java.util.UUID;
 
 @Entity
 @Table(name = "admins")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

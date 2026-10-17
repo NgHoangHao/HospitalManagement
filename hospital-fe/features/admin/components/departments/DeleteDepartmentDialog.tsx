@@ -41,8 +41,7 @@ export function DeleteDepartmentDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="sm:max-w-md rounded-2xl p-0 overflow-hidden border-0 shadow-xl">
-        {/* Red top accent */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-red-400 to-red-600" />
+        <div className="h-1.5 w-full bg-gradient-to-r from-primary/50 to-primary" />
 
         <div className="px-6 pb-6 pt-5">
           <DialogHeader>
@@ -77,7 +76,7 @@ export function DeleteDepartmentDialog({
               type="button"
               onClick={handleConfirm}
               disabled={deleting}
-              className="flex-1 h-10 rounded-xl text-xs font-semibold bg-red-500 hover:bg-red-600 text-white"
+              className="flex-1 h-10 rounded-xl text-xs font-semibold bg-primary hover:bg-primary/80 text-white"
             >
               {deleting ? (
                 <>

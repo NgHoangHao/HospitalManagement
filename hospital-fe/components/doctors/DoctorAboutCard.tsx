@@ -6,9 +6,10 @@ import { Edit3, Share2, Check, MapPin, Phone, Mail, Calendar, UserCheck, DoorOpe
 
 interface DoctorAboutCardProps {
   doctor: DoctorDetail;
+  onEdit?: () => void;
 }
 
-export function DoctorAboutCard({ doctor }: DoctorAboutCardProps) {
+export function DoctorAboutCard({ doctor, onEdit }: DoctorAboutCardProps) {
   const [copied, setCopied] = useState(false);
 
   const handleShare = () => {
@@ -24,7 +25,7 @@ export function DoctorAboutCard({ doctor }: DoctorAboutCardProps) {
         <h3 className="font-bold text-base text-foreground tracking-tight">About Doctor</h3>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => alert(`Edit bio action for ${doctor.name}`)}
+            onClick={onEdit}
             className="p-2 rounded-xl border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
             aria-label="Edit Doctor Profile"
             title="Edit Profile"

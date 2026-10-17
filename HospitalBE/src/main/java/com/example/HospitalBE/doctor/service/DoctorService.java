@@ -141,6 +141,17 @@ public class DoctorService {
         doctorRepository.save(doctor);
     }
 
+    @Transactional
+    public void activateDoctor(UUID doctorId) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+
+        User user = doctor.getUser();
+        user.setStatus(UserStatus.ACTIVE);
+
+        doctorRepository.save(doctor);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public List<String> importDoctorsFromExcel(org.springframework.web.multipart.MultipartFile file) {
         if (!com.example.HospitalBE.utils.ExcelHelper.hasExcelFormat(file)) {

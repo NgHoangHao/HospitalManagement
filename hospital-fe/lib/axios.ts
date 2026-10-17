@@ -6,7 +6,7 @@ import axios, {
 import { tokenManager } from "./token-manager";
 import { useAuthStore } from "@/stores/auth-store";
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL;
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -118,7 +118,7 @@ api.interceptors.response.use(
     try {
       const response =
         await refreshClient.post(
-          "/auth/refresh",
+          "/auth/refresh-token",
           {
             refreshToken,
           }
