@@ -41,7 +41,7 @@ export function DeleteDepartmentDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="sm:max-w-md rounded-2xl p-0 overflow-hidden border-0 shadow-xl">
-        <div className="h-1.5 w-full bg-gradient-to-r from-primary/50 to-primary" />
+        <div className="h-1.5 w-full bg-gradient-to-r  from-primary/60 via-secondary-foreground/80 to-secondary-foreground" />
 
         <div className="px-6 pb-6 pt-5">
           <DialogHeader>

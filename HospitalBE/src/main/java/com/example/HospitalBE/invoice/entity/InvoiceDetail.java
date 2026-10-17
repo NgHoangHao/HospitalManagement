@@ -1,5 +1,5 @@
 package com.example.HospitalBE.invoice.entity;
-import com.example.HospitalBE.model.entity.Service;
+import com.example.HospitalBE.service.entity.Service;
 import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
