@@ -47,7 +47,7 @@ export function DeleteServiceDialog({
       }}
     >
       <DialogContent className="sm:max-w-md rounded-3xl p-0 overflow-hidden border-0 shadow-2xl">
-        <div className="h-2 w-full bg-gradient-to-r from-red-500 to-rose-600" />
+        <div className="h-2 w-full bg-gradient-to-r  from-primary/60 via-secondary-foreground/80 to-secondary-foreground" />
 
         <div className="px-6 pb-6 pt-5">
           <DialogHeader className="mb-4">
@@ -103,7 +103,7 @@ export function DeleteServiceDialog({
               type="button"
               onClick={handleConfirm}
               disabled={deleting}
-              className="flex-1 h-10 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-xs"
+              className="flex-1 h-10 rounded-xl text-xs font-bold bg-primary hover:bg-primary/80 text-white shadow-xs"
             >
               {deleting ? (
                 <>

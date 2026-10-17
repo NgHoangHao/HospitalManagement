@@ -74,10 +74,10 @@ export function ServiceFormModal({
           isActive: service.isActive ?? true,
         });
       } else {
-        setForm({
-          ...DEFAULT_FORM,
-          departmentId: departments[0]?.departmentId || "",
-        });
+        // setForm({
+        //   ...DEFAULT_FORM,
+        //   departmentId: departments[0]?.departmentId || "",
+        // });
       }
       setErrors({});
     }
@@ -130,6 +130,13 @@ export function ServiceFormModal({
         isActive: form.isActive,
       };
       await onSubmit(payload);
+      setForm({
+        serviceName: "",
+        departmentId: "",
+        description: "",
+        price: "",
+        isActive: true,
+      });
       onClose();
     } catch {
       // Toast error handled in caller
@@ -149,7 +156,7 @@ export function ServiceFormModal({
     >
       <DialogContent className="sm:max-w-lg rounded-3xl p-0 overflow-hidden border-0 shadow-2xl">
         {/* Top Accent Strip */}
-        <div className="h-2 w-full bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-600" />
+        <div className="h-2 w-full bg-gradient-to-r from-primary/60 via-secondary-foreground/80 to-secondary-foreground" />
 
         <div className="px-6 pt-5 pb-6">
           <DialogHeader className="mb-4">
@@ -219,9 +226,12 @@ export function ServiceFormModal({
                     errors.departmentId && "border-red-400 focus:ring-red-400"
                   )}
                 >
-                  <SelectValue placeholder="Select Department" />
+                  <SelectValue placeholder="Select Department">
+                    {form.departmentId == "" ? "Select Department" : departments.find((dept) => dept.departmentId === form.departmentId)?.departmentName}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-200">
+                  <SelectItem value="" className="text-xs">Select Department</SelectItem>
                   {departments.map((dept) => (
                     <SelectItem
                       key={dept.departmentId}
