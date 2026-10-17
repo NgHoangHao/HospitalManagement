@@ -98,4 +98,5 @@ export interface RevenueChartData {
 
 export * from "./room";
 export * from "./patient";
-export * from './doctor'
+export * from './doctor';
+export * from './service';
