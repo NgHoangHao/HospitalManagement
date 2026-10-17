@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Department, DepartmentRequest, DepartmentStat } from "@/features/admin/types/department";
 import { departmentService } from "@/features/admin/services/department.service";
+import { toast } from "sonner";
 
 export type StaffFilterOption = "all" | "ACTIVE" | "INACTIVE";
 
@@ -68,14 +69,26 @@ export function useDepartments() {
   // ── Mutations ────────────────────────────────────────────────────────────────
 
   const addDepartment = useCallback(async (data: DepartmentRequest) => {
-    await departmentService.createDepartment(data);
-    await loadDepartments();
+    try {
+      await departmentService.createDepartment(data);
+      await loadDepartments();
+      toast.success("Department added successfully");
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to add department");
+      throw error;
+    }
   }, [loadDepartments]);
 
   const editDepartment = useCallback(
     async (departmentId: string, data: DepartmentRequest) => {
-      await departmentService.updateDepartment(departmentId, data);
-      await loadDepartments();
+      try {
+        await departmentService.updateDepartment(departmentId, data);
+        await loadDepartments();
+        toast.success("Department updated successfully");
+      } catch (error: any) {
+        toast.error(error.response?.data?.message || "Failed to update department");
+        throw error;
+      }
     },
     [loadDepartments]
   );

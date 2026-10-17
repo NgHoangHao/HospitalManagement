@@ -30,8 +30,7 @@ export function RoleGuard({
   useEffect(() => {
     if (!isAuthenticated) {
       router.replace("/login");
-    }
-    if (!hasPermission) {
+    } else if (!hasPermission) {
       router.replace("/forbidden");
     }
   }, [
