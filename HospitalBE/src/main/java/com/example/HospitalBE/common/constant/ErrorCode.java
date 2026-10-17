@@ -29,6 +29,7 @@ public enum ErrorCode {
     SLOT_ALREADY_BOOKED(HttpStatus.CONFLICT, "Slot is already booked"),
     SLOT_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "Slot is not available"),
     SLOT_PAYMENT_TIMEOUT(HttpStatus.BAD_REQUEST, "Slot payment timed out"),
+    INVOICE_NOT_FOUND(HttpStatus.NOT_FOUND, "Invoice not found"),
 
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),

@@ -28,7 +28,7 @@ export function LogoutConfirmDialog({
     <Dialog open={open} onOpenChange={(v) => !v && !isLoading && onClose()}>
       <DialogContent className="sm:max-w-md rounded-2xl p-0 overflow-hidden border-0 shadow-xl bg-card">
         {/* Top accent line */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-rose-500 to-red-600" />
+        <div className="h-1.5 w-full bg-[#2d9e92]" />
 
         <div className="px-6 pb-6 pt-5">
           <DialogHeader>
@@ -37,11 +37,11 @@ export function LogoutConfirmDialog({
                 <LogOut className="h-5 w-5" />
               </div>
               <DialogTitle className="text-base font-bold text-foreground">
-                Xác nhận đăng xuất
+                Confirm logout
               </DialogTitle>
             </div>
             <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-2">
-              Bạn có chắc chắn muốn đăng xuất khỏi tài khoản quản trị? Phiên làm việc hiện tại của bạn sẽ kết thúc và bạn sẽ được chuyển hướng về trang đăng nhập.
+             Are you sure you want to log out of your administrator account? Your current session will end, and you will be redirected to the login page.
             </DialogDescription>
           </DialogHeader>
 
@@ -64,10 +64,10 @@ export function LogoutConfirmDialog({
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                  Đang đăng xuất...
+                  Signing out...
                 </>
               ) : (
-                "Đăng xuất"
+                "Logout"
               )}
             </Button>
           </div>
