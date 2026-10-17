@@ -43,6 +43,7 @@ export function DepartmentFormModal({
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof DepartmentRequest, string>>>({});
 
+
   // Populate form when editing
   useEffect(() => {
     if (open) {
@@ -59,6 +60,9 @@ export function DepartmentFormModal({
         setImagePreview(null);
       }
       setErrors({});
+    }
+    if (department?.imageUrl) {
+      setImagePreview("http://localhost:8080" + department?.imageUrl);
     }
   }, [open, department]);
 
@@ -89,6 +93,8 @@ export function DepartmentFormModal({
     try {
       await onSubmit(form);
       onClose();
+    } catch (error) {
+      console.log(error);
     } finally {
       setSubmitting(false);
     }

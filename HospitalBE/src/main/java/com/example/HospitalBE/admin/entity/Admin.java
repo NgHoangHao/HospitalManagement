@@ -13,8 +13,6 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ToString(exclude = "user")
-@EqualsAndHashCode(of = "userId")
 public class Admin {
 
     @Id
