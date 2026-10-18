@@ -1,5 +1,7 @@
 package com.example.HospitalBE.utils;
 
+import com.example.HospitalBE.common.constant.ErrorCode;
+import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.utils.dto.VietQRRequest;
 import com.example.HospitalBE.utils.dto.VietQRResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +47,7 @@ public class QRCodeService {
         if (response != null && "00".equals(response.getCode()) && response.getData() != null) {
             return response.getData().getQrCode();
         }
-        throw new RuntimeException("Failed to create QR code:" + (response != null ? response.getDesc() : "No response received"));
+        throw new AppException(ErrorCode.QR_CODE_GENERATION_FAILED);
     }
 
     public VietQRResponse generateQRCode(VietQRRequest request) {
@@ -86,7 +88,7 @@ public class QRCodeService {
             return body;
         } catch (Exception e) {
             log.error("Error calling VietQR API: {}", e.getMessage(), e);
-            throw new RuntimeException("Unable to generate VietQR code: " + e.getMessage(), e);
+            throw new AppException(ErrorCode.QR_CODE_GENERATION_FAILED);
         }
     }
 
@@ -111,7 +113,7 @@ public class QRCodeService {
         if (response != null && "00".equals(response.getCode()) && response.getData() != null) {
             return response.getData().getQrDataURL();
         }
-        throw new RuntimeException("QR code generation failed: " + (response != null ? response.getDesc() : "No response received"));
+        throw new AppException(ErrorCode.QR_CODE_GENERATION_FAILED);
     }
 
 }

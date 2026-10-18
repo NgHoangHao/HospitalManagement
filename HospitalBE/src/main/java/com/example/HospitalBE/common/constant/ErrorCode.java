@@ -58,7 +58,10 @@ public enum ErrorCode {
     AVATAR_LOAD_FAILED(HttpStatus.BAD_REQUEST, "Failed to load avatar"),
     INVALID_IMPORT_FILE(HttpStatus.BAD_REQUEST, "Invalid import file"),
     IMPORT_CASHIER_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to import cashiers"),
-    IMPORT_DEPARTMENT_MANAGER_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to import department managers");
+    IMPORT_DEPARTMENT_MANAGER_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to import department managers"),
+
+    // QR Code
+    QR_CODE_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to generate QR code");
 
     private final HttpStatus status;
     private final String message;
