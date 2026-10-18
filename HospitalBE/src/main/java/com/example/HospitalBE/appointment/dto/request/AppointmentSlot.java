@@ -20,8 +20,5 @@ public class AppointmentSlot {
     private Integer queueNumber;
     private AppointmentStatus status;
 
-    public AppointmentStatus getAppointmentStatus() {
-        return status;
-    }
 }
 
