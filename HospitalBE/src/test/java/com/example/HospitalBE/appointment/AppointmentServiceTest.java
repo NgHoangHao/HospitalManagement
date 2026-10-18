@@ -12,8 +12,8 @@ import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
-import com.example.HospitalBE.schedule.generation.repository.ScheduleRepository;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
+import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,7 +38,7 @@ import static org.mockito.Mockito.*;
 class AppointmentServiceTest {
 
     @Mock
-    private ScheduleRepository scheduleRepository;
+    private ScheduleAssigmentRepository scheduleRepository;
 
     @Mock
     private AppointmentRepository appointmentRepository;
@@ -140,7 +140,7 @@ class AppointmentServiceTest {
         when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(slotData);
         when(redis.opsForZSet()).thenReturn(zsetOps);
 
-        Schedule schedule = new Schedule();
+        ScheduleAssignment schedule = new ScheduleAssignment();
         schedule.setId(scheduleId);
         when(scheduleRepository.findById(scheduleId)).thenReturn(Optional.of(schedule));
 

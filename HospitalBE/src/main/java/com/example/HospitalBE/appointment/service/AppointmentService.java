@@ -13,9 +13,9 @@ import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.exception.BusinessException;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentType;
-import com.example.HospitalBE.schedule.generation.repository.ScheduleRepository;
+import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.shift.entity.Shift;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,7 +50,7 @@ public class AppointmentService {
     private static final long DISTRIBUTED_LOCK_WAIT_SECONDS = 3;               // Thời gian chờ lấy khóa phân tán
     private static final long DISTRIBUTED_LOCK_LEASE_SECONDS = 30;             // Khóa phân tán tự nhả sau 30s nếu crash
 
-    private final ScheduleRepository scheduleRepository;
+    private final ScheduleAssigmentRepository scheduleRepository;
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
     private final StringRedisTemplate redis;
@@ -61,12 +61,12 @@ public class AppointmentService {
         LocalDate from = LocalDate.now(ZONE);
         LocalDate to = from.plusDays(DAYS_AHEAD - 1);
 
-        List<Schedule> schedules = scheduleRepository
+        List<ScheduleAssignment> schedules = scheduleRepository
                 .findForSlotGeneration(AssignmentType.ROOM_ASSIGNED, from, to);
         Map<UUID, Set<LocalDate>> touched = new HashMap<>();
         int created = 0;
 
-        for (Schedule schedule : schedules) {
+        for (ScheduleAssignment schedule : schedules) {
             created += createSlotsForSchedule(schedule, touched);
         }
         touched.forEach((roomId, dates) ->
@@ -75,7 +75,7 @@ public class AppointmentService {
                 created, schedules.size(), from, to);
     }
 
-    private int createSlotsForSchedule(Schedule schedule, Map<UUID, Set<LocalDate>> touched) {
+    private int createSlotsForSchedule(ScheduleAssignment schedule, Map<UUID, Set<LocalDate>> touched) {
         Shift shift = schedule.getShift();
         UUID roomId = schedule.getRoom().getRoomId();
         LocalDateTime shiftStart = LocalDateTime.of(schedule.getWorkDate(), shift.getStartTime());
@@ -234,7 +234,7 @@ public class AppointmentService {
             }
 
             UUID scheduleId = UUID.fromString((String) slotData.get("scheduleId"));
-            Schedule schedule = scheduleRepository.findById(scheduleId)
+            ScheduleAssignment schedule = scheduleRepository.findById(scheduleId)
                     .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
 
             Patient patient = patientRepository.findById(patientId)

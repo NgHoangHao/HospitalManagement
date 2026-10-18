@@ -125,13 +125,11 @@ api.interceptors.response.use(
         );
 
       const {
-        accessToken,
-        refreshToken: newRefreshToken,
+        accessToken
       } = response.data.data;
 
-      tokenManager.setTokens(
-        accessToken,
-        newRefreshToken
+      tokenManager.setAccessToken(
+        accessToken
       );
 
       notifyRefreshSuccess(

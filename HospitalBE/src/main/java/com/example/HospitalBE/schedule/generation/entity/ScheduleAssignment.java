@@ -24,13 +24,13 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Schedule {
+public class ScheduleAssignment {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "generation_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "generation_id", nullable = true)
     private ScheduleGeneration generation;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

@@ -8,5 +8,12 @@ public record ScheduleSolverInput(
         LocalDate endDate,
         List<DoctorCandidate> doctors,
         List<ShiftDefinition> shifts,
-        List<RoomInput> rooms
-) {}
+        List<RoomInput> rooms,
+        List<ExistingAssignment> existingAssignments
+) {
+    public ScheduleSolverInput {
+        existingAssignments = existingAssignments == null
+                ? List.of()
+                : List.copyOf(existingAssignments);
+    }
+}

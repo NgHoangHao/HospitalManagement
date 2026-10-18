@@ -1,0 +1,46 @@
+package com.example.HospitalBE.schedule.generation.repository;
+
+import com.example.HospitalBE.room.entity.Room;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
+import com.example.HospitalBE.schedule.generation.enums.AssignmentStatus;
+import com.example.HospitalBE.schedule.generation.enums.AssignmentType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssignment, UUID> {
+
+    List<ScheduleAssignment> findByGenerationId(UUID generationId);
+
+    List<ScheduleAssignment> findByStatusAndDoctor_User_EmailAndWorkDateBetween(AssignmentStatus status, String doctorUserEmail, LocalDate workDateAfter, LocalDate workDateBefore);
+
+    @Query("""
+        select s from ScheduleAssignment s
+        join fetch s.shift
+        join fetch s.room
+        join fetch s.doctor
+        join fetch s.department
+        where s.assignmentType = :type
+          and s.workDate between :from and :to
+    """)
+    List<ScheduleAssignment> findForSlotGeneration(@Param("type") AssignmentType type,
+                                                   @Param("from") LocalDate from,
+                                                   @Param("to") LocalDate to);
+
+    List<ScheduleAssignment> findByWorkDateBetween(LocalDate startDate, LocalDate endDate);
+    Void deleteByGeneration_Id(UUID generationId);
+
+    boolean existsByDoctor_UserIdAndWorkDateAndShift_ShiftId(UUID doctorUserId, LocalDate workDate, UUID shiftShiftId);
+
+    boolean existsByWorkDateAndRoom_RoomIdAndShift_ShiftId(LocalDate workDate, UUID roomRoomId, UUID shiftShiftId);
+
+    @Query("SELECT sa FROM ScheduleAssignment sa " +
+            "WHERE (:workDate IS NULL OR sa.workDate = :workDate)")
+    List<ScheduleAssignment> findAllByWorkDate(@Param("workDate") LocalDate workDate);
+}
