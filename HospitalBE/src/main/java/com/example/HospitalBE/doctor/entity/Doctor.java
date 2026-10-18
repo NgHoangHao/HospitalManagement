@@ -1,8 +1,7 @@
 package com.example.HospitalBE.doctor.entity;
 
 import com.example.HospitalBE.department.entity.Department;
-import com.example.HospitalBE.appointment.entity.Appointment;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.user.entity.User;
 import lombok.*;
 import jakarta.persistence.*;
@@ -43,6 +42,6 @@ public class Doctor {
     private Department department;
 
     @OneToMany(mappedBy = "doctor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Schedule> schedules;
+    private List<ScheduleAssignment> schedules;
 
 }

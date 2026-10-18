@@ -21,6 +21,12 @@ export const tokenManager = {
         localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
         localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
     },
+    setAccessToken: (accessTtoken: string): void => {
+        if(typeof window === 'undefined'){
+            return
+        }
+        localStorage.setItem(ACCESS_TOKEN_KEY, accessTtoken);
+    },
     clearTokens: (): void => {
         if(typeof window === 'undefined') {
             return;

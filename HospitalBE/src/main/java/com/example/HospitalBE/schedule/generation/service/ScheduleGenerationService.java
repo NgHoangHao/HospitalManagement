@@ -10,6 +10,6 @@ import java.util.UUID;
 public interface ScheduleGenerationService {
     ScheduleGenerationResponse generateSchedule(GenerateScheduleRequest request);
     Void acceptSchedule(UUID scheduleId);
-    Void cancelSchedule(UUID scheduleId);
+    Void cancelScheduleGeneration(UUID scheduleId);
     List<ScheduleGenerationResponse> getAllSchedule();
 }

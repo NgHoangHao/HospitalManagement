@@ -11,9 +11,9 @@ import com.example.HospitalBE.doctor.mapper.DoctorMapper;
 import com.example.HospitalBE.doctor.repository.DoctorRepository;
 import com.example.HospitalBE.role.entity.Role;
 import com.example.HospitalBE.role.repository.RoleRepository;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentStatus;
-import com.example.HospitalBE.schedule.generation.repository.ScheduleRepository;
+import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.user.repository.UserRepository;
 import com.example.HospitalBE.utils.FileStorageService;
@@ -46,7 +46,7 @@ public class DoctorService {
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
     private final EmailService emailService;
-    private final ScheduleRepository scheduleRepository;
+    private final ScheduleAssigmentRepository scheduleRepository;
 
     @Transactional
     public void createDoctor(DoctorCreateRequest request) {
@@ -305,7 +305,7 @@ public class DoctorService {
         doctorRepository.existsByUser_Email(email)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
 
-        List<Schedule> schedules = scheduleRepository.findByStatusAndDoctor_User_EmailAndWorkDateBetween(AssignmentStatus.PUBLISHED,email, from, to);
+        List<ScheduleAssignment> schedules = scheduleRepository.findByStatusAndDoctor_User_EmailAndWorkDateBetween(AssignmentStatus.PUBLISHED,email, from, to);
 
         return doctorMapper.toScheduleResponseList(schedules);
     }

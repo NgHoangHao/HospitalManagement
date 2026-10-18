@@ -44,7 +44,7 @@ public class RoomController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/{roomId}")
     public ResponseEntity<ApiResponse<Object>> deleteRoom(@PathVariable UUID roomId){
         return ResponseEntity.ok(roomService.deleteRoom(roomId));
     }
