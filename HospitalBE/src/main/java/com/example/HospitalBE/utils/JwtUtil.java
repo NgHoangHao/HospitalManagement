@@ -24,7 +24,7 @@ public class JwtUtil {
     @Value("${jwt.expiration.access.token}")
     private long jwtExpiration;
 
-    @Value("${jwt.refresh.expiration:86400000}")
+    @Value("${jwt.expiration.refresh.token}")
     private long refreshExpiration;
 
     private Key getSignInKey() {

@@ -14,9 +14,9 @@ import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.exception.BusinessException;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;
 import com.example.HospitalBE.utils.MBBankService;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentType;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.shift.entity.Shift;
@@ -408,7 +408,7 @@ public class AppointmentService {
             String refNo
     ) {
         UUID scheduleId = UUID.fromString((String) slotData.get("scheduleId"));
-        Schedule schedule = scheduleRepository.findById(scheduleId)
+        ScheduleAssignment schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
         Patient patient = patientRepository.findById(patientId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
