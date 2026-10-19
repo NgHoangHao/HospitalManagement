@@ -18,7 +18,7 @@ import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;
 import com.example.HospitalBE.utils.MBBankService;
 import com.example.HospitalBE.schedule.generation.entity.Schedule;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentType;
-import com.example.HospitalBE.schedule.generation.repository.ScheduleRepository;
+import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.shift.entity.Shift;
 import com.example.HospitalBE.utils.QRCodeService;
 import lombok.RequiredArgsConstructor;
@@ -58,7 +58,7 @@ public class AppointmentService {
     private static final long DISTRIBUTED_LOCK_WAIT_SECONDS = 3;               // Distributed lock wait timeout
     private static final long DISTRIBUTED_LOCK_LEASE_SECONDS = 30;             // Distributed lock auto-release after 30s on crash
 
-    private final ScheduleRepository scheduleRepository;
+    private final ScheduleAssigmentRepository scheduleRepository;
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
     private final StringRedisTemplate redis;
@@ -75,12 +75,12 @@ public class AppointmentService {
         LocalDate from = LocalDate.now(ZONE);
         LocalDate to = from.plusDays(DAYS_AHEAD - 1);
 
-        List<Schedule> schedules = scheduleRepository
+        List<ScheduleAssignment> schedules = scheduleRepository
                 .findForSlotGeneration(AssignmentType.ROOM_ASSIGNED, from, to);
         Map<UUID, Set<LocalDate>> touched = new HashMap<>();
         int created = 0;
 
-        for (Schedule schedule : schedules) {
+        for (ScheduleAssignment schedule : schedules) {
             created += createSlotsForSchedule(schedule, touched);
         }
         touched.forEach((roomId, dates) ->
@@ -89,7 +89,7 @@ public class AppointmentService {
                 created, schedules.size(), from, to);
     }
 
-    private int createSlotsForSchedule(Schedule schedule, Map<UUID, Set<LocalDate>> touched) {
+    private int createSlotsForSchedule(ScheduleAssignment schedule, Map<UUID, Set<LocalDate>> touched) {
         Shift shift = schedule.getShift();
         UUID roomId = schedule.getRoom().getRoomId();
         LocalDateTime shiftStart = LocalDateTime.of(schedule.getWorkDate(), shift.getStartTime());

@@ -43,7 +43,7 @@ import static org.mockito.Mockito.*;
 class AppointmentServiceTest {
 
     @Mock
-    private ScheduleRepository scheduleRepository;
+    private ScheduleAssigmentRepository scheduleRepository;
 
     @Mock
     private AppointmentRepository appointmentRepository;

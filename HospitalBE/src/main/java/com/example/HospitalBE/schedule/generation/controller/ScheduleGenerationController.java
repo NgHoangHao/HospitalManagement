@@ -39,7 +39,7 @@ public class ScheduleGenerationController {
 
     @PatchMapping("/{id}/cancel")
     public ApiResponse<Void> cancelSchedule(@PathVariable("id") UUID id){
-        return ApiResponse.success(HttpStatus.OK.value(), "Cancel schedule successfully", scheduleGenerationService.cancelSchedule(id));
+        return ApiResponse.success(HttpStatus.OK.value(), "Cancel schedule successfully", scheduleGenerationService.cancelScheduleGeneration(id));
     }
 
 }

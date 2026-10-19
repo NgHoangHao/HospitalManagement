@@ -1,10 +1,9 @@
 package com.example.HospitalBE.appointment.entity;
-import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.invoice.entity.Invoice;
 import com.example.HospitalBE.model.entity.MedicalRecord;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.patient.entity.Patient;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -29,7 +28,7 @@ public class Appointment {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "schedule_id", nullable = false)
-    private Schedule schedule;
+    private ScheduleAssignment schedule;
 
     @Column(nullable = false)
     private LocalDateTime startTime;

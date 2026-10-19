@@ -4,7 +4,7 @@ import com.example.HospitalBE.doctor.dto.request.DoctorCreateRequest;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
 import com.example.HospitalBE.doctor.dto.response.DoctorScheduleResponse;
 import com.example.HospitalBE.doctor.entity.Doctor;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.user.entity.User;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -52,7 +52,7 @@ public interface DoctorMapper {
     @Mapping(source = "room.roomId", target = "roomId")
     @Mapping(source = "room.roomNumber", target = "roomNumber")
     @Mapping(source = "room.roomName", target = "roomName")
-    DoctorScheduleResponse toScheduleResponse(Schedule schedule);
+    DoctorScheduleResponse toScheduleResponse(ScheduleAssignment schedule);
 
-    List<DoctorScheduleResponse> toScheduleResponseList(List<Schedule> scheduleList);
+    List<DoctorScheduleResponse> toScheduleResponseList(List<ScheduleAssignment> scheduleList);
 }
