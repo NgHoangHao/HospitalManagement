@@ -46,8 +46,7 @@ public class AppointmentController {
             @Valid @RequestBody BookSlotRequest request
     ) {
         UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
-        request.setPatientId(patientId);
-        BookSlotResponse response = appointmentService.bookSlot(request);
+        BookSlotResponse response = appointmentService.bookSlot(request,patientId);
         return ApiResponse.success(200, "Slot successfully secured; please complete payment within 5 minutes.", response);
     }
 

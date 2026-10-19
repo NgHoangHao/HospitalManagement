@@ -14,6 +14,7 @@ import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleRepository;
 import com.example.HospitalBE.utils.MBBankService;
 import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;

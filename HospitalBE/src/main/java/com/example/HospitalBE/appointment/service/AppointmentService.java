@@ -124,9 +124,8 @@ public class AppointmentService {
         return created;
     }
 
-    public BookSlotResponse bookSlot(BookSlotRequest request) {
+    public BookSlotResponse bookSlot(BookSlotRequest request,UUID patientId) {
         String slotId = request.getSlotId();
-        UUID patientId = request.getPatientId();
         String lockKey = LOCK_SLOT_PREFIX + slotId;
         RLock lock = redissonClient.getLock(lockKey);
         boolean acquired;
@@ -189,7 +188,7 @@ public class AppointmentService {
                     queueNumber,
                     lockExpiresAtMillis,
                     PAYMENT_TIMEOUT_MINUTES * 60,
-                    "Slot locked successfully. Please complete online payment within 5 minutes!",
+                    "Slot locked successfully. Please complete online payment within 7 minutes!",
                     qrCodeUrl
             );
         } finally {
@@ -199,23 +198,11 @@ public class AppointmentService {
         }
     }
 
-    /**
-     * Normalize string: keep only characters A-Z and 0-9
-     */
     public String normalizeString(String input) {
         if (input == null) return "";
         return input.toUpperCase().replaceAll("[^A-Z0-9]", "");
     }
 
-    /**
-     * Matching algorithm between bank transactions and slots:
-     * 1. descNormalized.contains(tcNormalized)
-     * 2. creditAmount >= requiredAmount
-     *
-     * SPECIAL: Fix case where user 1 transfers an insufficient amount:
-     * - If transaction matches transfer content but is underpaid, record that refNo in Redis
-     *   (PROCESSED_BANK_REFS_KEY and UNDERPAID_BANK_REFS_KEY) so it is NEVER mistakenly assigned to user 2!
-     */
     public boolean matchTransaction(MBTransaction tx, String transferContent, long requiredAmount, String slotId, String patientId) {
         if (tx == null || tx.getRefNo() == null || tx.getDescription() == null) {
             return false;
