@@ -34,7 +34,7 @@ public class AuthService {
     private static final String OTP_PREFIX = "OTP:";
     private static final String REFRESH_TOKEN_PREFIX = "RT:";
     private static final long OTP_EXPIRATION_MINUTES = 5;
-    private static final long REFRESH_TOKEN_EXPIRATION_DAYS = 1;
+    private static final long REFRESH_TOKEN_EXPIRATION_DAYS = 7;
 
     @Transactional
     public void loginAndSendOtp(LoginRequest request) throws MessagingException {

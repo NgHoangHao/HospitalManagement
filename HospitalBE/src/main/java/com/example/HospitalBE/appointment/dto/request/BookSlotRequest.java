@@ -16,7 +16,5 @@ public class BookSlotRequest {
     @NotBlank(message = "Slot ID không được để trống")
     private String slotId;
 
-    private UUID patientId;
-
     private String reason;
 }
