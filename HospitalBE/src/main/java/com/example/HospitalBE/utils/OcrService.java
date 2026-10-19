@@ -1,6 +1,6 @@
 package com.example.HospitalBE.utils;
 
-import com.example.HospitalBE.utils.dto.OcrResponse;
+import com.example.HospitalBE.utils.dto.scanner.OcrResponse;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
@@ -39,7 +39,6 @@ public class OcrService {
             }
         };
 
-        // Content-Type của FILE phải là image/jpeg, image/png,...
         builder.part("file", resource)
                 .contentType(MediaType.parseMediaType(contentType));
 

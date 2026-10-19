@@ -19,6 +19,5 @@ public class AppointmentSlot {
     private LocalDateTime endTime;
     private Integer queueNumber;
     private AppointmentStatus status;
-
 }
 

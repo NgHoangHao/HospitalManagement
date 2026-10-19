@@ -68,7 +68,7 @@ public class AuthService {
         List<String> roles = user.getRoles().stream()
                 .map(com.example.HospitalBE.role.entity.Role::getRoleName)
                 .collect(Collectors.toList());
-        String accessToken = jwtUtil.generateToken(user.getEmail(), roles);
+        String accessToken = jwtUtil.generateToken(user.getUserId(), user.getEmail(), roles);
         String refreshToken = jwtUtil.generateRefreshToken(user.getEmail());
         redisTemplate.opsForValue().set(
                 REFRESH_TOKEN_PREFIX + user.getEmail(),
@@ -101,10 +101,11 @@ public class AuthService {
         List<String> roles = user.getRoles().stream()
                 .map(com.example.HospitalBE.role.entity.Role::getRoleName)
                 .collect(Collectors.toList());
-        String newAccessToken = jwtUtil.generateToken(user.getEmail(), roles);
+        String newAccessToken = jwtUtil.generateToken(user.getUserId(), user.getEmail(), roles);
         
         return AuthResponse.builder()
                 .accessToken(newAccessToken)
+                .roles(roles)
                 .build();
     }
 
