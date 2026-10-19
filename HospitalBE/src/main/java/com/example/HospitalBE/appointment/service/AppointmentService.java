@@ -7,20 +7,25 @@ import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
+import com.example.HospitalBE.appointment.mapper.AppointmentMapper;
 import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.exception.BusinessException;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
-import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
+import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;
+import com.example.HospitalBE.utils.MBBankService;
+import com.example.HospitalBE.schedule.generation.entity.Schedule;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentType;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.shift.entity.Shift;
+import com.example.HospitalBE.utils.QRCodeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,24 +42,33 @@ import java.util.concurrent.TimeUnit;
 public class AppointmentService {
 
     private static final int SLOT_MINUTES = 15;
-    private static final int DAYS_AHEAD = 3; // hôm nay + 2 ngày tiếp theo
+    private static final int DAYS_AHEAD = 3; // today + next 2 days
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
-    private static final String ROOMS_KEY = "appointment:slots:rooms";          // SET các roomId đang có slot
+    private static final String ROOMS_KEY = "appointment:slots:rooms";          // SET of roomIds with slots
     private static final String ROOM_ZSET = "appointment:slots:room:";          // ZSET: member=slotId, score=startTime epoch
-    private static final String SLOT_HASH = "appointment:slot:";                // HASH: chi tiết slot
+    private static final String SLOT_HASH = "appointment:slot:";                // HASH: slot details
     private static final String LOCKED_SLOTS_ZSET = "appointment:slots:locked"; // ZSET: member=slotId, score=lockExpiresAtMillis
     private static final String LOCK_SLOT_PREFIX = "lock:slot:";                // Redisson lock key
 
-    private static final long PAYMENT_TIMEOUT_MINUTES = 7;                      // Thời gian chờ thanh toán online: 7 phút
-    private static final long DISTRIBUTED_LOCK_WAIT_SECONDS = 3;               // Thời gian chờ lấy khóa phân tán
-    private static final long DISTRIBUTED_LOCK_LEASE_SECONDS = 30;             // Khóa phân tán tự nhả sau 30s nếu crash
+    private static final String PROCESSED_BANK_REFS_KEY = "appointment:bank:processed_refs";
+    private static final String UNDERPAID_BANK_REFS_KEY = "appointment:bank:underpaid_refs";
+
+    private static final long PAYMENT_TIMEOUT_MINUTES = 7;                      // Online payment waiting time: 7 minutes
+    private static final long DISTRIBUTED_LOCK_WAIT_SECONDS = 3;               // Distributed lock wait timeout
+    private static final long DISTRIBUTED_LOCK_LEASE_SECONDS = 30;             // Distributed lock auto-release after 30s on crash
 
     private final ScheduleAssigmentRepository scheduleRepository;
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
     private final StringRedisTemplate redis;
     private final RedissonClient redissonClient;
+    private final QRCodeService qrCodeService;
+    private final MBBankService mbBankService;
+    private final AppointmentMapper appointmentMapper;
+
+    @Value("${mbbank.default-amount:2000}")
+    private Long defaultAmount;
 
     @Transactional(readOnly = true)
     public void generateSlots() {
@@ -154,19 +168,30 @@ public class AppointmentService {
             LocalDateTime startTime = LocalDateTime.parse((String) slotData.get("startTime"));
             LocalDateTime endTime = LocalDateTime.parse((String) slotData.get("endTime"));
             Integer queueNumber = Integer.valueOf((String) slotData.get("queueNumber"));
+            String qrCodeUrl = null;
+            try {
+                qrCodeUrl = qrCodeService.generateQRCodeDataUrl(2000L, "Booking" + slotId);
+                if (qrCodeUrl != null) {
+                    redis.opsForHash().put(slotKey, "qrCodeUrl", qrCodeUrl);
+                }
+            } catch (Exception e) {
+                log.error("Failed to generate QR code for slot {}: {}", slotId, e.getMessage());
+            }
+
             log.info("Slot {} successfully locked by patient {}. Payment expected within {} mins.",
                     slotId, patientId, PAYMENT_TIMEOUT_MINUTES);
-            return BookSlotResponse.builder()
-                    .slotId(slotId)
-                    .status(AppointmentStatus.LOCKED)
-                    .patientId(patientId)
-                    .startTime(startTime)
-                    .endTime(endTime)
-                    .queueNumber(queueNumber)
-                    .lockExpiresAt(lockExpiresAtMillis)
-                    .remainingSeconds(PAYMENT_TIMEOUT_MINUTES * 60)
-                    .message("Khóa slot thành công. Vui lòng thanh toán trực tuyến trong 5 phút!")
-                    .build();
+            return appointmentMapper.toBookSlotResponse(
+                    slotId,
+                    AppointmentStatus.LOCKED,
+                    patientId,
+                    startTime,
+                    endTime,
+                    queueNumber,
+                    lockExpiresAtMillis,
+                    PAYMENT_TIMEOUT_MINUTES * 60,
+                    "Slot locked successfully. Please complete online payment within 5 minutes!",
+                    qrCodeUrl
+            );
         } finally {
             if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -175,17 +200,53 @@ public class AppointmentService {
     }
 
     /**
-     * Xác nhận thanh toán thành công:
-     * - Tạo appointment với AppointmentStatus là BOOKED và add vô DB
-     * - Cập nhật status trên Redis thành BOOKED nhưng ĐỂ NGUYÊN SLOT ĐÓ TRÊN REDIS, KHÔNG XÓA KHỎI REDIS.
+     * Normalize string: keep only characters A-Z and 0-9
      */
+    public String normalizeString(String input) {
+        if (input == null) return "";
+        return input.toUpperCase().replaceAll("[^A-Z0-9]", "");
+    }
+
+    /**
+     * Matching algorithm between bank transactions and slots:
+     * 1. descNormalized.contains(tcNormalized)
+     * 2. creditAmount >= requiredAmount
+     *
+     * SPECIAL: Fix case where user 1 transfers an insufficient amount:
+     * - If transaction matches transfer content but is underpaid, record that refNo in Redis
+     *   (PROCESSED_BANK_REFS_KEY and UNDERPAID_BANK_REFS_KEY) so it is NEVER mistakenly assigned to user 2!
+     */
+    public boolean matchTransaction(MBTransaction tx, String transferContent, long requiredAmount, String slotId, String patientId) {
+        if (tx == null || tx.getRefNo() == null || tx.getDescription() == null) {
+            return false;
+        }
+        String refNo = tx.getRefNo().trim();
+        Boolean alreadyProcessed = redis.opsForSet().isMember(PROCESSED_BANK_REFS_KEY, refNo);
+        if (Boolean.TRUE.equals(alreadyProcessed)) {
+            return false;
+        }
+        String descNormalized = normalizeString(tx.getDescription());
+        String tcNormalized = normalizeString(transferContent);
+        if (tcNormalized.isBlank() || !descNormalized.contains(tcNormalized)) {
+            return false;
+        }
+        long creditAmount = tx.getCreditAmountAsLong();
+        if (creditAmount < requiredAmount) {
+            log.warn("WARNING: Transaction refNo={} contains transfer code for slot {} (patient {}) but amount is insufficient! Required: {}, Received: {}. Marked as failed to PREVENT assigning to another user.",
+                    refNo, slotId, patientId, requiredAmount, creditAmount);
+            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
+            redis.opsForSet().add(UNDERPAID_BANK_REFS_KEY, refNo);
+            return false;
+        }
+        return true;
+    }
+
     @Transactional
     public AppointmentResponse confirmPaymentAndCreateAppointment(ConfirmPaymentRequest request) {
         String slotId = request.getSlotId();
         UUID patientId = request.getPatientId();
         String lockKey = LOCK_SLOT_PREFIX + slotId;
         RLock lock = redissonClient.getLock(lockKey);
-
         boolean acquired;
         try {
             acquired = lock.tryLock(DISTRIBUTED_LOCK_WAIT_SECONDS, DISTRIBUTED_LOCK_LEASE_SECONDS, TimeUnit.SECONDS);
@@ -193,85 +254,187 @@ public class AppointmentService {
             Thread.currentThread().interrupt();
             throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR);
         }
-
         if (!acquired) {
             throw new AppException(ErrorCode.SLOT_ALREADY_LOCKED);
         }
-
         try {
             String slotKey = SLOT_HASH + slotId;
             Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
             if (slotData == null || slotData.isEmpty()) {
                 throw new AppException(ErrorCode.SLOT_NOT_FOUND);
             }
-
             String currentStatusStr = (String) slotData.get("status");
             AppointmentStatus currentStatus = currentStatusStr != null ? AppointmentStatus.valueOf(currentStatusStr) : AppointmentStatus.AVAILABLE;
-
             if (currentStatus == AppointmentStatus.BOOKED) {
                 String existingAppointmentId = (String) slotData.get("appointmentId");
                 if (existingAppointmentId != null) {
                     Appointment app = appointmentRepository.findById(UUID.fromString(existingAppointmentId))
                             .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
-                    return mapToAppointmentResponse(app);
+                    return appointmentMapper.toAppointmentResponse(app);
                 }
                 throw new AppException(ErrorCode.SLOT_ALREADY_BOOKED);
             }
-
             if (currentStatus != AppointmentStatus.LOCKED) {
                 throw new AppException(ErrorCode.SLOT_PAYMENT_TIMEOUT);
             }
             String lockExpiresAtStr = (String) slotData.get("lockExpiresAt");
             if (lockExpiresAtStr != null && System.currentTimeMillis() > Long.parseLong(lockExpiresAtStr)) {
                 redis.opsForHash().put(slotKey, "status", AppointmentStatus.AVAILABLE.name());
-                redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason");
+                redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason", "qrCodeUrl", "transferContent", "amount");
                 redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
                 throw new AppException(ErrorCode.SLOT_PAYMENT_TIMEOUT);
             }
             String lockedByPatientId = (String) slotData.get("lockedByPatientId");
             if (lockedByPatientId != null && !lockedByPatientId.equals(patientId.toString())) {
-                throw new BusinessException("Bệnh nhân không khớp với người đã khóa slot!");
+                throw new BusinessException("Patient does not match the one who locked the slot!");
             }
-
-            UUID scheduleId = UUID.fromString((String) slotData.get("scheduleId"));
-            ScheduleAssignment schedule = scheduleRepository.findById(scheduleId)
-                    .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
-
-            Patient patient = patientRepository.findById(patientId)
-                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-
-            LocalDateTime startTime = LocalDateTime.parse((String) slotData.get("startTime"));
-            LocalDateTime endTime = LocalDateTime.parse((String) slotData.get("endTime"));
-            Integer queueNumber = Integer.valueOf((String) slotData.get("queueNumber"));
-
+            String transferContent = (String) slotData.getOrDefault("transferContent", "Booking" + slotId);
+            String amountStr = (String) slotData.get("amount");
+            long requiredAmount = (amountStr != null && !amountStr.isBlank()) ? Long.parseLong(amountStr) : (defaultAmount != null ? defaultAmount : 2000L);
+            List<MBTransaction> transactions = mbBankService.fetchTodayTransactions();
+            MBTransaction matchedTx = null;
+            for (MBTransaction tx : transactions) {
+                if (matchTransaction(tx, transferContent, requiredAmount, slotId, patientId.toString())) {
+                    matchedTx = tx;
+                    break;
+                }
+            }
+            if (matchedTx == null) {
+                // Check if there is an underpaid transaction for this user to return a clear message
+                String tcNorm = normalizeString(transferContent);
+                boolean wasUnderpaid = transactions.stream().anyMatch(t ->
+                        normalizeString(t.getDescription()).contains(tcNorm) && t.getCreditAmountAsLong() < requiredAmount
+                );
+                if (wasUnderpaid) {
+                    throw new BusinessException("Payment failed: Transferred amount is insufficient (" + requiredAmount + " VND required)!");
+                }
+                throw new BusinessException("No valid transfer transaction found from MBBank for code '" + transferContent + "'. Please try again in a few seconds!");
+            }
+            String refNo = matchedTx.getRefNo();
+            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
             String reason = request.getReason();
             if (reason == null || reason.isBlank()) {
-                reason = (String) slotData.getOrDefault("reason", "Đặt lịch khám qua hệ thống");
+                reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
             }
-            Appointment appointment = Appointment.builder()
-                    .patient(patient)
-                    .schedule(schedule)
-                    .startTime(startTime)
-                    .endTime(endTime)
-                    .status(AppointmentStatus.BOOKED)
-                    .reason(reason)
-                    .queueNumber(queueNumber)
-                    .build();
-            Appointment savedAppointment = appointmentRepository.save(appointment);
-            redis.opsForHash().put(slotKey, "status", AppointmentStatus.BOOKED.name());
-            redis.opsForHash().put(slotKey, "appointmentId", savedAppointment.getAppointmentId().toString());
-            redis.opsForHash().delete(slotKey, "lockedAt", "lockExpiresAt");
-            redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
-
-            log.info("Payment confirmed for slot {}. Created Appointment {} with BOOKED status in DB. Kept slot on Redis.",
-                    slotId, savedAppointment.getAppointmentId());
-
-            return mapToAppointmentResponse(savedAppointment);
+            return executeConfirmAndCreateAppointment(slotId, slotKey, slotData, patientId, reason, refNo);
         } finally {
             if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
             }
         }
+    }
+
+    public List<AppointmentResponse> checkPendingPaymentsAndConfirm() {
+        Set<String> lockedSlotIds = redis.opsForZSet().range(LOCKED_SLOTS_ZSET, 0, -1);
+        if (lockedSlotIds == null || lockedSlotIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<MBTransaction> transactions = mbBankService.fetchTodayTransactions();
+        if (transactions == null || transactions.isEmpty()) {
+            log.info("Polling round: No MBBank transactions returned for today.");
+            return Collections.emptyList();
+        }
+        List<AppointmentResponse> confirmedList = new ArrayList<>();
+        for (String slotId : lockedSlotIds) {
+            String lockKey = LOCK_SLOT_PREFIX + slotId;
+            RLock lock = redissonClient.getLock(lockKey);
+            try {
+                if (lock.tryLock(DISTRIBUTED_LOCK_WAIT_SECONDS, DISTRIBUTED_LOCK_LEASE_SECONDS, TimeUnit.SECONDS)) {
+                    try {
+                        String slotKey = SLOT_HASH + slotId;
+                        Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
+                        if (slotData == null || slotData.isEmpty()) {
+                            redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
+                            continue;
+                        }
+                        String statusStr = (String) slotData.get("status");
+                        if (!AppointmentStatus.LOCKED.name().equals(statusStr)) {
+                            continue;
+                        }
+                        String lockExpiresAtStr = (String) slotData.get("lockExpiresAt");
+                        if (lockExpiresAtStr != null && System.currentTimeMillis() > Long.parseLong(lockExpiresAtStr)) {
+                            continue;
+                        }
+                        String transferContent = (String) slotData.getOrDefault("transferContent", "Booking" + slotId);
+                        String amountStr = (String) slotData.get("amount");
+                        long requiredAmount = (amountStr != null && !amountStr.isBlank()) ? Long.parseLong(amountStr) : (defaultAmount != null ? defaultAmount : 2000L);
+                        String patientIdStr = (String) slotData.get("lockedByPatientId");
+                        if (patientIdStr == null) {
+                            continue;
+                        }
+                        UUID patientId = UUID.fromString(patientIdStr);
+                        MBTransaction matchedTx = null;
+                        for (MBTransaction tx : transactions) {
+                            if (matchTransaction(tx, transferContent, requiredAmount, slotId, patientIdStr)) {
+                                matchedTx = tx;
+                                break;
+                            }
+                        }
+                        if (matchedTx != null) {
+                            String refNo = matchedTx.getRefNo();
+                            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
+
+                            String reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
+                            AppointmentResponse resp = executeConfirmAndCreateAppointment(slotId, slotKey, slotData, patientId, reason, refNo);
+                            confirmedList.add(resp);
+                            log.info("Smart Polling: Successfully confirmed slotId={}, patientId={}, refNo={}",
+                                    slotId, patientId, refNo);
+                        }
+                    } finally {
+                        lock.unlock();
+                    }
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                log.error("Error while processing automatic payment confirmation for slot {}: {}", slotId, e.getMessage(), e);
+            }
+        }
+
+        return confirmedList;
+    }
+
+    public long countLockedSlots() {
+        Long count = redis.opsForZSet().zCard(LOCKED_SLOTS_ZSET);
+        return count != null ? count : 0L;
+    }
+
+    private AppointmentResponse executeConfirmAndCreateAppointment(
+            String slotId,
+            String slotKey,
+            Map<Object, Object> slotData,
+            UUID patientId,
+            String reason,
+            String refNo
+    ) {
+        UUID scheduleId = UUID.fromString((String) slotData.get("scheduleId"));
+        Schedule schedule = scheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        LocalDateTime startTime = LocalDateTime.parse((String) slotData.get("startTime"));
+        LocalDateTime endTime = LocalDateTime.parse((String) slotData.get("endTime"));
+        Integer queueNumber = Integer.valueOf((String) slotData.get("queueNumber"));
+        Appointment appointment = appointmentMapper.toAppointment(
+                patient,
+                schedule,
+                startTime,
+                endTime,
+                AppointmentStatus.BOOKED,
+                reason,
+                queueNumber
+        );
+        Appointment savedAppointment = appointmentRepository.save(appointment);
+        redis.opsForHash().put(slotKey, "status", AppointmentStatus.BOOKED.name());
+        redis.opsForHash().put(slotKey, "appointmentId", savedAppointment.getAppointmentId().toString());
+        if (refNo != null) {
+            redis.opsForHash().put(slotKey, "paymentRefNo", refNo);
+        }
+        redis.opsForHash().delete(slotKey, "lockedAt", "lockExpiresAt", "qrCodeUrl");
+        redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
+        log.info("Payment confirmed for slot {}. Created Appointment {} with BOOKED status in DB. Kept slot on Redis. RefNo: {}",
+                slotId, savedAppointment.getAppointmentId(), refNo);
+        return appointmentMapper.toAppointmentResponse(savedAppointment);
     }
 
     public void cancelOrReleaseSlot(String slotId, UUID patientId) {
@@ -286,7 +449,7 @@ public class AppointmentService {
                         String lockedBy = (String) redis.opsForHash().get(slotKey, "lockedByPatientId");
                         if (lockedBy == null || lockedBy.equals(patientId.toString())) {
                             redis.opsForHash().put(slotKey, "status", AppointmentStatus.AVAILABLE.name());
-                            redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason");
+                            redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason", "qrCodeUrl", "transferContent", "amount");
                             redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
                             log.info("Slot {} manually released back to AVAILABLE by patient {}", slotId, patientId);
                         }
@@ -326,7 +489,7 @@ public class AppointmentService {
                                 continue;
                             }
                             redis.opsForHash().put(slotKey, "status", AppointmentStatus.AVAILABLE.name());
-                            redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason");
+                            redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason", "qrCodeUrl", "transferContent", "amount");
                             log.info("Slot {} payment timed out after {} mins. Reverted status to AVAILABLE", slotId, PAYMENT_TIMEOUT_MINUTES);
                         }
                         redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
@@ -388,32 +551,8 @@ public class AppointmentService {
             Map<Object, Object> h = redis.opsForHash().entries(SLOT_HASH + id);
             if (h.isEmpty()) return null;
             AppointmentStatus status = resolveSlotStatus(h);
-            return AppointmentSlot.builder()
-                    .slotId((String) h.get("slotId"))
-                    .scheduleId(UUID.fromString((String) h.get("scheduleId")))
-                    .roomId(UUID.fromString((String) h.get("roomId")))
-                    .doctorId(UUID.fromString((String) h.get("doctorId")))
-                    .departmentId(UUID.fromString((String) h.get("departmentId")))
-                    .startTime(LocalDateTime.parse((String) h.get("startTime")))
-                    .endTime(LocalDateTime.parse((String) h.get("endTime")))
-                    .queueNumber(Integer.valueOf((String) h.get("queueNumber")))
-                    .status(status)
-                    .build();
+            return appointmentMapper.toAppointmentSlot(h, status);
         }).filter(Objects::nonNull).toList();
-    }
-
-    private AppointmentResponse mapToAppointmentResponse(Appointment app) {
-        return AppointmentResponse.builder()
-                .appointmentId(app.getAppointmentId())
-                .patientId(app.getPatient().getUserId())
-                .scheduleId(app.getSchedule().getId())
-                .startTime(app.getStartTime())
-                .endTime(app.getEndTime())
-                .status(app.getStatus())
-                .queueNumber(app.getQueueNumber())
-                .reason(app.getReason())
-                .createdAt(app.getCreatedAt())
-                .build();
     }
 
     private double toEpoch(LocalDateTime t) {

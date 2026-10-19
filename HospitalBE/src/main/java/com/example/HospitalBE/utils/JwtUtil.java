@@ -12,6 +12,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Component
@@ -56,10 +57,21 @@ public class JwtUtil {
         return extractClaim(token, Claims::getExpiration);
     }
 
-    public String generateToken(String username, List<String> roles) {
+    public String extractUserId(String token) {
+        return extractClaim(token, claims -> claims.get("userId", String.class));
+    }
+
+    public String generateToken(UUID userId, String username, List<String> roles) {
         Map<String, Object> claims = new HashMap<>();
+        if (userId != null) {
+            claims.put("userId", userId.toString());
+        }
         claims.put("roles", roles);
         return createToken(claims, username, jwtExpiration);
+    }
+
+    public String generateToken(String username, List<String> roles) {
+        return generateToken(null, username, roles);
     }
 
     public String generateRefreshToken(String username) {

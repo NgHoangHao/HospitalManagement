@@ -21,4 +21,7 @@ public class BookSlotResponse {
     private long lockExpiresAt; // epoch milliseconds
     private long remainingSeconds;
     private String message;
+    private String qrCodeUrl;
+    private String transferContent;
+    private Long amount;
 }

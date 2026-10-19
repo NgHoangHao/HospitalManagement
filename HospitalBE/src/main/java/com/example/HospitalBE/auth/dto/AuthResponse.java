@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.UUID;
 
 @Data
 @Builder
@@ -18,3 +19,4 @@ public class AuthResponse {
     private String refreshToken;
     private List<String> roles;
 }
+

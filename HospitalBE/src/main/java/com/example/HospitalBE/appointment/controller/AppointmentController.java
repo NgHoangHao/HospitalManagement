@@ -6,11 +6,19 @@ import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.service.AppointmentService;
+import com.example.HospitalBE.common.constant.ErrorCode;
+import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.response.ApiResponse;
+import com.example.HospitalBE.user.entity.User;
+import com.example.HospitalBE.user.repository.UserRepository;
+import com.example.HospitalBE.utils.JwtUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,6 +30,8 @@ import java.util.UUID;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final UserRepository userRepository;
+    private final JwtUtil jwtUtil;
 
     @GetMapping("/slots/room/{roomId}")
     public ApiResponse<List<AppointmentSlot>> getSlotsByRoom(@PathVariable UUID roomId) {
@@ -30,7 +40,13 @@ public class AppointmentController {
     }
 
     @PostMapping("/slots/book")
-    public ApiResponse<BookSlotResponse> bookSlot(@Valid @RequestBody BookSlotRequest request) {
+    @PreAuthorize("hasRole('PATIENT')")
+    public ApiResponse<BookSlotResponse> bookSlot(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody BookSlotRequest request
+    ) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        request.setPatientId(patientId);
         BookSlotResponse response = appointmentService.bookSlot(request);
         return ApiResponse.success(200, "Slot successfully secured; please complete payment within 5 minutes.", response);
     }
@@ -40,16 +56,5 @@ public class AppointmentController {
         AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request);
         return ApiResponse.success(200, "Payment successful and appointment scheduled", response);
     }
-
-    @PostMapping("/slots/release")
-    public ApiResponse<Void> releaseSlot(@Valid @RequestBody BookSlotRequest request) {
-        appointmentService.cancelOrReleaseSlot(request.getSlotId(), request.getPatientId());
-        return ApiResponse.success(200, "The booking has been successfully cancelled.", null);
-    }
-
-    @PostMapping("/slots/generate")
-    public ApiResponse<Void> generateSlots() {
-        appointmentService.generateSlots();
-        return ApiResponse.success(200, "Slots created successfully", null);
-    }
 }
+

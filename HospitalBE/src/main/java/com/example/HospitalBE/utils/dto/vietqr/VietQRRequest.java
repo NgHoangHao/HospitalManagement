@@ -1,4 +1,4 @@
-package com.example.HospitalBE.utils.dto;
+package com.example.HospitalBE.utils.dto.vietqr;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

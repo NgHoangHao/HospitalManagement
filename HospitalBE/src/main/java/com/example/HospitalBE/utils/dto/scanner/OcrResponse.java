@@ -1,4 +1,4 @@
-package com.example.HospitalBE.utils.dto;
+package com.example.HospitalBE.utils.dto.scanner;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;

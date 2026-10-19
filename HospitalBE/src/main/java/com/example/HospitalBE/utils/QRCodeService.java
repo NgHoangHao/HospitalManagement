@@ -2,8 +2,8 @@ package com.example.HospitalBE.utils;
 
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
-import com.example.HospitalBE.utils.dto.VietQRRequest;
-import com.example.HospitalBE.utils.dto.VietQRResponse;
+import com.example.HospitalBE.utils.dto.vietqr.VietQRRequest;
+import com.example.HospitalBE.utils.dto.vietqr.VietQRResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -38,9 +38,7 @@ public class QRCodeService {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    public String generateQRCodeDataUrl(Long amount, String addInfo) {
-        return generateQRCodeDataUrl(amount, addInfo, "compact2");
-    }
+
 
     public String generateQRCodeText(Long amount, String addInfo) {
         VietQRResponse response = generateQRCode(amount, addInfo);
@@ -108,8 +106,8 @@ public class QRCodeService {
         return generateQRCode(request);
     }
 
-    public String generateQRCodeDataUrl(Long amount, String addInfo, String template) {
-        VietQRResponse response = generateQRCode(amount, addInfo, template);
+    public String generateQRCodeDataUrl(Long amount, String addInfo) {
+        VietQRResponse response = generateQRCode(amount, addInfo, "compact2");
         if (response != null && "00".equals(response.getCode()) && response.getData() != null) {
             return response.getData().getQrDataURL();
         }
