@@ -6,7 +6,7 @@ import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.patient.entity.Patient;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -39,7 +39,7 @@ public interface AppointmentMapper {
     @Mapping(target = "invoices", ignore = true)
     Appointment toAppointment(
             Patient patient,
-            Schedule schedule,
+            ScheduleAssignment schedule,
             LocalDateTime startTime,
             LocalDateTime endTime,
             AppointmentStatus status,
