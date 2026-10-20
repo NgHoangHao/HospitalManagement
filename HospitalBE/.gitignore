@@ -19,6 +19,9 @@ target/
 *.iml
 *.ipr
 *.md
+!AGENTS.md
+!.agents/**
+
 
 ### NetBeans ###
 /nbproject/private/

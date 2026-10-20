@@ -1,7 +1,10 @@
 package com.example.HospitalBE.cashier.controller;
 
 import com.example.HospitalBE.cashier.dto.request.CashierCreateRequest;
+import com.example.HospitalBE.cashier.dto.response.CashierResponse;
 import com.example.HospitalBE.cashier.service.CashierService;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.common.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,4 +38,12 @@ public class CashierController {
         cashierService.importCashiers(file);
         return ApiResponse.success(HttpStatus.OK.value(), "Cashiers imported successfully", null);
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("get-page")
+    public ApiResponse<PageResponse<CashierResponse>> getCashiers(@RequestBody PageRequest pageRequest) {
+        PageResponse<CashierResponse> response = cashierService.getCashiers(pageRequest);
+        return ApiResponse.success(HttpStatus.OK.value(), "Get cashiers successfully", response);
+    }
 }
+

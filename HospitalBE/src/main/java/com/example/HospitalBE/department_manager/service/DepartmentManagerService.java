@@ -18,11 +18,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
+import com.example.HospitalBE.department_manager.dto.response.DepartmentManagerResponse;
+import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.utils.ExcelHelper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -106,5 +114,49 @@ public class DepartmentManagerService {
             }
             throw new AppException(ErrorCode.IMPORT_DEPARTMENT_MANAGER_FAILED);
         }
+    }
+
+    public PageResponse<DepartmentManagerResponse> getDepartmentManagers(PageRequest pageRequest) {
+        String search = (pageRequest.getSearch() != null && !pageRequest.getSearch().trim().isEmpty())
+                ? pageRequest.getSearch().trim()
+                : null;
+
+        UserStatus userStatus = null;
+        String statusStr = pageRequest.getStatus();
+        if (statusStr != null && !statusStr.trim().isEmpty()) {
+            try {
+                userStatus = UserStatus.valueOf(statusStr.trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new AppException(ErrorCode.INVALID_STATUS);
+            }
+        }
+
+        UUID departmentId = null;
+        if (pageRequest.getFilter() != null && pageRequest.getFilter().containsKey("departmentId")) {
+            String deptIdStr = pageRequest.getFilter().get("departmentId");
+            if (deptIdStr != null && !deptIdStr.trim().isEmpty()) {
+                try {
+                    departmentId = UUID.fromString(deptIdStr.trim());
+                } catch (IllegalArgumentException e) {
+                    throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
+                }
+            }
+        }
+
+        Sort.Direction direction = "ASC".equalsIgnoreCase(pageRequest.getSortDirection())
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                pageRequest.getPage(),
+                pageRequest.getSize(),
+                Sort.by(direction, "user.createdAt")
+        );
+
+        Page<DepartmentManager> managerPage =
+                departmentManagerRepository.findAllDepartmentManagers(search, userStatus, departmentId, pageable);
+        List<DepartmentManagerResponse> responses =
+                departmentManagerMapper.toDepartmentManagerResponseList(managerPage.getContent());
+        return PageResponse.from(managerPage, responses);
     }
 }

@@ -65,7 +65,11 @@ public enum ErrorCode {
     IMPORT_DEPARTMENT_MANAGER_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to import department managers"),
 
     // QR Code
-    QR_CODE_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to generate QR code");
+    QR_CODE_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to generate QR code"),
+
+    // General / Filter
+    INVALID_STATUS(HttpStatus.BAD_REQUEST, "Invalid status");
+
 
     private final HttpStatus status;
     private final String message;

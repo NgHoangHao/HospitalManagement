@@ -1,11 +1,12 @@
 package com.example.HospitalBE.common.page;
 
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Data
@@ -23,12 +24,31 @@ public class PageRequest {
     private String search;
 
     @Builder.Default
-    private String sortBy = "createdAt";
-
-    @Builder.Default
     private String sortDirection = "DESC";
 
-    private Map<String, String> filters;
+    @Builder.Default
+    private Map<String, String> filter = new HashMap<>();
+
+    @JsonIgnore
+    public String getStatus() {
+        if (filter != null) {
+            String status = filter.get("status");
+            if (status != null && !status.isBlank()) {
+                return status;
+            }
+        }
+        return null;
+    }
+
+    @JsonIgnore
+    public Map<String, String> getFilters() {
+        return filter;
+    }
+
+    @JsonIgnore
+    public void setFilters(Map<String, String> filters) {
+        this.filter = filters;
+    }
 
     public int getPage() {
         return Math.max(page, 0);
@@ -42,4 +62,3 @@ public class PageRequest {
         return "ASC".equalsIgnoreCase(sortDirection) ? "ASC" : "DESC";
     }
 }
-
