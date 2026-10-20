@@ -22,13 +22,13 @@ public class EmailService {
         String action;
         if ("LOGIN".equalsIgnoreCase(type)) {
             subject = "Your Login OTP";
-            action = "đăng nhập";
+            action = "login";
         } else if ("REGISTER".equalsIgnoreCase(type)) {
             subject = "Your Register OTP";
-            action = "đăng ký tài khoản";
+            action = "register account";
         } else if ("FORGOT_PASSWORD".equalsIgnoreCase(type)) {
             subject = "Your Password Reset OTP";
-            action = "đặt lại mật khẩu";
+            action = "reset password";
         } else {
             throw new IllegalArgumentException(
                     "Invalid OTP type: " + type

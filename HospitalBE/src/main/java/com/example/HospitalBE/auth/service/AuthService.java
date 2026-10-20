@@ -184,7 +184,6 @@ public class AuthService {
         } catch (Exception e) {
             throw new AppException(ErrorCode.TOKEN_INVALID);
         }
-        
         redisTemplate.delete(REFRESH_TOKEN_PREFIX + username);
     }
 

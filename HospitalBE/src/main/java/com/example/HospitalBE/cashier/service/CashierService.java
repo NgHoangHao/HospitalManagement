@@ -18,9 +18,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import com.example.HospitalBE.utils.ExcelHelper;
 
+import com.example.HospitalBE.cashier.dto.response.CashierResponse;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
+import com.example.HospitalBE.user.enums.UserStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
 
 @Service
 @RequiredArgsConstructor
@@ -91,4 +100,36 @@ public class CashierService {
             throw new AppException(ErrorCode.IMPORT_CASHIER_FAILED);
         }
     }
+
+
+    public PageResponse<CashierResponse> getCashiers(PageRequest pageRequest) {
+        String search = (pageRequest.getSearch() != null && !pageRequest.getSearch().trim().isEmpty())
+                ? pageRequest.getSearch().trim()
+                : null;
+
+        UserStatus userStatus = null;
+        String statusStr = pageRequest.getStatus();
+        if (statusStr != null && !statusStr.trim().isEmpty()) {
+            try {
+                userStatus = UserStatus.valueOf(statusStr.trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new AppException(ErrorCode.INVALID_STATUS);
+            }
+        }
+
+        Sort.Direction direction = "ASC".equalsIgnoreCase(pageRequest.getSortDirection())
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                pageRequest.getPage(),
+                pageRequest.getSize(),
+                Sort.by(direction, "user.createdAt")
+        );
+
+        Page<Cashier> cashierPage = cashierRepository.findAllCashiers(search, userStatus, pageable);
+        List<CashierResponse> responses = cashierMapper.toCashierResponseList(cashierPage.getContent());
+        return PageResponse.from(cashierPage, responses);
+    }
 }
+

@@ -7,6 +7,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
+import com.example.HospitalBE.cashier.dto.response.CashierResponse;
+
 import java.util.List;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
@@ -26,4 +28,21 @@ public interface CashierMapper {
     List<User> toUserList(List<CashierCreateRequest> requests);
     
     List<Cashier> toCashierList(List<CashierCreateRequest> requests);
+
+    @Mapping(target = "userId", source = "userId")
+    @Mapping(target = "employeeCode", source = "employeeCode")
+    @Mapping(target = "fullName", source = "user.fullName")
+    @Mapping(target = "email", source = "user.email")
+    @Mapping(target = "phone", source = "user.phone")
+    @Mapping(target = "dateOfBirth", source = "user.dateOfBirth")
+    @Mapping(target = "gender", source = "user.gender")
+    @Mapping(target = "address", source = "user.address")
+    @Mapping(target = "avatar", source = "user.avatar")
+    @Mapping(target = "status", source = "user.status")
+    @Mapping(target = "createdAt", source = "user.createdAt")
+    @Mapping(target = "updatedAt", source = "user.updatedAt")
+    CashierResponse toCashierResponse(Cashier cashier);
+
+    List<CashierResponse> toCashierResponseList(List<Cashier> cashiers);
 }
+

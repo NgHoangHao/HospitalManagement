@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import com.example.HospitalBE.utils.ExcelHelper;
 
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
+import com.example.HospitalBE.department_manager.dto.response.DepartmentManagerResponse;
+
 @RestController
 @RequestMapping("/api/v1/department-manager")
 @RequiredArgsConstructor
@@ -34,5 +38,13 @@ public class DepartmentManagerController {
         }
         departmentManagerService.importDepartmentManagers(file);
         return ApiResponse.success(HttpStatus.OK.value(), "Department managers imported successfully", null);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping
+    public ApiResponse<PageResponse<DepartmentManagerResponse>> getDepartmentManagers(
+            @ModelAttribute PageRequest pageRequest) {
+        PageResponse<DepartmentManagerResponse> response = departmentManagerService.getDepartmentManagers(pageRequest);
+        return ApiResponse.success(HttpStatus.OK.value(), "Get department managers successfully", response);
     }
 }
