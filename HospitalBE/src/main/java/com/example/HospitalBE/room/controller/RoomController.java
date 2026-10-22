@@ -39,8 +39,8 @@ public class RoomController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<RoomResponse>> updateRoom(@PathVariable UUID roomId, @RequestBody UpdateRoomRequest request){
-        return ResponseEntity.ok(roomService.updateRoom(roomId, request));
+    public ResponseEntity<ApiResponse<RoomResponse>> updateRoom(@PathVariable UUID id, @RequestBody UpdateRoomRequest request){
+        return ResponseEntity.ok(roomService.updateRoom(id, request));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Sidebar } from "@/components/auth/layout/Sidebar";
+import { useSidebarStore } from "@/stores/sidebar-store";
 import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
 import { Footer } from "@/components/auth/layout/Footer";
 import { ServiceStats } from "./ServiceStats";
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 
 export default function ServicePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const collapsed = useSidebarStore((state) => state.collapsed);
 
   // Form modal state
   const [formOpen, setFormOpen] = useState(false);
@@ -95,12 +97,13 @@ export default function ServicePage() {
       <Sidebar
         className={cn(
           "transition-transform duration-300 ease-in-out z-40",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+          collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"
         )}
       />
 
       {/* Main Content Area */}
-      <div className="lg:pl-64 flex flex-col min-h-screen">
+      <div className={`flex flex-col min-h-screen transition-[padding-left] duration-300 ${collapsed ? "lg:pl-0" : "lg:pl-64"}`}>
         <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Sidebar } from "@/components/auth/layout/Sidebar";
+import { useSidebarStore } from "@/stores/sidebar-store";
 import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
 import { Footer } from "@/components/auth/layout/Footer";
 import { DoctorToolbar } from "@/components/doctors/DoctorToolbar";
@@ -19,6 +20,7 @@ import { Stethoscope, RefreshCw } from "lucide-react";
 
 export default function DoctorsDirectoryPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const collapsed = useSidebarStore((state) => state.collapsed);
   const [initialData, setInitialData] = useState<DoctorListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -86,13 +88,11 @@ export default function DoctorsDirectoryPage() {
     <div className="min-h-screen bg-background font-sans antialiased text-foreground">
       {/* Sidebar */}
       <Sidebar
-        className={`transition-transform duration-300 ease-in-out z-40 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-        }`}
+        className={`transition-transform duration-300 ease-in-out z-40 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
       />
 
       {/* Main Container */}
-      <div className="lg:pl-64 flex flex-col min-h-screen">
+      <div className={`flex flex-col min-h-screen transition-[padding-left] duration-300 ${collapsed ? "lg:pl-0" : "lg:pl-64"}`}>
         <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-6">

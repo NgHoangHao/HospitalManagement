@@ -17,9 +17,9 @@ export function RoomGrid({ rooms, onSelectRoom }: RoomGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {rooms.map((room) => (
-        <RoomCard key={room.id} room={room} onClick={onSelectRoom} />
+        <RoomCard key={room.roomId} room={room} onClick={onSelectRoom} />
       ))}
     </div>
   );

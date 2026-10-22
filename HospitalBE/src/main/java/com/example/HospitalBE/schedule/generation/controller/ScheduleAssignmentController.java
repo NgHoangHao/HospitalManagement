@@ -4,7 +4,6 @@ import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.schedule.generation.dto.request.CreateDoctorScheduleRequest;
 import com.example.HospitalBE.schedule.generation.dto.response.ScheduleAssignmentResponse;
 import com.example.HospitalBE.schedule.generation.service.ScheduleDoctorService;
-import jakarta.persistence.Id;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,6 +24,23 @@ public class ScheduleAssignmentController {
     @GetMapping
     public ApiResponse<List<ScheduleAssignmentResponse>> getAllScheduleAssignment(@RequestParam(value = "workDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate workDate){
         return ApiResponse.success(HttpStatus.OK.value(), "Get all schedule successfully", scheduleDoctorService.getAllScheduleDoctor(workDate));
+    }
+
+    /**
+     * Returns the schedules of one room between two dates (inclusive).
+     * Example: /api/v1/schedule-assignment/by-room?roomId=...&startDate=2026-10-19&endDate=2026-10-25
+     */
+    @GetMapping("/by-room")
+    public ApiResponse<List<ScheduleAssignmentResponse>> getRoomSchedules(
+            @RequestParam("roomId") UUID roomId,
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
+    ) {
+        return ApiResponse.success(
+                HttpStatus.OK.value(),
+                "Get room schedules successfully",
+                scheduleDoctorService.getRoomSchedules(roomId, startDate, endDate)
+        );
     }
     @PostMapping
     public ApiResponse<ScheduleAssignmentResponse> createDoctorSchedule(@Valid @RequestBody CreateDoctorScheduleRequest request){

@@ -17,6 +17,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { useAuthStore } from "@/stores/auth-store";
+import { useSidebarStore } from "@/stores/sidebar-store";
 import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 
 interface DashboardHeaderProps {
@@ -29,7 +30,19 @@ export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps)
   const [menuOpen, setMenuOpen] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const currentUser = useAuthStore((state) => state.user);
+  const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
   const { mutate: defaultLogout, isPending } = useLogout();
+
+  const handleMenuClick = () => {
+    // On laptops/desktops the sidebar is always visible by default, so the
+    // menu button collapses it to give the main content the full width.
+    // On smaller screens it opens the off-canvas sidebar instead.
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      toggleCollapsed();
+    } else {
+      onMenuClick?.();
+    }
+  };
 
   const handleLogout = () => {
     if (onLogout) {
@@ -41,20 +54,20 @@ export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps)
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-      <div className="flex h-full items-center justify-between px-4 lg:px-6">
-        <div className="flex items-center gap-3">
+      <div className="flex h-full items-center justify-between gap-3 px-4 lg:px-6">
+        <div className="flex shrink-0 items-center gap-3">
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden text-foreground hover:bg-muted"
-            onClick={onMenuClick}
-            aria-label="Toggle menu"
+            className="text-foreground hover:bg-muted"
+            onClick={handleMenuClick}
+            aria-label="Toggle sidebar menu"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
 
-        <div className="relative w-full max-w-md hidden md:block">
+        <div className="relative hidden w-full max-w-md flex-1 md:block">
           <Search
             className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -68,7 +81,7 @@ export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps)
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -107,8 +120,8 @@ export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps)
                   : "JC"}
               </AvatarFallback>
             </Avatar>
-            <div className="text-left hidden sm:block">
-              <p className="text-sm font-semibold text-foreground leading-tight">
+            <div className="text-left hidden sm:block min-w-0 max-w-[140px]">
+              <p className="text-sm font-semibold text-foreground leading-tight truncate">
                 {currentUser?.fullName || "James Curtis"}
               </p>
               <p className="text-xs text-muted-foreground font-medium">

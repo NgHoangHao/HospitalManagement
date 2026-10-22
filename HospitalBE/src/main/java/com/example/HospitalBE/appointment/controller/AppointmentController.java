@@ -30,8 +30,8 @@ import java.util.UUID;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
-    private final UserRepository userRepository;
-    private final JwtUtil jwtUtil;
+    // private final UserRepository userRepository;
+    // private final JwtUtil jwtUtil;
 
     @GetMapping("/slots/room/{roomId}")
     public ApiResponse<List<AppointmentSlot>> getSlotsByRoom(@PathVariable UUID roomId) {

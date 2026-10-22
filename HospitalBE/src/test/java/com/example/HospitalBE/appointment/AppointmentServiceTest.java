@@ -13,9 +13,8 @@ import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
-import com.example.HospitalBE.schedule.generation.entity.Schedule;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
-import com.example.HospitalBE.schedule.generation.repository.ScheduleRepository;
 import com.example.HospitalBE.utils.MBBankService;
 import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,10 +106,9 @@ class AppointmentServiceTest {
 
         BookSlotRequest request = BookSlotRequest.builder()
                 .slotId(slotId)
-                .patientId(patientId1)
                 .build();
 
-        BookSlotResponse response = appointmentService.bookSlot(request);
+        BookSlotResponse response = appointmentService.bookSlot(request, patientId1);
 
         assertNotNull(response);
         assertEquals(AppointmentStatus.LOCKED, response.getStatus());
@@ -133,10 +131,9 @@ class AppointmentServiceTest {
 
         BookSlotRequest request = BookSlotRequest.builder()
                 .slotId(slotId)
-                .patientId(patientId2)
                 .build();
 
-        AppException ex = assertThrows(AppException.class, () -> appointmentService.bookSlot(request));
+        AppException ex = assertThrows(AppException.class, () -> appointmentService.bookSlot(request, patientId2));
         assertEquals(ErrorCode.SLOT_ALREADY_LOCKED, ex.getErrorCode());
         verify(lock).unlock();
     }
@@ -166,7 +163,7 @@ class AppointmentServiceTest {
                 .build();
         when(mbBankService.fetchTodayTransactions()).thenReturn(List.of(tx));
 
-        Schedule schedule = new Schedule();
+        ScheduleAssignment schedule = new ScheduleAssignment();
         schedule.setId(scheduleId);
         when(scheduleRepository.findById(scheduleId)).thenReturn(Optional.of(schedule));
 
