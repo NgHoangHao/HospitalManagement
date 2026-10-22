@@ -17,6 +17,9 @@ public class EmailService {
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
 
+    @org.springframework.beans.factory.annotation.Value("${spring.mail.username}")
+    private String mailFrom;
+
     public void sendOtpEmail(String toEmail, String otp, String type) throws MessagingException {
         String subject;
         String action;
@@ -103,6 +106,7 @@ public class EmailService {
             """.formatted(action, otp);
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        helper.setFrom(mailFrom);
         helper.setTo(toEmail);
         helper.setSubject(subject);
         helper.setText(html, true);
@@ -111,6 +115,7 @@ public class EmailService {
 
     public void sendSetupPasswordEmail(String toEmail, String tempPassword, String token) {
         SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(mailFrom);
         message.setTo(toEmail);
         message.setSubject("Welcome to Hospital Management System - Activate Your Account");
         String link = frontendUrl + "/set-password?token=" + token;
