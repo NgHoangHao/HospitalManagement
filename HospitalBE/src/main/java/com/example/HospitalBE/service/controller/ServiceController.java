@@ -21,7 +21,7 @@ public class ServiceController {
 
     private final ServiceService serviceService;
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'CASHIER', 'DEPARTMENT-MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'CASHIER', 'DEPARTMENTMANAGER')")
     @GetMapping("/get-all")
     public ResponseEntity<ApiResponse<List<ServiceResponse>>> getAllServices(
             @RequestParam(value = "departmentId", required = false) UUID departmentId,
@@ -30,7 +30,7 @@ public class ServiceController {
         return ResponseEntity.ok(serviceService.getAllServices(departmentId, isActive));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'CASHIER', 'DEPARTMENT-MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'CASHIER', 'DEPARTMENTMANAGER')")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ServiceResponse>> getServiceById(@PathVariable("id") UUID serviceId) {
         return ResponseEntity.ok(serviceService.getServiceById(serviceId));
