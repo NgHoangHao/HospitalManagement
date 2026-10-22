@@ -35,6 +35,12 @@ public class Payment {
     @Column(length = 255)
     private String transactionId;
 
+    @Column(length = 255)
+    private boolean isSuccess;
+
+    @Column(length = 255)
+    private String reason;
+
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private PaymentStatus status;

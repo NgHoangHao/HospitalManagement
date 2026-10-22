@@ -77,7 +77,7 @@ public class MBBankService {
             return Collections.emptyList();
         } catch (Exception e) {
             log.error("Failed to fetch MBBank transactions: {}", e.getMessage(), e);
-            throw new BusinessException("Lỗi kết nối tới ngân hàng MBBank: " + e.getMessage());
+            throw new BusinessException("Failed to connect to MBBank: " + e.getMessage());
         }
     }
 }

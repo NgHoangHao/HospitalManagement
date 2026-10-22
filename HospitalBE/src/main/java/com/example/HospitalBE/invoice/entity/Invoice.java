@@ -23,12 +23,8 @@ public class Invoice {
     private UUID invoiceId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "patient_id", nullable = false)
+    @JoinColumn(name = "patient_id")
     private Patient patient;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "appointment_id")
-    private Appointment appointment;
 
     @Column(precision = 18, scale = 2)
     private BigDecimal totalAmount;
