@@ -5,10 +5,12 @@ import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
+import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
 import com.example.HospitalBE.appointment.service.AppointmentService;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.response.ApiResponse;
+import com.example.HospitalBE.department_manager.service.CurrentDepartmentManagerService;
 import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.user.repository.UserRepository;
 import com.example.HospitalBE.utils.JwtUtil;
@@ -30,6 +32,7 @@ import java.util.UUID;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final CurrentDepartmentManagerService currentDepartmentManagerService;
     // private final UserRepository userRepository;
     // private final JwtUtil jwtUtil;
 
@@ -51,9 +54,28 @@ public class AppointmentController {
     }
 
     @PostMapping("/slots/confirm-payment")
-    public ApiResponse<AppointmentResponse> confirmPayment(@Valid @RequestBody ConfirmPaymentRequest request) {
-        AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request);
+    @PreAuthorize("hasRole('PATIENT')")
+    public ApiResponse<AppointmentResponse> confirmPayment(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ConfirmPaymentRequest request
+    ) {
+        // The patient is taken from the token: a caller can only confirm its own reservation,
+        // which keeps non-patient roles (e.g. DEPARTMENTMANAGER) from creating appointments.
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request, patientId);
         return ApiResponse.success(200, "Payment successful and appointment scheduled", response);
+    }
+
+    /**
+     * Read-only list of the current department manager's appointments.
+     * Booking and payment are patient-only, so this is the only access a manager gets.
+     */
+    @GetMapping("/department")
+    @PreAuthorize("hasRole('DEPARTMENTMANAGER')")
+    public ApiResponse<List<DepartmentAppointmentResponse>> getDepartmentAppointments() {
+        UUID departmentId = currentDepartmentManagerService.findScopeDepartmentId();
+        return ApiResponse.success(200, "Department appointments fetched successfully",
+                appointmentService.getAppointmentsByDepartment(departmentId));
     }
 }
 

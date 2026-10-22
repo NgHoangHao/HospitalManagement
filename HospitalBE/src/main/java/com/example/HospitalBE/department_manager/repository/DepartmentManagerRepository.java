@@ -9,10 +9,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface DepartmentManagerRepository extends JpaRepository<DepartmentManager, UUID> {
+
+    @Query("""
+        SELECT dm FROM DepartmentManager dm
+        JOIN FETCH dm.user u
+        LEFT JOIN FETCH dm.department d
+        WHERE u.email = :email
+    """)
+    Optional<DepartmentManager> findByUser_Email(@Param("email") String email);
 
     @Query(
         value = """

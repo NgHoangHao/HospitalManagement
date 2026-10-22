@@ -3,6 +3,7 @@ package com.example.HospitalBE.appointment.mapper;
 import com.example.HospitalBE.appointment.dto.request.AppointmentSlot;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
+import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.patient.entity.Patient;
@@ -24,6 +25,24 @@ public interface AppointmentMapper {
     AppointmentResponse toAppointmentResponse(Appointment appointment);
 
     List<AppointmentResponse> toAppointmentResponseList(List<Appointment> appointments);
+
+    /**
+     * Staff-facing projection used by the department manager, which needs the doctor/room
+     * context and the patient's name but not the patient's own booking payload.
+     */
+    @Mapping(target = "appointmentId", source = "appointmentId")
+    @Mapping(target = "patientId", source = "patient.userId")
+    @Mapping(target = "patientName", source = "patient.user.fullName")
+    @Mapping(target = "scheduleId", source = "schedule.id")
+    @Mapping(target = "doctorId", source = "schedule.doctor.userId")
+    @Mapping(target = "doctorName", source = "schedule.doctor.user.fullName")
+    @Mapping(target = "departmentId", source = "schedule.department.departmentId")
+    @Mapping(target = "departmentName", source = "schedule.department.departmentName")
+    @Mapping(target = "roomId", source = "schedule.room.roomId")
+    @Mapping(target = "roomNumber", source = "schedule.room.roomNumber")
+    DepartmentAppointmentResponse toDepartmentAppointmentResponse(Appointment appointment);
+
+    List<DepartmentAppointmentResponse> toDepartmentAppointmentResponseList(List<Appointment> appointments);
 
     @Mapping(target = "appointmentId", ignore = true)
     @Mapping(target = "patient", source = "patient")

@@ -11,9 +11,20 @@ interface AddDoctorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddDoctor: (doctor: DoctorCreateInput) => Promise<void>;
+  /**
+   * Department the new doctor is locked to (department manager workspace).
+   * When set, the department selector is replaced by a read-only field and the
+   * department list is not fetched.
+   */
+  lockedDepartment?: { departmentId: string; departmentName: string } | null;
 }
 
-export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalProps) {
+export function AddDoctorModal({
+  isOpen,
+  onClose,
+  onAddDoctor,
+  lockedDepartment,
+}: AddDoctorModalProps) {
   // ── Form State ─────────────────────────────────────────────────────────────
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,7 +36,8 @@ export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalP
   const [licenseNumber, setLicenseNumber] = useState("");
   const [experienceYears, setExperienceYears] = useState(5);
   const [monthlyTargetHours, setMonthlyTargetHours] = useState(160);
-  const [departmentId, setDepartmentId] = useState("");
+  const lockedDepartmentId = lockedDepartment?.departmentId;
+  const [departmentId, setDepartmentId] = useState(lockedDepartmentId ?? "");
   const [avatar, setAvatar] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
@@ -41,9 +53,20 @@ export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalP
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Keep the form bound to the manager's department when it changes.
+  const [syncedDepartmentId, setSyncedDepartmentId] = useState(lockedDepartmentId);
+  if (lockedDepartmentId !== syncedDepartmentId) {
+    setSyncedDepartmentId(lockedDepartmentId);
+    if (lockedDepartmentId) {
+      setDepartmentId(lockedDepartmentId);
+      setLoadingDepartments(false);
+      setDepartmentError(null);
+    }
+  }
+
   // ── Load live departments on open ─────────────────────────────────────────
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !lockedDepartmentId) {
       let cancelled = false;
       setLoadingDepartments(true);
       setDepartmentError(null);
@@ -54,8 +77,8 @@ export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalP
           if (!cancelled) {
             const depts = data ?? [];
             setDepartments(depts);
-            if (depts.length > 0 && !departmentId) {
-              setDepartmentId(depts[0].departmentId);
+            if (depts.length > 0) {
+              setDepartmentId((current) => current || depts[0].departmentId);
             }
             setLoadingDepartments(false);
           }
@@ -71,7 +94,7 @@ export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalP
         cancelled = true;
       };
     }
-  }, [isOpen]);
+  }, [isOpen, lockedDepartmentId]);
 
   // ── Escape key listener ───────────────────────────────────────────────────
   useEffect(() => {
@@ -142,6 +165,7 @@ export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalP
     setExperienceYears(5);
     setMonthlyTargetHours(160);
     if (departments.length > 0) setDepartmentId(departments[0].departmentId);
+    if (lockedDepartment) setDepartmentId(lockedDepartment.departmentId);
     setAvatar(null);
     if (avatarPreview) {
       URL.revokeObjectURL(avatarPreview);
@@ -195,7 +219,7 @@ export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalP
         fieldErrs.licenseNumber = "Số chứng chỉ hành nghề này đã tồn tại.";
         setApiError("Số CCHN đã tồn tại trên hệ thống. Vui lòng kiểm tra lại.");
       } else if (status === 403) {
-        setApiError("Bạn không có quyền hạn quản trị (ADMIN) để tạo bác sĩ.");
+        setApiError("Bạn không có quyền quản lý bác sĩ của khoa này.");
       } else if (status === 404) {
         setApiError("Khoa đã chọn không tồn tại hoặc đã bị xóa.");
       } else if (status === 400) {
@@ -398,25 +422,32 @@ export function AddDoctorModal({ isOpen, onClose, onAddDoctor }: AddDoctorModalP
             <div>
               <label className="block text-xs font-bold text-foreground mb-1 flex items-center justify-between">
                 <span>Khoa trực thuộc *</span>
-                {loadingDepartments && <span className="text-[10px] text-muted-foreground font-normal">Đang tải...</span>}
+                {!lockedDepartment && loadingDepartments && <span className="text-[10px] text-muted-foreground font-normal">Đang tải...</span>}
               </label>
               <div className="relative">
-                <select
-                  value={departmentId}
-                  onChange={(e) => setDepartmentId(e.target.value)}
-                  disabled={loadingDepartments || departments.length === 0}
-                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden cursor-pointer disabled:opacity-50"
-                >
-                  {departments.length === 0 ? (
-                    <option value="">-- Không có khoa nào --</option>
-                  ) : (
-                    departments.map((dept) => (
-                      <option key={dept.departmentId} value={dept.departmentId}>
-                        {dept.departmentName}
-                      </option>
-                    ))
-                  )}
-                </select>
+                {lockedDepartment ? (
+                  <div className="w-full rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-foreground flex items-center gap-2">
+                    <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span className="truncate">{lockedDepartment.departmentName}</span>
+                  </div>
+                ) : (
+                  <select
+                    value={departmentId}
+                    onChange={(e) => setDepartmentId(e.target.value)}
+                    disabled={loadingDepartments || departments.length === 0}
+                    className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden cursor-pointer disabled:opacity-50"
+                  >
+                    {departments.length === 0 ? (
+                      <option value="">-- Không có khoa nào --</option>
+                    ) : (
+                      departments.map((dept) => (
+                        <option key={dept.departmentId} value={dept.departmentId}>
+                          {dept.departmentName}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                )}
               </div>
               {departmentError && (
                 <p className="text-[11px] text-destructive mt-1 font-medium">{departmentError}</p>

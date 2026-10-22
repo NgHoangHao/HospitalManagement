@@ -5,26 +5,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  Calendar,
   Users,
   Stethoscope,
-  Building2,
   CalendarDays,
-  Box,
-  MessageSquare,
-  CreditCard,
   LogOut,
   Star,
-  ChevronRight,
 } from "lucide-react";
-import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
+import { useLogout } from "@/features/auth/hooks/useAuth";
 import Image from "next/image";
 
 const navigation = [
   { name: "Dashboard", href: "/department-manager", icon: LayoutDashboard },
-  { name: "Patients", href: "/department-manager/patient-management", icon: Users },
   { name: "Doctors", href: "/department-manager/doctor-management", icon: Stethoscope },
+  { name: "Schedule", href: "/department-manager/schedule", icon: CalendarDays },
+  { name: "Patients", href: "/department-manager/patient-management", icon: Users },
 ];
 
 interface SidebarProps {
@@ -33,6 +28,11 @@ interface SidebarProps {
 
 export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
+
+  const handleLogout = () => {
+    logout();
+  };
 
   return (
     <aside
@@ -43,7 +43,7 @@ export function Sidebar({ className }: SidebarProps) {
     >
       <div className="flex h-full flex-col">
         <div className="flex h-16 items-center justify-between px-5 border-b border-sidebar-border">
-          <Link href="/admin" className="flex items-center gap-3">
+          <Link href="/department-manager" className="flex items-center gap-3">
             <Image src="/icon.png" alt="Logo" width={32} height={32} className="rounded-xl" />
             <span className="font-bold text-xl text-sidebar-foreground tracking-tight">
               SMARTCARE
@@ -105,12 +105,16 @@ export function Sidebar({ className }: SidebarProps) {
             </button>
           </div>
 
-          <button className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors">
+          <button
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-60 cursor-pointer"
+          >
             <LogOut
               className="h-5 w-5 text-sidebar-foreground/50"
               aria-hidden="true"
             />
-            Sign Out
+            {isLoggingOut ? "Signing out..." : "Sign Out"}
           </button>
         </div>
       </div>

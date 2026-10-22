@@ -104,6 +104,8 @@ public interface UserMapper {
     @Mapping(target = "address",      source = "user.address")
     @Mapping(target = "avatar",       source = "user.avatar")
     @Mapping(target = "employeeCode", source = "departmentManager.employeeCode")
+    @Mapping(target = "departmentId", source = "departmentManager.department.departmentId")
+    @Mapping(target = "departmentName", source = "departmentManager.department.departmentName")
     @Mapping(
             target = "roles",
             expression = "java(user.getRoles().stream()"

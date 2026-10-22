@@ -95,6 +95,8 @@ public sealed interface GetMeResponse
             String       avatar,
             String       specialty,
             String       employeeCode,
+            UUID         departmentId,
+            String       departmentName,
             List<String>   roles
     ) implements GetMeResponse {}
 }

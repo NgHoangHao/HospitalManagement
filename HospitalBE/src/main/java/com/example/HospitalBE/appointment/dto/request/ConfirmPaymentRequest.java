@@ -13,11 +13,8 @@ import java.util.UUID;
 @Builder
 public class ConfirmPaymentRequest {
 
-    @NotBlank(message = "Slot ID không được để trống")
+    @NotBlank(message = "Slot ID is required")
     private String slotId;
-
-    @NotNull(message = "Patient ID không được để trống")
-    private UUID patientId;
 
     private String reason;
 }
