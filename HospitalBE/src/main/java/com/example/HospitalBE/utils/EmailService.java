@@ -17,7 +17,9 @@ public class EmailService {
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
 
-    @org.springframework.beans.factory.annotation.Value("${spring.mail.username}")
+    // Defaulted so a missing spring.mail.username does not fail application startup;
+    // the mail server will reject an invalid sender only when a mail is actually sent.
+    @org.springframework.beans.factory.annotation.Value("${spring.mail.username:no-reply@localhost}")
     private String mailFrom;
 
     public void sendOtpEmail(String toEmail, String otp, String type) throws MessagingException {
