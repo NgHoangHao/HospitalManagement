@@ -36,7 +36,6 @@ public interface AppointmentMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "medicalRecord", ignore = true)
-    @Mapping(target = "invoices", ignore = true)
     Appointment toAppointment(
             Patient patient,
             ScheduleAssignment schedule,

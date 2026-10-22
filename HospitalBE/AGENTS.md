@@ -27,3 +27,20 @@ Mọi API được xây dựng trong dự án bắt buộc phải tuân thủ ng
   throw new AppException(ErrorCode.USER_NOT_FOUND);
   ```
 - **Không tự ý try-catch** rồi trả về response lỗi thủ công qua `ResponseEntity` trong Controller. Mọi ngoại lệ `AppException` sẽ được bắt và chuẩn hóa tự động qua [`GlobalExceptionHandler`](file:///e:/HospitalProject/HospitalManagement/HospitalBE/src/main/java/com/example/HospitalBE/common/exception/GlobalExceptionHandler.java).
+
+## 3. Ngôn ngữ cho Message, Log và Thông báo (English Only)
+- Tất cả các **message response**, **validation error message** (trong Bean Validation như `@NotBlank`, `@NotNull`, `@NotEmpty`, `@PositiveOrZero`,...), **log message** (SLF4J `log.info`, `log.error`, `log.warn`,...), và các chuỗi thông báo trong mã nguồn **BẮT BUỘC viết hoàn toàn bằng tiếng Anh (English)**.
+- Tuyệt đối không sử dụng tiếng Việt trong log, message trả về từ API hay message validation.
+  ```java
+  // Ví dụ ĐÚNG:
+  @NotNull(message = "Appointment ID cannot be null")
+  private UUID appointmentId;
+
+  log.info("Invoice created successfully id={}, totalAmount={}", savedInvoice.getInvoiceId(), totalAmount);
+  return ApiResponse.success(HttpStatus.CREATED.value(), "Invoice created successfully", response);
+
+  // Ví dụ SAI:
+  @NotNull(message = "Appointment ID không được để trống") // KHÔNG DÙNG TIẾNG VIỆT
+  log.info("Tạo hóa đơn thành công..."); // KHÔNG DÙNG TIẾNG VIỆT
+  return ApiResponse.success(200, "Tạo hóa đơn thành công", response); // KHÔNG DÙNG TIẾNG VIỆT
+  ```
