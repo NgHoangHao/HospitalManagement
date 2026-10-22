@@ -153,3 +153,26 @@ export interface DoctorChatMessage {
     url?: string;
   };
 }
+
+export type AssignmentType = 'ROOM_ASSIGNED' | 'HOSPITAL_DUTY';
+
+export type AssignmentStatus = 'GENERATED' | 'MANUAL' | 'PUBLISHED' | 'CANCELLED';
+
+export interface DoctorScheduleResponse {
+  scheduleId: string;
+  workDate: string; // ISO format: "YYYY-MM-DD"
+  shiftId: string;
+  shiftCode: string;
+  shiftName: string;
+  shiftStartTime: string; // "HH:mm:ss" or "HH:mm"
+  shiftEndTime: string;   // "HH:mm:ss" or "HH:mm"
+  departmentId?: string;
+  departmentName?: string;
+  roomId?: string;
+  roomNumber?: string;
+  roomName?: string;
+  assignmentType: AssignmentType;
+  workingMinutes?: number;
+  overtime?: boolean;
+  status: AssignmentStatus;
+}

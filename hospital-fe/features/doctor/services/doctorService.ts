@@ -13,6 +13,7 @@ import {
   mockAppointments,
   mockDoctorChatMessages,
 } from '../data/mockDoctorData';
+import { doctorScheduleService } from './doctorScheduleService';
 
 const STORAGE_KEYS = {
   PROFILE: 'medlink_doctor_profile',
@@ -149,4 +150,10 @@ export const doctorService = {
   getPastSessions(): ConsultationSession[] {
     return getStorage<ConsultationSession[]>(STORAGE_KEYS.SESSIONS, []);
   },
+
+  async getDoctorSchedule(from?: string, to?: string) {
+    return doctorScheduleService.getDoctorSchedule({ from, to });
+  },
 };
+
+export { doctorScheduleService };

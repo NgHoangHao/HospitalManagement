@@ -8,8 +8,10 @@ import { Sidebar } from "@/components/department-manager/layout/Sidebar";
 import { DashboardHeader } from "@/components/department-manager/layout/Header";
 import { Footer } from "@/components/department-manager/layout/Footer";
 
-import { DoctorProfileHero } from "@/components/doctors/DoctorProfileHero";
-import { DoctorAboutCard } from "@/components/doctors/DoctorAboutCard";
+// Components moved to features/doctor/components on main; this page only renders the
+// API-backed profile sections, the rest are empty states (see below).
+import { DoctorProfileHero } from "@/features/doctor/components/DoctorProfileHero";
+import { DoctorAboutCard } from "@/features/doctor/components/DoctorAboutCard";
 
 import { useDepartmentDoctor } from "@/features/department-manager/hooks/useDepartmentDoctors";
 import {

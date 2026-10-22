@@ -75,7 +75,7 @@ public class DoctorController {
         return ApiResponse.success(HttpStatus.OK.value(), "Doctor activated successfully", null);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('DOCTOR')")
     @GetMapping("/schedule")
     public ApiResponse<List<DoctorScheduleResponse>> getDoctorSchedule(
             @AuthenticationPrincipal Jwt jwt,

@@ -17,6 +17,7 @@ import {
   ChevronRight,
   CircleDot,
   Radio,
+  CalendarDays,
 } from 'lucide-react';
 import { DoctorStatus } from '@/features/doctor/types';
 
@@ -49,6 +50,12 @@ const navItems = [
     label: 'Appointments',
     href: '/doctor/appointments',
     icon: Calendar,
+    badge: null,
+  },
+  {
+    label: 'Schedule',
+    href: '/doctor/schedule',
+    icon: CalendarDays,
     badge: null,
   },
   {
