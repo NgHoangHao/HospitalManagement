@@ -7,14 +7,14 @@ import { Sidebar } from "@/components/department-manager/layout/Sidebar";
 import { DashboardHeader } from "@/components/department-manager/layout/Header";
 import { Footer } from "@/components/department-manager/layout/Footer";
 
-import { DoctorProfileHero } from "@/components/doctors/DoctorProfileHero";
-import { AppointmentScheduleWidget } from "@/components/doctors/AppointmentScheduleWidget";
-import { DoctorAboutCard } from "@/components/doctors/DoctorAboutCard";
-import { PatientOverviewChart } from "@/components/doctors/PatientOverviewChart";
-import { DoctorPatientsTable } from "@/components/doctors/DoctorPatientsTable";
-import { DoctorPerformanceGauge } from "@/components/doctors/DoctorPerformanceGauge";
-import { DoctorStatTile } from "@/components/doctors/DoctorStatTile";
-import { DoctorFeedbackList } from "@/components/doctors/DoctorFeedbackList";
+import { DoctorProfileHero } from "@/doctor/components/DoctorProfileHero";
+import { AppointmentScheduleWidget } from "@/doctor/components/AppointmentScheduleWidget";
+import { DoctorAboutCard } from "@/doctor/components/DoctorAboutCard";
+import { PatientOverviewChart } from "@/doctor/components/PatientOverviewChart";
+import { DoctorPatientsTable } from "@/doctor/components/DoctorPatientsTable";
+import { DoctorPerformanceGauge } from "@/doctor/components/DoctorPerformanceGauge";
+import { DoctorStatTile } from "@/doctor/components/DoctorStatTile";
+import { DoctorFeedbackList } from "@/doctor/components/DoctorFeedbackList";
 
 import { getDoctorById } from "@/features/admin/services/doctor.service";
 import { DoctorDetail } from "@/features/admin/types/doctor";
