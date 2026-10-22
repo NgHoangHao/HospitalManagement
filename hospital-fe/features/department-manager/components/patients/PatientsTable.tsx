@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { PatientListItem } from "@/features/admin/types/patient";
+import { PatientListItem } from "@/features/department-manager/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -27,7 +27,7 @@ export function PatientsTable({
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-12 text-center shadow-sm">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground mb-3">
-          🔍
+          ðŸ”
         </div>
         <h3 className="text-base font-semibold text-foreground">No patients found</h3>
         <p className="text-xs text-muted-foreground mt-1 max-w-sm">
@@ -145,12 +145,12 @@ export function PatientsTable({
 
                   {/* Admission Date */}
                   <td className="px-4 py-3.5 hidden md:table-cell text-muted-foreground text-xs">
-                    {patient.admissionDate || "—"}
+                    {patient.admissionDate || "â€”"}
                   </td>
 
                   {/* Location */}
                   <td className="px-4 py-3.5 hidden lg:table-cell text-muted-foreground text-xs max-w-[160px] truncate">
-                    {patient.location || "—"}
+                    {patient.location || "â€”"}
                   </td>
 
                   {/* Status */}

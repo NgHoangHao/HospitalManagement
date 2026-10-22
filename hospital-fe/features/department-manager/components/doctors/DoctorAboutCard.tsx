@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { DoctorDetail } from "@/features/admin/types/doctor";
+import { DoctorDetail } from "@/features/department-manager/types/doctor";
 import { Edit3, Share2, Check, MapPin, Phone, Mail, Calendar, UserCheck, DoorOpen } from "lucide-react";
 
 interface DoctorAboutCardProps {

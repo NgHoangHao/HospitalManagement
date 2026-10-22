@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ShieldCheck, Award } from "lucide-react";
-import { PatientDetail } from "@/features/admin/types/patient";
+import { PatientDetail } from "@/features/department-manager/types/patient";
 
 interface PatientDigitalCardProps {
   memberCard: PatientDetail["memberCard"];

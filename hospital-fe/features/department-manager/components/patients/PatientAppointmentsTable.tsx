@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { Calendar } from "lucide-react";
-import { PatientAppointment } from "@/features/admin/types/patient";
+import { PatientAppointment } from "@/features/department-manager/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { cn } from "@/lib/utils";
 
@@ -83,7 +83,7 @@ export function PatientAppointmentsTable({ appointments }: PatientAppointmentsTa
                     <p className="text-xs text-muted-foreground">{apt.department}</p>
                   </td>
                   <td className="px-4 py-3.5 text-xs text-muted-foreground hidden md:table-cell">
-                    {apt.note || "—"}
+                    {apt.note || "â€”"}
                   </td>
                   <td className="px-4 py-3.5">
                     <PatientStatusBadge status={apt.status} />

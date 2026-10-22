@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Phone, Mail, MapPin, HeartHandshake, ShieldCheck } from "lucide-react";
-import { PatientDetail } from "@/features/admin/types/patient";
+import { PatientDetail } from "@/features/department-manager/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 
 interface PatientProfileHeaderProps {
@@ -37,7 +37,7 @@ export function PatientProfileHeader({ patient }: PatientProfileHeaderProps) {
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                {patient.gender} • {patient.age} yrs • DOB: {patient.dob}
+                {patient.gender} â€¢ {patient.age} yrs â€¢ DOB: {patient.dob}
               </p>
             </div>
 

@@ -13,19 +13,9 @@ export function DepartmentFilterTabs({
   selectedDepartment,
   onSelectDepartment,
 }: DepartmentFilterTabsProps) {
-  // Ensure default required tabs exist
-  const defaultTabs = [
-    "All",
-    "General Medicine",
-    "Pediatrics",
-    "Cardiology",
-    "Orthopedics",
-    "Dermatology",
-    "Neurology",
-  ];
-
-  // Merge extra departments naturally
-  const allTabs = Array.from(new Set([...defaultTabs, ...departments]));
+  // The backend already scopes the list to the manager's department, so the tabs
+  // only contain what is actually present in the data (plus "All").
+  const allTabs = Array.from(new Set(["All", ...departments.filter(Boolean)]));
 
   return (
     <div className="w-full overflow-x-auto no-scrollbar scroll-smooth py-1">

@@ -76,7 +76,7 @@ export function DeactivateDoctorModal({
       if (status === 404) {
         setApiError("Không tìm thấy thông tin bác sĩ trên hệ thống (Mã lỗi: 404).");
       } else if (status === 403) {
-        setApiError("Bạn không có quyền hạn quản trị (ADMIN) để ngừng hoạt động bác sĩ này.");
+        setApiError("Bạn không có quyền ngừng hoạt động bác sĩ này.");
       } else if (status === 401) {
         setApiError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
       } else if (status === 400) {

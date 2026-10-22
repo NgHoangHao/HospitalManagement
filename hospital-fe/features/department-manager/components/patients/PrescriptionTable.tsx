@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Pill } from "lucide-react";
-import { Medication } from "@/features/admin/types/patient";
+import { Medication } from "@/features/department-manager/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 
 interface PrescriptionTableProps {

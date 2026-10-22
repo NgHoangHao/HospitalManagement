@@ -29,6 +29,11 @@ export interface EditDoctorModalProps {
   doctorId: string | null;
   initialDoctor?: DoctorDetail | null;
   onSuccess: () => void;
+  /**
+   * Department the doctor is locked to (department manager workspace).
+   * When set, the department list is not fetched and the selector is read-only.
+   */
+  lockedDepartment?: { departmentId: string; departmentName: string } | null;
 }
 
 /** Parses dateOfBirth from API (ISO, array, or string) to HTML input YYYY-MM-DD */
@@ -78,6 +83,7 @@ export function EditDoctorModal({
   doctorId,
   initialDoctor,
   onSuccess,
+  lockedDepartment,
 }: EditDoctorModalProps) {
   // ── Form State ─────────────────────────────────────────────────────────────
   const [fullName, setFullName] = useState("");
@@ -128,7 +134,7 @@ export function EditDoctorModal({
     );
     setExperienceYears(doc.experienceYears ?? 0);
     setMonthlyTargetHours(doc.monthlyTargetHours ?? 160);
-    setDepartmentId(doc.departmentId || "");
+    setDepartmentId(lockedDepartment?.departmentId || doc.departmentId || "");
 
     const avatarUrl = doc.avatar || "";
     setOriginalAvatarUrl(avatarUrl);
@@ -141,27 +147,24 @@ export function EditDoctorModal({
     if (!isOpen || !doctorId) return;
 
     let cancelled = false;
-    setApiError(null);
-    setFieldApiErrors({});
-    setFormErrors({});
-    setLoadError(null);
 
     // 1. Load departments
-    setLoadingDepartments(true);
-    departmentService
-      .getDepartments()
-      .then((data) => {
-        if (!cancelled) {
-          setDepartments(data ?? []);
-          setLoadingDepartments(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setDepartmentError("Không thể tải danh sách khoa từ máy chủ.");
-          setLoadingDepartments(false);
-        }
-      });
+    if (!lockedDepartment) {
+      departmentService
+        .getDepartments()
+        .then((data) => {
+          if (!cancelled) {
+            setDepartments(data ?? []);
+            setLoadingDepartments(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setDepartmentError("Không thể tải danh sách khoa từ máy chủ.");
+            setLoadingDepartments(false);
+          }
+        });
+    }
 
     // 2. Load Doctor Details
     // If initialDoctor has full fields (including licenseNumber and departmentId), populate immediately
@@ -198,7 +201,7 @@ export function EditDoctorModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, doctorId, initialDoctor]);
+  }, [isOpen, doctorId, initialDoctor, lockedDepartment]);
 
   // ── Escape key listener ───────────────────────────────────────────────────
   useEffect(() => {
@@ -561,38 +564,45 @@ export function EditDoctorModal({
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-bold text-foreground">Khoa trực thuộc *</label>
-                  {loadingDepartments && (
+                  {!lockedDepartment && loadingDepartments && (
                     <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                       <Loader2 className="h-3 w-3 animate-spin" /> Đang tải khoa...
                     </span>
                   )}
                 </div>
                 <div className="relative">
-                  <select
-                    required
-                    value={departmentId}
-                    onChange={(e) => {
-                      setDepartmentId(e.target.value);
-                      if (formErrors.departmentId) {
-                        setFormErrors((prev) => ({ ...prev, departmentId: "" }));
-                      }
-                    }}
-                    disabled={loadingDepartments || departments.length === 0}
-                    className={`w-full rounded-xl border bg-card px-3.5 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer ${
-                      formErrors.departmentId
-                        ? "border-rose-500 ring-2 ring-rose-500/20"
-                        : "border-border"
-                    }`}
-                  >
-                    <option value="" disabled>
-                      {loadingDepartments ? "Đang tải danh sách khoa..." : "-- Chọn khoa phòng --"}
-                    </option>
-                    {departments.map((dept) => (
-                      <option key={dept.departmentId} value={dept.departmentId}>
-                        {dept.departmentName}
+                  {lockedDepartment ? (
+                    <div className="w-full rounded-xl border border-border bg-muted/40 px-3.5 py-2 text-xs text-foreground flex items-center gap-2">
+                      <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                      <span className="truncate">{lockedDepartment.departmentName}</span>
+                    </div>
+                  ) : (
+                    <select
+                      required
+                      value={departmentId}
+                      onChange={(e) => {
+                        setDepartmentId(e.target.value);
+                        if (formErrors.departmentId) {
+                          setFormErrors((prev) => ({ ...prev, departmentId: "" }));
+                        }
+                      }}
+                      disabled={loadingDepartments || departments.length === 0}
+                      className={`w-full rounded-xl border bg-card px-3.5 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer ${
+                        formErrors.departmentId
+                          ? "border-rose-500 ring-2 ring-rose-500/20"
+                          : "border-border"
+                      }`}
+                    >
+                      <option value="" disabled>
+                        {loadingDepartments ? "Đang tải danh sách khoa..." : "-- Chọn khoa phòng --"}
                       </option>
-                    ))}
-                  </select>
+                      {departments.map((dept) => (
+                        <option key={dept.departmentId} value={dept.departmentId}>
+                          {dept.departmentName}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 {formErrors.departmentId && (
                   <p className="mt-1 text-[11px] text-rose-500">{formErrors.departmentId}</p>

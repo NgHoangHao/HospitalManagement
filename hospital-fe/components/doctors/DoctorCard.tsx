@@ -12,9 +12,20 @@ interface DoctorCardProps {
   onEdit?: (doctor: DoctorListItem) => void;
   onDeactivate?: (doctor: DoctorListItem) => void;
   onActivate?: (doctor: DoctorListItem) => void;
+  /** Route prefix for the doctor detail page. Defaults to the admin workspace. */
+  detailsBasePath?: string;
 }
 
-export function DoctorCard({ doctor, onAssignPatient, onEdit, onDeactivate, onActivate }: DoctorCardProps) {
+export function DoctorCard({
+  doctor,
+  onAssignPatient,
+  onEdit,
+  onDeactivate,
+  onActivate,
+  detailsBasePath = "/admin/doctor-management",
+}: DoctorCardProps) {
+  const detailsHref = `${detailsBasePath}/${doctor.id}`;
+
   const [imgError, setImgError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -34,7 +45,7 @@ export function DoctorCard({ doctor, onAssignPatient, onEdit, onDeactivate, onAc
     const shareData = {
       title: doctor.name,
       text: `${doctor.name} - ${doctor.specialty} (${doctor.department})`,
-      url: window.location.origin + `/admin/doctor-management/${doctor.id}`,
+      url: window.location.origin + detailsHref,
     };
 
     if (navigator.share) {
@@ -50,7 +61,7 @@ export function DoctorCard({ doctor, onAssignPatient, onEdit, onDeactivate, onAc
   };
 
   const copyUrl = () => {
-    navigator.clipboard.writeText(window.location.origin + `/admin/doctor-management/${doctor.id}`);
+    navigator.clipboard.writeText(window.location.origin + detailsHref);
     setShared(true);
     setTimeout(() => setShared(false), 2000);
   };
@@ -92,7 +103,7 @@ export function DoctorCard({ doctor, onAssignPatient, onEdit, onDeactivate, onAc
           {menuOpen && (
             <div className="absolute right-0 mt-1 w-44 rounded-xl border border-border bg-card p-1.5 shadow-lg z-20 space-y-0.5">
               <Link
-                href={`/admin/doctor-management/${doctor.id}`}
+                href={detailsHref}
                 className="block w-full rounded-lg px-3 py-1.5 text-xs text-left text-foreground hover:bg-muted font-medium"
                 onClick={() => setMenuOpen(false)}
               >
@@ -145,7 +156,7 @@ export function DoctorCard({ doctor, onAssignPatient, onEdit, onDeactivate, onAc
       {/* Main Avatar & Doctor Info */}
       <div className="flex flex-col items-center text-center space-y-3 mb-5">
         <Link
-          href={`/admin/doctor-management/${doctor.id}`}
+          href={detailsHref}
           className="relative h-20 w-20 rounded-full overflow-hidden bg-secondary flex items-center justify-center border-2 border-primary/20 group-hover:border-primary transition-colors"
         >
           {!imgError && doctor.avatar ? (
@@ -164,7 +175,7 @@ export function DoctorCard({ doctor, onAssignPatient, onEdit, onDeactivate, onAc
 
         <div>
           <Link
-            href={`/admin/doctor-management/${doctor.id}`}
+            href={detailsHref}
             className="font-bold text-base text-foreground hover:text-primary transition-colors line-clamp-1"
           >
             {doctor.name}

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Search, Filter, RotateCcw } from "lucide-react";
-import { Gender, PatientType } from "@/features/admin/types/patient";
+import { Gender, PatientType } from "@/features/department-manager/types/patient";
 
 interface PatientsTableToolbarProps {
   searchQuery: string;
@@ -71,10 +71,10 @@ export function PatientsTableToolbar({
               className="rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary transition-colors cursor-pointer"
             >
               <option value="All">Age: All</option>
-              <option value="0-17">0–17 yrs</option>
-              <option value="18-30">18–30 yrs</option>
-              <option value="31-45">31–45 yrs</option>
-              <option value="46-60">46–60 yrs</option>
+              <option value="0-17">0â€“17 yrs</option>
+              <option value="18-30">18â€“30 yrs</option>
+              <option value="31-45">31â€“45 yrs</option>
+              <option value="46-60">46â€“60 yrs</option>
               <option value="61+">61+ yrs</option>
             </select>
           </div>

@@ -3,21 +3,44 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { DoctorListItem } from "@/features/admin/types/doctor";
-import { MoreHorizontal, MessageSquare, Share2, Calendar, Clock, Check, UserPlus } from "lucide-react";
+import { DoctorListItem } from "@/features/department-manager/types/doctor";
+import {
+  MoreHorizontal,
+  MessageSquare,
+  Share2,
+  Calendar,
+  Clock,
+  Check,
+  UserPlus,
+  UserRoundX,
+  UserCheck,
+} from "lucide-react";
 
 interface DoctorCardProps {
   doctor: DoctorListItem;
   onAssignPatient: (doctor: DoctorListItem) => void;
+  onEdit?: (doctor: DoctorListItem) => void;
+  onDeactivate?: (doctor: DoctorListItem) => void;
+  onActivate?: (doctor: DoctorListItem) => void;
+  /** Route prefix for the doctor detail page. */
+  detailsBasePath: string;
 }
 
-export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
+export function DoctorCard({
+  doctor,
+  onAssignPatient,
+  onEdit,
+  onDeactivate,
+  onActivate,
+  detailsBasePath,
+}: DoctorCardProps) {
   const [imgError, setImgError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
 
   const isAvailable = doctor.status === "Available";
+  const detailsHref = `${detailsBasePath}/${doctor.id}`;
 
   // Initials fallback
   const initials = doctor.name
@@ -31,7 +54,7 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
     const shareData = {
       title: doctor.name,
       text: `${doctor.name} - ${doctor.specialty} (${doctor.department})`,
-      url: window.location.origin + `/admin/doctor-management/${doctor.id}`,
+      url: window.location.origin + detailsHref,
     };
 
     if (navigator.share) {
@@ -47,7 +70,7 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
   };
 
   const copyUrl = () => {
-    navigator.clipboard.writeText(window.location.origin + `/admin/doctor-management/${doctor.id}`);
+    navigator.clipboard.writeText(window.location.origin + detailsHref);
     setShared(true);
     setTimeout(() => setShared(false), 2000);
   };
@@ -87,9 +110,9 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 mt-1 w-44 rounded-xl border border-border bg-card p-1.5 shadow-lg z-20 space-y-0.5">
+            <div className="absolute right-0 mt-1 w-48 rounded-xl border border-border bg-card p-1.5 shadow-lg z-20 space-y-0.5">
               <Link
-                href={`/department-manager/doctor-management/${doctor.id}`}
+                href={detailsHref}
                 className="block w-full rounded-lg px-3 py-1.5 text-xs text-left text-foreground hover:bg-muted font-medium"
                 onClick={() => setMenuOpen(false)}
               >
@@ -97,8 +120,8 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
               </Link>
               <button
                 onClick={() => {
-                  alert(`Edit action for ${doctor.name}`);
                   setMenuOpen(false);
+                  onEdit?.(doctor);
                 }}
                 className="block w-full rounded-lg px-3 py-1.5 text-xs text-left text-foreground hover:bg-muted font-medium cursor-pointer"
               >
@@ -108,8 +131,32 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
                 onClick={handleCopyId}
                 className="block w-full rounded-lg px-3 py-1.5 text-xs text-left text-foreground hover:bg-muted font-medium cursor-pointer"
               >
-                Copy Doctor ID ({doctor.id})
+                Copy Doctor ID ({doctor.id.slice(0, 8)}â€¦)
               </button>
+
+              {isAvailable ? (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDeactivate?.(doctor);
+                  }}
+                  className="flex items-center gap-2 w-full rounded-lg px-3 py-1.5 text-xs text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium cursor-pointer transition-colors pt-1.5 border-t border-border/50"
+                >
+                  <UserRoundX className="h-3.5 w-3.5" />
+                  <span>Deactivate Doctor</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onActivate?.(doctor);
+                  }}
+                  className="flex items-center gap-2 w-full rounded-lg px-3 py-1.5 text-xs text-left text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 font-medium cursor-pointer transition-colors pt-1.5 border-t border-border/50"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>Activate Doctor</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -118,7 +165,7 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
       {/* Main Avatar & Doctor Info */}
       <div className="flex flex-col items-center text-center space-y-3 mb-5">
         <Link
-          href={`/department-manager/doctor-management/${doctor.id}`}
+          href={detailsHref}
           className="relative h-20 w-20 rounded-full overflow-hidden bg-secondary flex items-center justify-center border-2 border-primary/20 group-hover:border-primary transition-colors"
         >
           {!imgError && doctor.avatar ? (
@@ -137,7 +184,7 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
 
         <div>
           <Link
-            href={`/department-manager/doctor-management/${doctor.id}`}
+            href={detailsHref}
             className="font-bold text-base text-foreground hover:text-primary transition-colors line-clamp-1"
           >
             {doctor.name}
@@ -191,7 +238,7 @@ export function DoctorCard({ doctor, onAssignPatient }: DoctorCardProps) {
         </button>
       </div>
 
-      {/* Feedback Toast Toast */}
+      {/* Feedback Toast */}
       {copied && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 text-white text-[11px] px-3 py-1 shadow-md z-30">
           Copied Doctor ID!
