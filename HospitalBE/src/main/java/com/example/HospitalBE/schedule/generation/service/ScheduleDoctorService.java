@@ -13,4 +13,6 @@ public interface ScheduleDoctorService {
     Void cancelScheduleDoctor(UUID scheduleId);
     List<ScheduleAssignmentResponse> getAllScheduleDoctor(LocalDate workDate);
     List<ScheduleAssignmentResponse> getRoomSchedules(UUID roomId, LocalDate startDate, LocalDate endDate);
+
+    List<ScheduleAssignmentResponse> getDepartmentSchedules(UUID departmentId, LocalDate startDate, LocalDate endDate);
 }

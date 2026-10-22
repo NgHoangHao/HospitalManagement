@@ -23,8 +23,9 @@ import Image from "next/image";
 
 const navigation = [
   { name: "Dashboard", href: "/department-manager", icon: LayoutDashboard },
-  { name: "Patients", href: "/department-manager/patient-management", icon: Users },
   { name: "Doctors", href: "/department-manager/doctor-management", icon: Stethoscope },
+  { name: "Schedule", href: "/department-manager/schedule", icon: CalendarDays },
+  { name: "Patients", href: "/department-manager/patient-management", icon: Users },
 ];
 
 interface SidebarProps {
