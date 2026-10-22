@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -104,47 +105,51 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
               >
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl border-border">
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-semibold text-foreground">{fullName}</p>
-                    {email && <p className="text-xs text-muted-foreground truncate">{email}</p>}
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator className="bg-border" />
-                <DropdownMenuItem
-                  className="focus:bg-muted focus:text-foreground cursor-pointer"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    router.push("/department-manager/profile");
-                  }}
-                >
-                  <User className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
-                  Profile
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="focus:bg-muted focus:text-foreground cursor-pointer"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    router.push("/department-manager/profile");
-                  }}
-                >
-                  <Settings className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
-                  Settings
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-border" />
-                <DropdownMenuItem
-                  className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 cursor-pointer"
-                  onClick={handleLogout}
-                  disabled={isLoggingOut}
-                >
-                  {isLoggingOut ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <User className="mr-2 h-4 w-4 opacity-0" aria-hidden="true" />
-                  )}
-                  {isLoggingOut ? "Logging out..." : "Log out"}
-                </DropdownMenuItem>
+              {/* The shared content is anchored to the trigger width (32px here), so the
+                  width is overridden to keep the menu readable. */}
+              <DropdownMenuContent align="end" className="w-56 min-w-56 rounded-xl border-border">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-semibold text-foreground">{fullName}</p>
+                      {email && <p className="text-xs text-muted-foreground truncate">{email}</p>}
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-border" />
+                  <DropdownMenuItem
+                    className="focus:bg-muted focus:text-foreground cursor-pointer"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      router.push("/department-manager/profile");
+                    }}
+                  >
+                    <User className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="focus:bg-muted focus:text-foreground cursor-pointer"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      router.push("/department-manager/profile");
+                    }}
+                  >
+                    <Settings className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
+                    Settings
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-border" />
+                  <DropdownMenuItem
+                    className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 cursor-pointer"
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                  >
+                    {isLoggingOut ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <User className="mr-2 h-4 w-4 opacity-0" aria-hidden="true" />
+                    )}
+                    {isLoggingOut ? "Logging out..." : "Log out"}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
