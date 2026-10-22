@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
-import { Room, ScheduleItem } from "@/features/admin/types/calendar";
+import React, { useMemo, useState } from "react";
+import {
+  DoctorOption,
+  NewScheduleInput,
+  ShiftOption,
+} from "@/features/admin/types/calendar";
+import { Room } from "@/features/admin/types/room";
+import { format, parseISO } from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -18,63 +24,107 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Loader2 } from "lucide-react";
 
 interface NewScheduleDialogProps {
   rooms: Room[];
+  doctors: DoctorOption[];
+  shifts: ShiftOption[];
   defaultRoomId: string;
+  /** Pre-selects the day the user is currently looking at. */
+  defaultDate?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (newSchedule: Omit<ScheduleItem, "id">) => void;
+  onSubmit: (input: NewScheduleInput) => Promise<boolean>;
+}
+
+function toTime(value: string): string {
+  return value ? value.slice(0, 5) : "";
 }
 
 export function NewScheduleDialog({
   rooms,
+  doctors,
+  shifts,
   defaultRoomId,
+  defaultDate,
   open,
   onOpenChange,
   onSubmit,
 }: NewScheduleDialogProps) {
   const [roomId, setRoomId] = useState(defaultRoomId);
-  const [doctorName, setDoctorName] = useState("");
-  const [department, setDepartment] = useState("Cardiology");
-  const [date, setDate] = useState("2035-03-17");
-  const [startTime, setStartTime] = useState("08:00");
-  const [endTime, setEndTime] = useState("12:00");
-  const [notes, setNotes] = useState("");
+  const [doctorId, setDoctorId] = useState("");
+  const [shiftId, setShiftId] = useState("");
+  const [workDate, setWorkDate] = useState(
+    defaultDate ?? format(new Date(), "yyyy-MM-dd")
+  );
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const selectedRoom = rooms.find((room) => room.roomId === roomId);
 
-    if (!doctorName.trim()) {
-      setError("Doctor name is required.");
+  // The backend only allows a doctor to work in a room of their department.
+  const eligibleDoctors = useMemo(() => {
+    if (!selectedRoom?.departmentId) return doctors;
+    return doctors.filter(
+      (doctor) => doctor.departmentId === selectedRoom.departmentId
+    );
+  }, [doctors, selectedRoom]);
+
+  const selectedDoctor = eligibleDoctors.find(
+    (doctor) => doctor.doctorId === doctorId
+  );
+  const selectedShift = shifts.find((shift) => shift.shiftId === shiftId);
+
+  const handleRoomChange = (value: string) => {
+    setRoomId(value);
+
+    const room = rooms.find((r) => r.roomId === value);
+    const doctor = doctors.find((d) => d.doctorId === doctorId);
+    if (
+      doctor &&
+      room?.departmentId &&
+      doctor.departmentId !== room.departmentId
+    ) {
+      setDoctorId("");
+    }
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    if (!roomId) {
+      setError("Please select a room.");
+      return;
+    }
+    if (!doctorId) {
+      setError("Please select a doctor.");
+      return;
+    }
+    if (!shiftId) {
+      setError("Please select a shift.");
+      return;
+    }
+    if (!workDate) {
+      setError("Please choose a date.");
       return;
     }
 
-    if (!date) {
-      setError("Date is required.");
-      return;
-    }
-
-    if (startTime >= endTime) {
-      setError("End time must be later than start time.");
+    // Backend rule: no assignments on Sunday.
+    if (parseISO(workDate).getDay() === 0) {
+      setError("Schedules cannot be created on Sunday.");
       return;
     }
 
     setError("");
-    onSubmit({
-      roomId,
-      doctorName,
-      department,
-      date,
-      startTime,
-      endTime,
-      notes,
-    });
+    setSubmitting(true);
+    const success = await onSubmit({ roomId, doctorId, shiftId, workDate });
+    setSubmitting(false);
 
-    // Reset form
-    setDoctorName("");
-    setNotes("");
+    if (success) {
+      setDoctorId("");
+      setShiftId("");
+    }
   };
 
   return (
@@ -93,117 +143,145 @@ export function NewScheduleDialog({
             </div>
           )}
 
-          {/* Room Selection */}
+          {/* Room */}
           <div>
             <label className="block font-semibold text-gray-700 mb-1">
-              Select Room *
+              Room <span className="text-rose-500">*</span>
             </label>
-            <Select value={roomId} onValueChange={setRoomId as any}>
-              <SelectTrigger className="h-10 rounded-xl border-gray-200 text-xs font-medium">
-                <SelectValue placeholder="Select Room" />
+            <Select value={roomId} onValueChange={(value) => handleRoomChange(value ?? "")}>
+              <SelectTrigger className="w-full h-10 rounded-xl border-gray-200 text-xs font-medium">
+                <SelectValue placeholder="Select room">
+                  {(value) => {
+                    const room = rooms.find((r) => r.roomId === value);
+                    return room
+                      ? `${room.roomName} — Floor ${room.floor}`
+                      : "Select room";
+                  }}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-200">
-                {rooms.map((r) => (
-                  <SelectItem key={r.id} value={r.id} className="text-xs">
-                    {r.name} — {r.location}
+                {rooms.map((room) => (
+                  <SelectItem
+                    key={room.roomId}
+                    value={room.roomId}
+                    className="text-xs"
+                  >
+                    {room.roomName} — Floor {room.floor}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Doctor Name */}
+          {/* Doctor */}
           <div>
             <label className="block font-semibold text-gray-700 mb-1">
-              Doctor Name *
+              Doctor <span className="text-rose-500">*</span>
             </label>
-            <Input
-              placeholder="e.g. Dr. Amelia Hart"
-              value={doctorName}
-              onChange={(e) => setDoctorName(e.target.value)}
-              className="h-10 rounded-xl border-gray-200 text-xs focus-visible:ring-teal-500"
-            />
-          </div>
-
-          {/* Department */}
-          <div>
-            <label className="block font-semibold text-gray-700 mb-1">
-              Department *
-            </label>
-            <Select value={department} onValueChange={setDepartment as any}>
-              <SelectTrigger className="h-10 rounded-xl border-gray-200 text-xs font-medium">
-                <SelectValue placeholder="Select Department" />
+            <Select
+              value={doctorId || null}
+              onValueChange={(value) => setDoctorId(value ?? "")}
+            >
+              <SelectTrigger className="w-full h-10 rounded-xl border-gray-200 text-xs font-medium">
+                <SelectValue placeholder="Select doctor">
+                  {(value) =>
+                    eligibleDoctors.find((d) => d.doctorId === value)
+                      ?.fullName ?? "Select doctor"
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-200">
-                <SelectItem value="Cardiology" className="text-xs">Cardiology</SelectItem>
-                <SelectItem value="General Medicine" className="text-xs">General Medicine</SelectItem>
-                <SelectItem value="Pediatrics" className="text-xs">Pediatrics</SelectItem>
-                <SelectItem value="Orthopedics" className="text-xs">Orthopedics</SelectItem>
-                <SelectItem value="Neurology" className="text-xs">Neurology</SelectItem>
-                <SelectItem value="Dermatology" className="text-xs">Dermatology</SelectItem>
+                {eligibleDoctors.length === 0 && (
+                  <div className="px-2.5 py-2 text-[11px] text-gray-500">
+                    No doctors available for this room&apos;s department.
+                  </div>
+                )}
+                {eligibleDoctors.map((doctor) => (
+                  <SelectItem
+                    key={doctor.doctorId}
+                    value={doctor.doctorId}
+                    className="text-xs"
+                  >
+                    {doctor.fullName}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
+            {selectedRoom?.departmentId && (
+              <p className="text-[10px] text-gray-400 mt-1">
+                Showing doctors from{" "}
+                {selectedDoctor?.departmentName ??
+                  doctors.find(
+                    (d) => d.departmentId === selectedRoom.departmentId
+                  )?.departmentName ??
+                  "the room's department"}
+                .
+              </p>
+            )}
+          </div>
+
+          {/* Shift */}
+          <div>
+            <label className="block font-semibold text-gray-700 mb-1">
+              Shift <span className="text-rose-500">*</span>
+            </label>
+            <Select
+              value={shiftId || null}
+              onValueChange={(value) => setShiftId(value ?? "")}
+            >
+              <SelectTrigger className="w-full h-10 rounded-xl border-gray-200 text-xs font-medium">
+                <SelectValue placeholder="Select shift">
+                  {(value) => {
+                    const shift = shifts.find((s) => s.shiftId === value);
+                    return shift
+                      ? `${shift.shiftName} (${toTime(shift.startTime)}–${toTime(
+                          shift.endTime
+                        )})`
+                      : "Select shift";
+                  }}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-gray-200">
+                {shifts.length === 0 && (
+                  <div className="px-2.5 py-2 text-[11px] text-gray-500">
+                    No active shifts available.
+                  </div>
+                )}
+                {shifts.map((shift) => (
+                  <SelectItem
+                    key={shift.shiftId}
+                    value={shift.shiftId}
+                    className="text-xs"
+                  >
+                    {shift.shiftName} ({toTime(shift.startTime)}–
+                    {toTime(shift.endTime)})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {selectedShift && (
+              <p className="text-[10px] text-gray-400 mt-1">
+                {selectedShift.durationMinutes} minutes
+                {selectedShift.overnight ? " · overnight shift" : ""}
+              </p>
+            )}
           </div>
 
           {/* Date */}
           <div>
             <label className="block font-semibold text-gray-700 mb-1">
-              Schedule Date *
+              Schedule Date <span className="text-rose-500">*</span>
             </label>
             <Input
               type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
+              value={workDate}
+              onChange={(event) => setWorkDate(event.target.value)}
               className="h-10 rounded-xl border-gray-200 text-xs focus-visible:ring-teal-500"
+              disabled={submitting}
             />
-          </div>
-
-          {/* Start Time & End Time */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-semibold text-gray-700 mb-1">
-                Start Time *
-              </label>
-              <Select value={startTime} onValueChange={setStartTime as any}>
-                <SelectTrigger className="h-10 rounded-xl border-gray-200 text-xs font-medium">
-                  <SelectValue placeholder="Start Time" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-gray-200">
-                  {["07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "13:00", "14:00", "15:00"].map((t) => (
-                    <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-gray-700 mb-1">
-                End Time *
-              </label>
-              <Select value={endTime} onValueChange={setEndTime as any}>
-                <SelectTrigger className="h-10 rounded-xl border-gray-200 text-xs font-medium">
-                  <SelectValue placeholder="End Time" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-gray-200">
-                  {["09:00", "10:00", "11:00", "11:30", "12:00", "12:30", "13:00", "14:00", "15:00", "16:00", "17:00", "17:30", "18:00"].map((t) => (
-                    <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label className="block font-semibold text-gray-700 mb-1">
-              Notes (Optional)
-            </label>
-            <Input
-              placeholder="e.g. Routine cardiology consultations"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="h-10 rounded-xl border-gray-200 text-xs focus-visible:ring-teal-500"
-            />
+            <p className="text-[10px] text-gray-400 mt-1">
+              Sundays are not available.
+            </p>
           </div>
 
           <DialogFooter className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
@@ -211,14 +289,19 @@ export function NewScheduleDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              disabled={submitting}
               className="h-9 px-4 rounded-xl text-xs font-semibold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={submitting}
               className="h-9 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs shadow-sm"
             >
+              {submitting && (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              )}
               Create Schedule
             </Button>
           </DialogFooter>

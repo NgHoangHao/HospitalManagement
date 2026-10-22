@@ -34,6 +34,28 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
                                                    @Param("to") LocalDate to);
 
     List<ScheduleAssignment> findByWorkDateBetween(LocalDate startDate, LocalDate endDate);
+
+    /**
+     * Returns the active schedules of a room within an inclusive date range.
+     * Fetch joins keep the mapper from triggering lazy loads per row.
+     */
+    @Query("""
+        select s from ScheduleAssignment s
+        join fetch s.shift
+        join fetch s.doctor d
+        join fetch d.user
+        join fetch s.department
+        left join fetch s.room
+        where s.room.roomId = :roomId
+          and s.workDate between :startDate and :endDate
+          and s.status <> com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.CANCELLED
+        order by s.workDate asc, s.shift.startTime asc
+    """)
+    List<ScheduleAssignment> findActiveByRoomAndWorkDateBetween(
+            @Param("roomId") UUID roomId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
     Void deleteByGeneration_Id(UUID generationId);
 
     boolean existsByDoctor_UserIdAndWorkDateAndShift_ShiftId(UUID doctorUserId, LocalDate workDate, UUID shiftShiftId);

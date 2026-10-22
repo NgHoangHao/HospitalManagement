@@ -85,11 +85,9 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public ApiResponse<RoomResponse> getRoomById(UUID roomId) {
-        if(!roomRepository.existsById(roomId)){
-            throw new AppException(ErrorCode.ROOM_NOT_FOUND);
-        }
-        roomRepository.deleteById(roomId);
-        return null;
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND));
+        return ApiResponse.success(200, "Get room successfully", roomMapper.toResponse(room));
     }
 
     @Override
