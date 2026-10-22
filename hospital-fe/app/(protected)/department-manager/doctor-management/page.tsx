@@ -8,11 +8,11 @@ import { Footer } from "@/components/department-manager/layout/Footer";
 import { DoctorToolbar } from "@/features/department-manager/components/doctors/DoctorToolbar";
 import { DepartmentFilterTabs } from "@/features/department-manager/components/doctors/DepartmentFilterTabs";
 import { DoctorCard } from "@/features/department-manager/components/doctors/DoctorCard";
-import { AddDoctorModal } from "@/components/doctors/AddDoctorModal";
+import { AddDoctorModal } from "@/features/doctor/components/AddDoctorModal";
 import { AssignPatientModal } from "@/features/department-manager/components/doctors/AssignPatientModal";
-import { EditDoctorModal } from "@/components/doctors/EditDoctorModal";
-import { DeactivateDoctorModal } from "@/components/doctors/DeactivateDoctorModal";
-import { ActivateDoctorModal } from "@/components/doctors/ActivateDoctorModal";
+import { EditDoctorModal } from "@/features/doctor/components/EditDoctorModal";
+import { DeactivateDoctorModal } from "@/features/doctor/components/DeactivateDoctorModal";
+import { ActivateDoctorModal } from "@/features/doctor/components/ActivateDoctorModal";
 import {
   useCreateDepartmentDoctor,
   useDepartmentDoctors,
@@ -110,10 +110,10 @@ export default function DoctorsDirectoryPage() {
                 <ShieldAlert className="h-8 w-8" />
               </div>
               <div>
-                <h3 className="font-bold text-lg text-foreground">KhÃ´ng thá»ƒ truy cáº­p danh sÃ¡ch bÃ¡c sÄ©</h3>
+                <h3 className="font-bold text-lg text-foreground">KhÃƒÂ´ng thÃ¡Â»Æ’ truy cÃ¡ÂºÂ­p danh sÃƒÂ¡ch bÃƒÂ¡c sÃ„Â©</h3>
                 <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
                   {queryError?.response?.data?.message ||
-                    "TÃ i khoáº£n cá»§a báº¡n chÆ°a Ä‘Æ°á»£c gÃ¡n vÃ o khoa nÃ o. Vui lÃ²ng liÃªn há»‡ quáº£n trá»‹ viÃªn."}
+                    "TÃƒÂ i khoÃ¡ÂºÂ£n cÃ¡Â»Â§a bÃ¡ÂºÂ¡n chÃ†Â°a Ã„â€˜Ã†Â°Ã¡Â»Â£c gÃƒÂ¡n vÃƒÂ o khoa nÃƒÂ o. Vui lÃƒÂ²ng liÃƒÂªn hÃ¡Â»â€¡ quÃ¡ÂºÂ£n trÃ¡Â»â€¹ viÃƒÂªn."}
                 </p>
               </div>
               <button
@@ -121,7 +121,7 @@ export default function DoctorsDirectoryPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>Thá»­ láº¡i</span>
+                <span>ThÃ¡Â»Â­ lÃ¡ÂºÂ¡i</span>
               </button>
             </div>
           ) : (
@@ -171,10 +171,10 @@ export default function DoctorsDirectoryPage() {
               ) : doctorsQuery.isError ? (
                 <div className="rounded-2xl border border-border bg-card p-12 text-center space-y-4 shadow-xs">
                   <div>
-                    <h3 className="font-bold text-lg text-foreground">KhÃ´ng thá»ƒ táº£i danh sÃ¡ch bÃ¡c sÄ©</h3>
+                    <h3 className="font-bold text-lg text-foreground">KhÃƒÂ´ng thÃ¡Â»Æ’ tÃ¡ÂºÂ£i danh sÃƒÂ¡ch bÃƒÂ¡c sÃ„Â©</h3>
                     <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
                       {queryError?.response?.data?.message ||
-                        "Vui lÃ²ng kiá»ƒm tra káº¿t ná»‘i tá»›i mÃ¡y chá»§ vÃ  thá»­ láº¡i."}
+                        "Vui lÃƒÂ²ng kiÃ¡Â»Æ’m tra kÃ¡ÂºÂ¿t nÃ¡Â»â€˜i tÃ¡Â»â€ºi mÃƒÂ¡y chÃ¡Â»Â§ vÃƒÂ  thÃ¡Â»Â­ lÃ¡ÂºÂ¡i."}
                     </p>
                   </div>
                   <button
@@ -182,7 +182,7 @@ export default function DoctorsDirectoryPage() {
                     className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Thá»­ láº¡i</span>
+                    <span>ThÃ¡Â»Â­ lÃ¡ÂºÂ¡i</span>
                   </button>
                 </div>
               ) : filteredDoctors.length === 0 ? (
@@ -192,11 +192,11 @@ export default function DoctorsDirectoryPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-lg text-foreground">
-                      {doctors.length === 0 ? "Khoa cá»§a báº¡n chÆ°a cÃ³ bÃ¡c sÄ©" : "No Doctors Found"}
+                      {doctors.length === 0 ? "Khoa cÃ¡Â»Â§a bÃ¡ÂºÂ¡n chÃ†Â°a cÃƒÂ³ bÃƒÂ¡c sÃ„Â©" : "No Doctors Found"}
                     </h3>
                     <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
                       {doctors.length === 0
-                        ? "ThÃªm bÃ¡c sÄ© Ä‘áº§u tiÃªn cho khoa Ä‘á»ƒ báº¯t Ä‘áº§u quáº£n lÃ½ lá»‹ch trá»±c vÃ  bá»‡nh nhÃ¢n."
+                        ? "ThÃƒÂªm bÃƒÂ¡c sÃ„Â© Ã„â€˜Ã¡ÂºÂ§u tiÃƒÂªn cho khoa Ã„â€˜Ã¡Â»Æ’ bÃ¡ÂºÂ¯t Ã„â€˜Ã¡ÂºÂ§u quÃ¡ÂºÂ£n lÃƒÂ½ lÃ¡Â»â€¹ch trÃ¡Â»Â±c vÃƒÂ  bÃ¡Â»â€¡nh nhÃƒÂ¢n."
                         : `No doctor records matched your active department ("${selectedDepartment}") or status ("${statusFilter}") filters.`}
                     </p>
                   </div>
@@ -207,7 +207,7 @@ export default function DoctorsDirectoryPage() {
                       className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Stethoscope className="h-3.5 w-3.5" />
-                      <span>ThÃªm bÃ¡c sÄ©</span>
+                      <span>ThÃƒÂªm bÃƒÂ¡c sÃ„Â©</span>
                     </button>
                   ) : (
                     <button
