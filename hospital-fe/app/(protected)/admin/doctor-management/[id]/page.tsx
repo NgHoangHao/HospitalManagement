@@ -9,17 +9,17 @@ import { useSidebarStore } from "@/stores/sidebar-store";
 import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
 import { Footer } from "@/components/auth/layout/Footer";
 
-import { DoctorProfileHero } from "@/components/doctors/DoctorProfileHero";
-import { AppointmentScheduleWidget } from "@/components/doctors/AppointmentScheduleWidget";
-import { DoctorAboutCard } from "@/components/doctors/DoctorAboutCard";
-import { PatientOverviewChart } from "@/components/doctors/PatientOverviewChart";
-import { DoctorPatientsTable } from "@/components/doctors/DoctorPatientsTable";
-import { DoctorPerformanceGauge } from "@/components/doctors/DoctorPerformanceGauge";
-import { DoctorStatTile } from "@/components/doctors/DoctorStatTile";
-import { DoctorFeedbackList } from "@/components/doctors/DoctorFeedbackList";
-import { EditDoctorModal } from "@/components/doctors/EditDoctorModal";
-import { DeactivateDoctorModal } from "@/components/doctors/DeactivateDoctorModal";
-import { ActivateDoctorModal } from "@/components/doctors/ActivateDoctorModal";
+import { DoctorProfileHero } from "@/doctor/components/DoctorProfileHero";
+import { AppointmentScheduleWidget } from "@/doctor/components/AppointmentScheduleWidget";
+import { DoctorAboutCard } from "@/doctor/components/DoctorAboutCard";
+import { PatientOverviewChart } from "@/doctor/components/PatientOverviewChart";
+import { DoctorPatientsTable } from "@/doctor/components/DoctorPatientsTable";
+import { DoctorPerformanceGauge } from "@/doctor/components/DoctorPerformanceGauge";
+import { DoctorStatTile } from "@/doctor/components/DoctorStatTile";
+import { DoctorFeedbackList } from "@/doctor/components/DoctorFeedbackList";
+import { EditDoctorModal } from "@/doctor/components/EditDoctorModal";
+import { DeactivateDoctorModal } from "@/doctor/components/DeactivateDoctorModal";
+import { ActivateDoctorModal } from "@/doctor/components/ActivateDoctorModal";
 
 import { getDoctorById } from "@/features/admin/services/doctor.service";
 import { DoctorDetail } from "@/features/admin/types/doctor";

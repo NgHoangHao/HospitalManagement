@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { DoctorSidebar } from "@/components/doctor/layout/DoctorSidebar";
-import { DoctorHeader } from "@/components/doctor/layout/DoctorHeader";
+import { DoctorSidebar } from "@/doctor/components/layout/DoctorSidebar";
+import { DoctorHeader } from "@/doctor/components/layout/DoctorHeader";
 import { doctorService } from "@/features/doctor/services/doctorService";
 import { DoctorProfile, DoctorStatus } from "@/features/doctor/types";
 import { RoleGuard } from "@/components/auth/role-guard";
