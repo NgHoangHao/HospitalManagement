@@ -171,7 +171,7 @@ public class PatientService {
         Sort.Direction direction = "ASC".equals(request.getSortDirection())
                 ? Sort.Direction.ASC : Sort.Direction.DESC;
         Pageable pageable = org.springframework.data.domain.PageRequest.of(
-                request.getPage(), request.getSize(), Sort.by(direction, "u.createdAt"));
+                request.getPage(), request.getSize(), Sort.by(direction, "u.created_at"));
         Page<Patient> page = patientRepository.findAllWithFilter(
                 keyword, gender, userStatus, maxDob, minDob, pageable);
         List<Patient> patients = page.getContent();
