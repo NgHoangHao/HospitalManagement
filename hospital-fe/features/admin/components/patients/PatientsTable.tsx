@@ -6,7 +6,8 @@ import { ChevronRight } from "lucide-react";
 import { PatientListItem } from "@/features/admin/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DEFAULT_AVATAR } from "@/features/admin/services/patient.service";
 
 interface PatientsTableProps {
   patients: PatientListItem[];
@@ -56,10 +57,8 @@ export function PatientsTable({
               </th>
               <th className="px-4 py-3.5">Name / ID</th>
               <th className="px-4 py-3.5">Gender / Age</th>
-              <th className="px-4 py-3.5">Condition</th>
               <th className="px-4 py-3.5">Doctor / Dept</th>
-              <th className="px-4 py-3.5">Type</th>
-              <th className="px-4 py-3.5 hidden md:table-cell">Admission Date</th>
+              <th className="px-4 py-3.5 hidden md:table-cell">Created Day</th>
               <th className="px-4 py-3.5 hidden lg:table-cell">Location</th>
               <th className="px-4 py-3.5">Status</th>
               <th className="px-4 py-3.5 w-10 text-center"></th>
@@ -93,6 +92,10 @@ export function PatientsTable({
                       className="flex items-center gap-3 group-hover:text-primary transition-colors"
                     >
                       <Avatar>
+                        <AvatarImage
+                          src={patient.avatar || DEFAULT_AVATAR}
+                          alt={patient.name}
+                        />
                         <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
                           {(() => {
                             const words = patient.name.trim().split(" ");
@@ -121,13 +124,6 @@ export function PatientsTable({
                     </span>
                   </td>
 
-                  {/* Condition */}
-                  <td className="px-4 py-3.5">
-                    <span className="font-medium text-foreground">
-                      {patient.condition}
-                    </span>
-                  </td>
-
                   {/* Doctor / Dept */}
                   <td className="px-4 py-3.5">
                     <div>
@@ -140,14 +136,9 @@ export function PatientsTable({
                     </div>
                   </td>
 
-                  {/* Patient Type */}
-                  <td className="px-4 py-3.5 text-foreground font-medium text-xs">
-                    {patient.patientType}
-                  </td>
-
-                  {/* Admission Date */}
-                  <td className="px-4 py-3.5 hidden md:table-cell text-muted-foreground text-xs">
-                    {patient.admissionDate || "—"}
+                  {/* Created Day */}
+                  <td className="px-4 py-3.5 hidden md:table-cell text-muted-foreground text-xs font-medium">
+                    {patient.createdAt || "—"}
                   </td>
 
                   {/* Location */}
@@ -157,7 +148,7 @@ export function PatientsTable({
 
                   {/* Status */}
                   <td className="px-4 py-3.5">
-                    <PatientStatusBadge status={patient.status} />
+                    <PatientStatusBadge status={patient.userStatus || patient.status} />
                   </td>
 
                   {/* Arrow Action */}

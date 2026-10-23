@@ -19,15 +19,22 @@ public class PageResponse<T> {
     private long totalElements;
     private int totalPages;
     private boolean isLast;
+    private Long totalRecords;
 
     public static <T> PageResponse<T> from(Page<?> page, List<T> data) {
         return PageResponse.<T>builder()
                 .data(data)
-                .page(page.getNumber())
+                .page(page.getNumber() + 1)
                 .size(page.getSize())
                 .totalElements(page.getTotalElements())
                 .totalPages(page.getTotalPages())
                 .isLast(page.isLast())
                 .build();
+    }
+
+    public static <T> PageResponse<T> from(Page<?> page, List<T> data, long totalRecords) {
+        PageResponse<T> response = from(page, data);
+        response.setTotalRecords(totalRecords);
+        return response;
     }
 }

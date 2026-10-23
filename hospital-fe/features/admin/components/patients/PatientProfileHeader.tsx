@@ -4,6 +4,8 @@ import React from "react";
 import { Phone, Mail, MapPin, HeartHandshake, ShieldCheck } from "lucide-react";
 import { PatientDetail } from "@/features/admin/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DEFAULT_AVATAR } from "@/features/admin/services/patient.service";
 
 interface PatientProfileHeaderProps {
   patient: PatientDetail;
@@ -15,13 +17,21 @@ export function PatientProfileHeader({ patient }: PatientProfileHeaderProps) {
       <div className="flex flex-col lg:flex-row items-start gap-6">
         {/* Patient Avatar */}
         <div className="flex-shrink-0">
-          <div className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground font-bold text-2xl sm:text-3xl ring-1 ring-border shadow-sm">
-            {patient.name
-              .split(" ")
-              .map((n) => n[0])
-              .join("")
-              .slice(0, 2)}
-          </div>
+          <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl ring-1 ring-border shadow-sm">
+            <AvatarImage
+              src={patient.avatar || DEFAULT_AVATAR}
+              alt={patient.name}
+              className="h-full w-full rounded-2xl object-cover"
+            />
+            <AvatarFallback className="flex h-full w-full items-center justify-center rounded-2xl bg-secondary text-secondary-foreground font-bold text-2xl sm:text-3xl">
+              {patient.name
+                .split(" ")
+                .map((n) => n[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
         </div>
 
         {/* Patient Core Info */}

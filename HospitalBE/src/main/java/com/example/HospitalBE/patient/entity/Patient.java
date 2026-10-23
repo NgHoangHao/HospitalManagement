@@ -30,6 +30,14 @@ public class Patient {
     @Column( unique = true, length = 255)
     private String citizenId;
 
+    @Column(name = "blood_sugar", nullable = true)
+    private Double bloodSugar;
+
+    @Column( nullable = true)
+    private Double weight;
+
+    @Column(nullable = true)
+    private Double temperature;
 
     @Builder.Default
     @Column(nullable = false)
