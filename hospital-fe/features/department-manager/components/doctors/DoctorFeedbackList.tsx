@@ -47,7 +47,7 @@ export function DoctorFeedbackList({ feedbackList }: DoctorFeedbackListProps) {
 
             {/* Comment */}
             <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3 pl-1">
-              "{item.comment}"
+              &quot;{item.comment}&quot;
             </p>
           </div>
         ))}

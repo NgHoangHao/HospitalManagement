@@ -184,10 +184,9 @@ class AppointmentServiceTest {
 
         ConfirmPaymentRequest request = ConfirmPaymentRequest.builder()
                 .slotId(slotId)
-                .patientId(patientId1)
                 .build();
 
-        AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request);
+        AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request, patientId1);
 
         assertNotNull(response);
         assertEquals(AppointmentStatus.BOOKED, response.getStatus());
