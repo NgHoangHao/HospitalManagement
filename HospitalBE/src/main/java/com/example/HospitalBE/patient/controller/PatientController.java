@@ -2,10 +2,13 @@ package com.example.HospitalBE.patient.controller;
 
 import com.example.HospitalBE.auth.dto.AuthResponse;
 import com.example.HospitalBE.auth.dto.OtpCheckRequest;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.patient.dto.request.PatientRegisterRequest;
 import com.example.HospitalBE.patient.dto.request.RegisterRequest;
 import com.example.HospitalBE.patient.dto.response.InfoResponse;
+import com.example.HospitalBE.patient.dto.response.PatientResponse;
 import com.example.HospitalBE.patient.service.PatientService;
 import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
@@ -14,6 +17,9 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/patients")
@@ -42,5 +48,17 @@ public class PatientController {
     public ApiResponse<Void> verifyOtp(@Valid @RequestBody OtpCheckRequest request) {
         patientService.verifyRegisterOTP(request);
         return ApiResponse.success(200, "Verify OTP successful", null);
+    }
+    @PostMapping("/page")
+    public ApiResponse<PageResponse<PatientResponse>> getListPatient(
+            @RequestBody PageRequest request) {
+        PageResponse<PatientResponse> responses = patientService.getListPatient(request);
+        return ApiResponse.success(200, "Get list patient successfully", responses);
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<PatientResponse> getPatientById(@PathVariable UUID id) {
+        PatientResponse response = patientService.getPatientById(id);
+        return ApiResponse.success(200, "Get patient successfully", response);
     }
 }

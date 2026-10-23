@@ -20,9 +20,56 @@ export interface PatientListItem {
   department: string;
   patientType: PatientType;
   admissionDate: string | null;
+  createdAt?: string | null;
   location: string | null;
   status: PatientStatus;
+  userStatus?: string;
+  email?: string;
+  phone?: string;
 }
+
+export interface PatientPageRequest {
+  page?: number;
+  size?: number;
+  search?: string;
+  sortDirection?: "ASC" | "DESC";
+  filter?: {
+    status?: string;
+    age?: string;
+    gender?: string;
+    [key: string]: string | undefined;
+  };
+}
+
+export interface PatientResponseDTO {
+  userId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  dateOfBirth: string | null;
+  gender: "MALE" | "FEMALE" | "OTHER" | string;
+  address: string | null;
+  avatarUrl: string | null;
+  createdAt: string | null;
+  citizenId: string | null;
+  bloodSugar?: number;
+  weight?: number;
+  temperature?: number;
+  doctorName?: string | null;
+  location?: string | null;
+  status?: string | null;
+}
+
+export interface PageResponse<T> {
+  data: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  isLast: boolean;
+  totalRecords?: number;
+}
+
 
 export interface Medication {
   id: string;

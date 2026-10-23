@@ -1,11 +1,16 @@
 package com.example.HospitalBE.patient.service;
 
+import com.example.HospitalBE.appointment.entity.Appointment;
+import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.auth.dto.OtpCheckRequest;
 import com.example.HospitalBE.auth.service.AuthService;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.patient.dto.request.RegisterRequest;
 import com.example.HospitalBE.patient.dto.response.InfoResponse;
+import com.example.HospitalBE.patient.dto.response.PatientResponse;
 import com.example.HospitalBE.user.enums.Gender;
 import com.example.HospitalBE.user.enums.PatientStatus;
 import com.example.HospitalBE.patient.entity.Patient;
@@ -13,6 +18,7 @@ import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.role.entity.Role;
 import com.example.HospitalBE.role.repository.RoleRepository;
 import com.example.HospitalBE.user.entity.User;
+import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.user.repository.UserRepository;
 import com.example.HospitalBE.patient.dto.request.PatientRegisterRequest;
 import com.example.HospitalBE.patient.mapper.PatientMapper;
@@ -21,6 +27,9 @@ import com.example.HospitalBE.utils.OcrService;
 import com.example.HospitalBE.utils.dto.scanner.OcrResponse;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -30,9 +39,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +57,7 @@ public class PatientService {
     private final StringRedisTemplate redisTemplate;
     private final PatientMapper patientMapper;
     private final AuthService authService;
+    private final AppointmentRepository appointmentRepository;
 
     private static final String OTP_PREFIX = "OTP:";
     private static final long OTP_EXPIRATION_MINUTES = 5;
@@ -135,6 +146,60 @@ public class PatientService {
             }
         }
         return patientMapper.toInfoResponse(citizenId,fullName, address, gender, dateOfBirth);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<PatientResponse> getListPatient(PageRequest request) {
+        Map<String, String> filters = request.getFilters() != null
+                ? request.getFilters() : Collections.emptyMap();
+        String keyword = isBlank(request.getSearch()) ? null : request.getSearch().trim();
+        String genderStr = filters.get("gender");
+        String statusStr = filters.get("status");
+        Gender gender = isBlank(genderStr) ? null : Gender.valueOf(genderStr.trim().toUpperCase());
+        UserStatus userStatus = isBlank(statusStr) ? null : UserStatus.valueOf(statusStr.trim().toUpperCase());
+        LocalDate maxDob = null;
+        LocalDate minDob = null;
+        String age = filters.get("age");
+        if (!isBlank(age)) {
+            String[] parts = age.trim().split("-");
+            int minAge = Integer.parseInt(parts[0].trim());
+            int maxAge = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : minAge;
+            LocalDate today = LocalDate.now();
+            maxDob = today.minusYears(minAge);
+            minDob = today.minusYears(maxAge + 1L);
+        }
+        Sort.Direction direction = "ASC".equals(request.getSortDirection())
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(), request.getSize(), Sort.by(direction, "u.createdAt"));
+        Page<Patient> page = patientRepository.findAllWithFilter(
+                keyword, gender, userStatus, maxDob, minDob, pageable);
+        List<Patient> patients = page.getContent();
+        Map<UUID, Appointment> latestByPatient = Collections.emptyMap();
+        if (!patients.isEmpty()) {
+            List<UUID> ids = patients.stream().map(Patient::getUserId).toList();
+            latestByPatient = appointmentRepository.findLatestByPatientIds(ids).stream()
+                    .collect(Collectors.toMap(
+                            a -> a.getPatient().getUserId(),
+                            Function.identity(),
+                            (a1, a2) -> a1.getCreatedAt().isAfter(a2.getCreatedAt()) ? a1 : a2));
+        }
+
+        return PageResponse.from(page, patientMapper.toResponseList(patients, latestByPatient),
+                patientRepository.count());
+    }
+
+    @Transactional(readOnly = true)
+    public PatientResponse getPatientById(UUID id) {
+        Patient patient = patientRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        Appointment latest = appointmentRepository.findLatestByPatientIds(List.of(id))
+                .stream().findFirst().orElse(null);
+        return patientMapper.toResponse(patient, latest);
+    }
+
+    private boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
 }

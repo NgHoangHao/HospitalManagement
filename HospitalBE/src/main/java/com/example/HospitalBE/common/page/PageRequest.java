@@ -16,7 +16,7 @@ import java.util.Map;
 public class PageRequest {
 
     @Builder.Default
-    private int page = 0;
+    private int page = 1;
 
     @Builder.Default
     private int size = 10;
@@ -51,7 +51,7 @@ public class PageRequest {
     }
 
     public int getPage() {
-        return Math.max(page, 0);
+        return Math.max(page - 1, 0);
     }
 
     public int getSize() {

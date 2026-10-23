@@ -34,8 +34,8 @@ export function usePatients({ initialPatients }: UsePatientsProps) {
           patient.name.toLowerCase().includes(query) ||
           patient.id.toLowerCase().includes(query) ||
           patient.doctorName.toLowerCase().includes(query) ||
-          patient.condition.toLowerCase().includes(query) ||
-          patient.department.toLowerCase().includes(query);
+          (patient.condition?.toLowerCase().includes(query) ?? false) ||
+          (patient.department?.toLowerCase().includes(query) ?? false);
         if (!matchesSearch) return false;
       }
 

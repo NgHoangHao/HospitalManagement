@@ -15,10 +15,11 @@ export function PatientStatusBadge({ status, className }: PatientStatusBadgeProp
   switch (status) {
     case "Discharged":
     case "Completed":
+    case "ACTIVE":
+    case "Active":
       badgeStyle = "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400";
       break;
     case "In Treatment":
-    case "Active":
     case "Scheduled":
       badgeStyle = "bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-400";
       break;
@@ -27,7 +28,14 @@ export function PatientStatusBadge({ status, className }: PatientStatusBadgeProp
       break;
     case "Discontinued":
     case "Cancelled":
+    case "DELETED":
       badgeStyle = "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400";
+      break;
+    case "INACTIVE":
+      badgeStyle = "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400";
+      break;
+    case "FORGOT_PASS":
+      badgeStyle = "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400";
       break;
     default:
       badgeStyle = "bg-secondary text-secondary-foreground";
