@@ -398,6 +398,22 @@ public class AppointmentService {
                 appointmentRepository.findAllByDepartmentId(departmentId));
     }
 
+    /**
+     * Appointments of one department on a single day, ordered by queue number.
+     * Pass {@code null} for {@code date} to keep the previous behaviour (all dates).
+     */
+    @Transactional(readOnly = true)
+    public List<DepartmentAppointmentResponse> getAppointmentsByDepartment(UUID departmentId, LocalDate date) {
+        if (date == null) {
+            return getAppointmentsByDepartment(departmentId);
+        }
+        return appointmentMapper.toDepartmentAppointmentResponseList(
+                appointmentRepository.findByDepartmentAndDate(
+                        departmentId,
+                        date.atStartOfDay(),
+                        date.plusDays(1).atStartOfDay()));
+    }
+
     private AppointmentResponse executeConfirmAndCreateAppointment(
             String slotId,
             String slotKey,
