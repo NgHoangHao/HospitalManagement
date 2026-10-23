@@ -42,7 +42,7 @@ export default function DashboardPage() {
                             Good morning, Sarah 👋
                         </h1>
                         <p className="text-gray-500 text-sm mt-1">
-                            Here's what's happening today
+                            Here&apos;s what&apos;s happening today
                         </p>
                     </div>
 

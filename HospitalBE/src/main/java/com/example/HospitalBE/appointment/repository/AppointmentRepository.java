@@ -14,14 +14,16 @@ import java.util.UUID;
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
 
     @Query("""
-        SELECT a FROM Appointment a
+        SELECT DISTINCT a FROM Appointment a
         JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
         JOIN FETCH a.schedule s
         JOIN FETCH s.doctor doc
         JOIN FETCH doc.user du
         JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
         WHERE dep.departmentId = :departmentId
-        ORDER BY a.startTime DESC
+        ORDER BY a.queueNumber ASC, a.startTime ASC
     """)
     List<Appointment> findAllByDepartmentId(@Param("departmentId") UUID departmentId);
 
@@ -38,4 +40,27 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
           )
     """)
     List<Appointment> findLatestByPatientIds(@Param("patientIds") Collection<UUID> patientIds);
+    /**
+     * Appointments of one department on one day, ordered by the queue number printed on the
+     * patient's booking. Used by the department manager to manage the day's arrivals.
+     */
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
+        WHERE dep.departmentId = :departmentId
+          AND a.startTime >= :from
+          AND a.startTime < :to
+        ORDER BY a.queueNumber ASC, a.startTime ASC
+    """)
+    List<Appointment> findByDepartmentAndDate(
+            @Param("departmentId") UUID departmentId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
+    );
 }

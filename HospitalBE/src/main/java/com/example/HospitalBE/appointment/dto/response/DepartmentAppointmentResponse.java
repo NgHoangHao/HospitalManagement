@@ -3,6 +3,7 @@ package com.example.HospitalBE.appointment.dto.response;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -20,6 +21,9 @@ public class DepartmentAppointmentResponse {
     private UUID appointmentId;
     private UUID patientId;
     private String patientName;
+    private String patientPhone;
+    private String patientGender;
+    private LocalDate patientDateOfBirth;
     private UUID scheduleId;
     private UUID doctorId;
     private String doctorName;

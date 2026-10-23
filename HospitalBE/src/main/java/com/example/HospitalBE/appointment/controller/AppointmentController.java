@@ -16,6 +16,7 @@ import com.example.HospitalBE.user.repository.UserRepository;
 import com.example.HospitalBE.utils.JwtUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +24,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -69,13 +71,18 @@ public class AppointmentController {
     /**
      * Read-only list of the current department manager's appointments.
      * Booking and payment are patient-only, so this is the only access a manager gets.
+     *
+     * @param date optional day filter (YYYY-MM-DD); when omitted every date is returned
      */
     @GetMapping("/department")
     @PreAuthorize("hasRole('DEPARTMENTMANAGER')")
-    public ApiResponse<List<DepartmentAppointmentResponse>> getDepartmentAppointments() {
+    public ApiResponse<List<DepartmentAppointmentResponse>> getDepartmentAppointments(
+            @RequestParam(value = "date", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+    ) {
         UUID departmentId = currentDepartmentManagerService.findScopeDepartmentId();
         return ApiResponse.success(200, "Department appointments fetched successfully",
-                appointmentService.getAppointmentsByDepartment(departmentId));
+                appointmentService.getAppointmentsByDepartment(departmentId, date));
     }
 }
 
