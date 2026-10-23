@@ -49,12 +49,19 @@ public class DoctorService {
     private final ScheduleAssigmentRepository scheduleRepository;
 
     @Transactional
-    public void createDoctor(DoctorCreateRequest request) {
+    public void createDoctor(DoctorCreateRequest request, UUID scopeDepartmentId) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTED);
         }
         if (doctorRepository.existsByLicenseNumber(request.getLicenseNumber())) {
             throw new AppException(ErrorCode.LICENSE_NUMBER_ALREADY_EXISTED);
+        }
+        // A department manager can only create doctors inside its own department.
+        if (scopeDepartmentId != null) {
+            request.setDepartmentId(scopeDepartmentId);
+        }
+        if (request.getDepartmentId() == null) {
+            throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
         }
         Role doctorRole = roleRepository.findByRoleName("DOCTOR")
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
@@ -81,30 +88,40 @@ public class DoctorService {
     }
 
 
-    public List<DoctorResponse> getAllDoctors() {
-        List<Doctor> doctors = doctorRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<DoctorResponse> getAllDoctors(UUID scopeDepartmentId) {
+        List<Doctor> doctors = scopeDepartmentId != null
+                ? doctorRepository.findAllByDepartmentIdWithUser(scopeDepartmentId)
+                : doctorRepository.findAllWithUserAndDepartment();
         return doctors.stream()
                 .map(doctorMapper::toDoctorResponse)
                 .collect(Collectors.toList());
     }
 
 
-    public DoctorResponse getDoctorById(UUID doctorId) {
-        Doctor doctor = doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+    @Transactional(readOnly = true)
+    public DoctorResponse getDoctorById(UUID doctorId, UUID scopeDepartmentId) {
+        Doctor doctor = loadDoctorInScope(doctorId, scopeDepartmentId);
         return doctorMapper.toDoctorResponse(doctor);
     }
 
     @Transactional
-    public DoctorResponse updateDoctor(UUID doctorId, DoctorUpdateRequest request) {
-        Doctor doctor = doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+    public DoctorResponse updateDoctor(UUID doctorId, DoctorUpdateRequest request, UUID scopeDepartmentId) {
+        Doctor doctor = loadDoctorInScope(doctorId, scopeDepartmentId);
 
         if (doctorRepository.existsByLicenseNumberAndUserIdNot(request.getLicenseNumber(), doctorId)) {
             throw new AppException(ErrorCode.LICENSE_NUMBER_ALREADY_EXISTED);
         }
 
-        Department department = departmentRepository.findById(request.getDepartmentId())
+        // A department manager cannot move a doctor to another department.
+        UUID targetDepartmentId = scopeDepartmentId != null
+                ? scopeDepartmentId
+                : request.getDepartmentId();
+        if (targetDepartmentId == null) {
+            throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
+        }
+
+        Department department = departmentRepository.findById(targetDepartmentId)
                 .orElseThrow(() -> new AppException(ErrorCode.DEPARTMENT_NOT_FOUND));
 
         User user = doctor.getUser();
@@ -130,9 +147,8 @@ public class DoctorService {
     }
 
     @Transactional
-    public void deleteDoctor(UUID doctorId) {
-        Doctor doctor = doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+    public void deleteDoctor(UUID doctorId, UUID scopeDepartmentId) {
+        Doctor doctor = loadDoctorInScope(doctorId, scopeDepartmentId);
 
         // Soft delete by setting user status to INACTIVE
         User user = doctor.getUser();
@@ -142,14 +158,31 @@ public class DoctorService {
     }
 
     @Transactional
-    public void activateDoctor(UUID doctorId) {
-        Doctor doctor = doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+    public void activateDoctor(UUID doctorId, UUID scopeDepartmentId) {
+        Doctor doctor = loadDoctorInScope(doctorId, scopeDepartmentId);
 
         User user = doctor.getUser();
         user.setStatus(UserStatus.ACTIVE);
 
         doctorRepository.save(doctor);
+    }
+
+    /**
+     * Loads a doctor and, when a department scope is provided (department manager),
+     * rejects doctors that belong to another department. A doctor outside the caller's
+     * scope is reported as not found so its existence is not disclosed.
+     */
+    private Doctor loadDoctorInScope(UUID doctorId, UUID scopeDepartmentId) {
+        Doctor doctor = doctorRepository.findByIdWithUserAndDepartment(doctorId)
+                .orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+        if (scopeDepartmentId == null) {
+            return doctor;
+        }
+        if (doctor.getDepartment() == null
+                || !scopeDepartmentId.equals(doctor.getDepartment().getDepartmentId())) {
+            throw new AppException(ErrorCode.DOCTOR_NOT_FOUND);
+        }
+        return doctor;
     }
 
     @Transactional(rollbackFor = Exception.class)

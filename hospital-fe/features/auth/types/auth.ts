@@ -15,6 +15,9 @@ export interface User {
   gender: string;
   address: string;
   avatar?: string;
+  /** Returned by /user/getme for a DEPARTMENTMANAGER account. */
+  departmentId?: string | null;
+  departmentName?: string | null;
 }
 
 export interface LoginRequest {

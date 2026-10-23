@@ -1,40 +1,64 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { AxiosError } from "axios";
 import { Sidebar } from "@/components/department-manager/layout/Sidebar";
 import { DashboardHeader } from "@/components/department-manager/layout/Header";
 import { Footer } from "@/components/department-manager/layout/Footer";
 
-import { DoctorProfileHero } from "@/doctor/components/DoctorProfileHero";
-import { AppointmentScheduleWidget } from "@/doctor/components/AppointmentScheduleWidget";
-import { DoctorAboutCard } from "@/doctor/components/DoctorAboutCard";
-import { PatientOverviewChart } from "@/doctor/components/PatientOverviewChart";
-import { DoctorPatientsTable } from "@/doctor/components/DoctorPatientsTable";
-import { DoctorPerformanceGauge } from "@/doctor/components/DoctorPerformanceGauge";
-import { DoctorStatTile } from "@/doctor/components/DoctorStatTile";
-import { DoctorFeedbackList } from "@/doctor/components/DoctorFeedbackList";
+// Components moved to features/doctor/components on main; this page only renders the
+// API-backed profile sections, the rest are empty states (see below).
+import { DoctorProfileHero } from "@/features/doctor/components/DoctorProfileHero";
+import { DoctorAboutCard } from "@/features/doctor/components/DoctorAboutCard";
 
-import { getDoctorById } from "@/features/admin/services/doctor.service";
-import { DoctorDetail } from "@/features/admin/types/doctor";
-import { ChevronLeft, Calendar, Users, AlertCircle, ArrowLeft } from "lucide-react";
+import { useDepartmentDoctor } from "@/features/department-manager/hooks/useDepartmentDoctors";
+import {
+  ChevronLeft,
+  ArrowLeft,
+  AlertCircle,
+  Calendar,
+  Users,
+  BarChart3,
+  MessageSquareQuote,
+} from "lucide-react";
+
+const DOCTORS_LIST_PATH = "/department-manager/doctor-management";
+
+function EmptySection({
+  title,
+  description,
+  icon: Icon,
+}: {
+  title: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="p-1.5 rounded-lg bg-secondary text-primary">
+          <Icon className="h-4 w-4" />
+        </div>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      </div>
+      <p className="text-xs text-muted-foreground">{description}</p>
+    </div>
+  );
+}
 
 export default function DoctorDetailPage() {
   const params = useParams();
-  const idParam = (params?.id as string) || "DR-1021";
+  const idParam = (params?.id as string) || "";
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [doctor, setDoctor] = useState<DoctorDetail | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    setLoading(true);
-    getDoctorById(idParam).then((res) => {
-      setDoctor(res);
-      setLoading(false);
-    });
-  }, [idParam]);
+  const { data: doctor, isLoading, isError, error } = useDepartmentDoctor(idParam);
+
+  const axiosError = error as AxiosError<{ message?: string }> | null;
+  const errorStatus = axiosError?.response?.status;
+  const loading = isLoading && Boolean(idParam);
 
   return (
     <div className="min-h-screen bg-background font-sans antialiased text-foreground">
@@ -55,7 +79,7 @@ export default function DoctorDetailPage() {
             <div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                 <Link
-                  href="/admin/doctor-management"
+                  href={DOCTORS_LIST_PATH}
                   className="hover:text-primary transition-colors flex items-center gap-1 font-medium"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
@@ -70,7 +94,7 @@ export default function DoctorDetailPage() {
             </div>
 
             <Link
-              href="/admin/doctor-management"
+              href={DOCTORS_LIST_PATH}
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors self-start sm:self-auto"
             >
               <ArrowLeft className="h-4 w-4 text-muted-foreground" />
@@ -94,20 +118,25 @@ export default function DoctorDetailPage() {
                 <div className="h-48 rounded-2xl bg-card border border-border" />
               </div>
             </div>
-          ) : !doctor ? (
-            /* Doctor Not Found State */
+          ) : isError || !doctor ? (
+            /* Not found / not in scope state */
             <div className="rounded-2xl border border-border bg-card p-12 text-center space-y-4 shadow-xs my-8 max-w-lg mx-auto">
               <div className="mx-auto h-16 w-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
                 <AlertCircle className="h-8 w-8" />
               </div>
               <div>
-                <h2 className="font-bold text-xl text-foreground">Doctor Not Found</h2>
+                <h2 className="font-bold text-xl text-foreground">
+                  {errorStatus === 403 ? "Không có quyền truy cập" : "Doctor Not Found"}
+                </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  No doctor record exists with ID <strong className="text-foreground">{idParam}</strong>.
+                  {errorStatus === 403
+                    ? axiosError?.response?.data?.message ||
+                      "Bác sĩ này không thuộc khoa của bạn."
+                    : <>No doctor record exists with ID <strong className="text-foreground">{idParam}</strong>.</>}
                 </p>
               </div>
               <Link
-                href="/admin/doctor-management"
+                href={DOCTORS_LIST_PATH}
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -117,45 +146,43 @@ export default function DoctorDetailPage() {
           ) : (
             /* 3-Column Responsive Grid Layout */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left Column: Profile Hero & Appointment Schedule (28% / 3.5 cols on desktop) */}
+              {/* Left Column: Profile Hero */}
               <div className="lg:col-span-3 space-y-6">
                 <DoctorProfileHero doctor={doctor} />
-                <AppointmentScheduleWidget scheduleItems={doctor.todaySchedule} />
+                <EmptySection
+                  title="Today's Schedule"
+                  description="Chưa có dữ liệu lịch trực cho hôm nay."
+                  icon={Calendar}
+                />
               </div>
 
-              {/* Center Column: About, Patient Overview Chart, Patients Table (44% / 5.5 cols on desktop) */}
+              {/* Center Column: About & Patient overview */}
               <div className="lg:col-span-6 space-y-6">
                 <DoctorAboutCard doctor={doctor} />
-                <PatientOverviewChart data={doctor.patientOverviewChart} />
-                <DoctorPatientsTable patients={doctor.assignedPatients} />
+                <EmptySection
+                  title="Patient Overview"
+                  description="Chưa có dữ liệu thống kê bệnh nhân của bác sĩ."
+                  icon={BarChart3}
+                />
+                <EmptySection
+                  title="Assigned Patients"
+                  description="Chưa có dữ liệu bệnh nhân được phân công."
+                  icon={Users}
+                />
               </div>
 
-              {/* Right Column: Performance Gauge, Stat Tiles, Feedback (28% / 3 cols on desktop) */}
+              {/* Right Column: Performance & Feedback */}
               <div className="lg:col-span-3 space-y-6">
-                <DoctorPerformanceGauge
-                  satisfactionRate={doctor.performance.satisfactionRate}
-                  changeRate={doctor.performance.changeRate}
-                  satisfiedPatientsCount={doctor.performance.satisfiedPatientsCount}
+                <EmptySection
+                  title="Performance"
+                  description="Chưa có dữ liệu đánh giá hiệu suất."
+                  icon={BarChart3}
                 />
-
-                <div className="flex flex-col sm:flex-row lg:flex-col gap-4">
-                  <DoctorStatTile
-                    title="Total Appointments"
-                    value={doctor.stats.totalAppointments}
-                    change={doctor.stats.appointmentsChange}
-                    period="vs last month"
-                    icon={Calendar}
-                  />
-                  <DoctorStatTile
-                    title="Total Patients"
-                    value={doctor.stats.totalPatients}
-                    change={doctor.stats.patientsChange}
-                    period="vs last quarter"
-                    icon={Users}
-                  />
-                </div>
-
-                <DoctorFeedbackList feedbackList={doctor.feedback} />
+                <EmptySection
+                  title="Patient Feedback"
+                  description="Chưa có phản hồi từ bệnh nhân."
+                  icon={MessageSquareQuote}
+                />
               </div>
             </div>
           )}

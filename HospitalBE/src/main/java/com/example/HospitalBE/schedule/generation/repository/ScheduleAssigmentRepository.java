@@ -65,4 +65,26 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
     @Query("SELECT sa FROM ScheduleAssignment sa " +
             "WHERE (:workDate IS NULL OR sa.workDate = :workDate)")
     List<ScheduleAssignment> findAllByWorkDate(@Param("workDate") LocalDate workDate);
+
+    /**
+     * Active schedules of one department within an inclusive date range.
+     * Fetch joins keep the response mapper from issuing a query per assignment.
+     */
+    @Query("""
+        select s from ScheduleAssignment s
+        join fetch s.shift
+        join fetch s.doctor d
+        join fetch d.user
+        join fetch s.department dep
+        left join fetch s.room
+        where dep.departmentId = :departmentId
+          and s.workDate between :startDate and :endDate
+          and s.status <> com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.CANCELLED
+        order by s.workDate asc, s.shift.startTime asc
+    """)
+    List<ScheduleAssignment> findActiveByDepartmentAndWorkDateBetween(
+            @Param("departmentId") UUID departmentId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
 }

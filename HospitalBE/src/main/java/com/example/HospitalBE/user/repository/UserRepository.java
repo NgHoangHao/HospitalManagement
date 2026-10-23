@@ -18,7 +18,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             LEFT JOIN FETCH u.patient
             LEFT JOIN FETCH u.doctor
             LEFT JOIN FETCH u.cashier
-            LEFT JOIN FETCH u.departmentManager
+            LEFT JOIN FETCH u.departmentManager dm
+            LEFT JOIN FETCH dm.department
             LEFT JOIN FETCH u.admin
             WHERE u.email = :email
             """)

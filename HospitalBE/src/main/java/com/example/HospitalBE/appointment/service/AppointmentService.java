@@ -5,6 +5,7 @@ import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
+import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.appointment.mapper.AppointmentMapper;
@@ -229,9 +230,8 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentResponse confirmPaymentAndCreateAppointment(ConfirmPaymentRequest request) {
+    public AppointmentResponse confirmPaymentAndCreateAppointment(ConfirmPaymentRequest request, UUID patientId) {
         String slotId = request.getSlotId();
-        UUID patientId = request.getPatientId();
         String lockKey = LOCK_SLOT_PREFIX + slotId;
         RLock lock = redissonClient.getLock(lockKey);
         boolean acquired;
@@ -384,6 +384,18 @@ public class AppointmentService {
     public long countLockedSlots() {
         Long count = redis.opsForZSet().zCard(LOCKED_SLOTS_ZSET);
         return count != null ? count : 0L;
+    }
+
+    /**
+     * Read-only view of the appointments of one department.
+     *
+     * <p>Booking and payment stay patient-only: a department manager can follow the
+     * department's schedule but must not create or pay for appointments.</p>
+     */
+    @Transactional(readOnly = true)
+    public List<DepartmentAppointmentResponse> getAppointmentsByDepartment(UUID departmentId) {
+        return appointmentMapper.toDepartmentAppointmentResponseList(
+                appointmentRepository.findAllByDepartmentId(departmentId));
     }
 
     private AppointmentResponse executeConfirmAndCreateAppointment(
