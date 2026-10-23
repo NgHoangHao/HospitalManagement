@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -44,16 +45,16 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
       const [year, month, day] = dateStr.split('-').map(Number);
       const date = new Date(year, month - 1, day);
       const days = [
-        'Chủ Nhật',
-        'Thứ Hai',
-        'Thứ Ba',
-        'Thứ Tư',
-        'Thứ Năm',
-        'Thứ Sáu',
-        'Thứ Bảy',
+        'Sunday',
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
       ];
       const dayName = days[date.getDay()];
-      return `${dayName}, ${day.toString().padStart(2, '0')}/${month
+      return `${dayName}, ${month.toString().padStart(2, '0')}/${day
         .toString()
         .padStart(2, '0')}/${year}`;
     } catch {
@@ -65,28 +66,28 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
     switch (status) {
       case 'PUBLISHED':
         return {
-          label: 'Đã công bố chính thức',
+          label: 'Officially Published',
           className:
             'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
           icon: CheckCircle2,
         };
       case 'GENERATED':
         return {
-          label: 'Lập lịch tự động',
+          label: 'Auto-Generated Schedule',
           className:
             'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
           icon: Sparkles,
         };
       case 'MANUAL':
         return {
-          label: 'Phân công thủ công',
+          label: 'Manually Assigned',
           className:
             'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
           icon: Layers,
         };
       case 'CANCELLED':
         return {
-          label: 'Ca trực đã hủy',
+          label: 'Shift Cancelled',
           className: 'bg-destructive/10 text-destructive border-destructive/20',
           icon: AlertCircle,
         };
@@ -103,10 +104,12 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
   const StatusIcon = statusConfig.icon;
 
   const durationHours = schedule.workingMinutes
-    ? `${Math.floor(schedule.workingMinutes / 60)} giờ${
-        schedule.workingMinutes % 60 ? ` ${schedule.workingMinutes % 60} phút` : ''
+    ? `${Math.floor(schedule.workingMinutes / 60)} hours${
+        schedule.workingMinutes % 60
+          ? ` ${schedule.workingMinutes % 60} minutes`
+          : ''
       }`
-    : 'Không xác định';
+    : 'Not specified';
 
   return (
     <div
@@ -117,12 +120,12 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
         className="w-full max-w-lg rounded-3xl bg-card border border-border shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Top Header with Primary Gradient Theme */}
+        {/* Modal Header */}
         <div className="relative p-6 pb-5 border-b border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent">
           <button
             onClick={onClose}
             className="absolute top-5 right-5 p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-            aria-label="Đóng"
+            aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
@@ -144,7 +147,7 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-xl font-bold text-foreground">
-                  {schedule.shiftName || 'Chi tiết ca làm việc'}
+                  {schedule.shiftName || 'Work Shift Details'}
                 </h3>
                 {schedule.shiftCode && (
                   <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
@@ -160,9 +163,9 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
           </div>
         </div>
 
-        {/* Modal Content Body */}
+        {/* Modal Content */}
         <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-          {/* Status and Flags strip */}
+          {/* Status and Assignment Type */}
           <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`text-xs font-semibold px-2.5 py-1 rounded-xl border flex items-center gap-1.5 ${statusConfig.className}`}
@@ -179,83 +182,87 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
               }`}
             >
               <BadgeInfo className="w-3.5 h-3.5" />
-              {isHospitalDuty ? 'Trực nội viện' : 'Khám bệnh tại phòng'}
+              {isHospitalDuty ? 'Hospital Duty' : 'Outpatient Consultation'}
             </span>
 
             {schedule.overtime && (
               <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 animate-pulse" />
-                Làm thêm giờ (Overtime)
+                Overtime
               </span>
             )}
           </div>
 
-          {/* Key Grid Details */}
+          {/* Key Schedule Details */}
           <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-muted/40 border border-border">
             <div className="space-y-1">
               <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-primary" /> Khung giờ ca
+                <Clock className="w-3.5 h-3.5 text-primary" /> Shift Hours
               </span>
               <p className="text-sm font-bold text-foreground">
-                {formatTime(schedule.shiftStartTime)} - {formatTime(schedule.shiftEndTime)}
+                {formatTime(schedule.shiftStartTime)} -{' '}
+                {formatTime(schedule.shiftEndTime)}
               </p>
             </div>
 
             <div className="space-y-1">
               <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-primary" /> Thời lượng
+                <Clock className="w-3.5 h-3.5 text-primary" /> Duration
               </span>
-              <p className="text-sm font-bold text-foreground">{durationHours}</p>
+              <p className="text-sm font-bold text-foreground">
+                {durationHours}
+              </p>
             </div>
 
             <div className="space-y-1">
               <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5 text-primary" /> Khoa / Ban
+                <Building2 className="w-3.5 h-3.5 text-primary" /> Department
               </span>
               <p className="text-sm font-bold text-foreground truncate">
-                {schedule.departmentName || 'Chưa xác định'}
+                {schedule.departmentName || 'Not specified'}
               </p>
             </div>
 
             <div className="space-y-1">
               <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-primary" /> Phòng làm việc
+                <MapPin className="w-3.5 h-3.5 text-primary" /> Work Location
               </span>
               <p className="text-sm font-bold text-foreground truncate">
                 {isHospitalDuty
-                  ? 'Khu vực nội trú / Cấp cứu'
+                  ? 'Inpatient / Emergency Department'
                   : schedule.roomNumber
-                  ? `Phòng ${schedule.roomNumber} (${schedule.roomName || 'Khám'})`
-                  : 'Chưa phân phòng'}
+                  ? `Room ${schedule.roomNumber} (${schedule.roomName || 'Consultation'})`
+                  : 'No room assigned'}
               </p>
             </div>
           </div>
 
-          {/* Work Guidelines / Duties */}
+          {/* Shift Guidelines */}
           <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
               <ShieldCheck className="w-4 h-4 text-primary" />
-              Lưu ý & Hướng dẫn ca trực
+              Shift Guidelines and Instructions
             </div>
             <ul className="text-xs text-muted-foreground space-y-1.5 pl-5 list-disc">
               <li>
-                Có mặt tại khoa/phòng trước ca trực ít nhất <strong>15 phút</strong> để
-                thực hiện giao ban và nhận bàn giao ca.
+                Arrive at the department or assigned room at least{' '}
+                <strong>15 minutes</strong> before the shift to attend the handover
+                briefing and receive shift updates.
               </li>
               <li>
-                Kiểm tra đầy đủ trang thiết bị y tế và thẻ danh tính bác sĩ trước khi
-                bắt đầu tiếp nhận bệnh nhân.
+                Check all medical equipment and ensure your doctor identification
+                badge is ready before seeing patients.
               </li>
               {isHospitalDuty && (
                 <li className="text-indigo-600 dark:text-indigo-400 font-medium">
-                  Đảm bảo duy trì liên lạc điện thoại nội bộ 24/7 để tiếp nhận kịp thời
-                  các ca hội chẩn cấp cứu.
+                  Maintain 24/7 availability via the internal hospital phone system
+                  to respond promptly to emergency consultations.
                 </li>
               )}
               {schedule.overtime && (
                 <li className="text-amber-600 dark:text-amber-400 font-medium">
-                  Ca làm việc thuộc diện tăng ca (OT), thời gian làm việc sẽ được tự động
-                  ghi nhận vào hệ thống tính công trực.
+                  This shift includes overtime (OT). Working hours will be
+                  automatically recorded in the attendance and duty tracking system.
                 </li>
               )}
             </ul>
@@ -271,7 +278,7 @@ export const DoctorScheduleDetailModal: React.FC<DoctorScheduleDetailModalProps>
             onClick={onClose}
             className="px-5 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-sm shadow-primary/20"
           >
-            Đóng
+            Close
           </button>
         </div>
       </div>
