@@ -21,28 +21,41 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>,
     Optional<Patient> findByCitizenId(String citizenId);
 
     @Query(value = """
-        select p from Patient p
-        join fetch p.user u
-        where (:keyword is null or lower(u.fullName) like lower(concat('%', :keyword, '%')))
-          and (:gender is null or u.gender = :gender)
-          and (:userStatus is null or u.status = :userStatus)
-          and (:maxDob is null or u.dateOfBirth <= :maxDob)
-          and (:minDob is null or u.dateOfBirth > :minDob)
-        """,
+    SELECT p.*
+    FROM patients p
+    JOIN users u ON p.user_id = u.user_id
+    WHERE (
+        :keyword IS NULL
+        OR u.full_name COLLATE Vietnamese_100_CI_AI
+           LIKE CONCAT('%', :keyword, '%') COLLATE Vietnamese_100_CI_AI
+    )
+    AND (:gender IS NULL OR u.gender = :gender)
+    AND (:userStatus IS NULL OR u.status = :userStatus)
+    AND (:maxDob IS NULL OR u.date_of_birth <= :maxDob)
+    AND (:minDob IS NULL OR u.date_of_birth > :minDob)
+    """,
             countQuery = """
-        select count(p) from Patient p
-        join p.user u
-        where (:keyword is null or lower(u.fullName) like lower(concat('%', :keyword, '%')))
-          and (:gender is null or u.gender = :gender)
-          and (:userStatus is null or u.status = :userStatus)
-          and (:maxDob is null or u.dateOfBirth <= :maxDob)
-          and (:minDob is null or u.dateOfBirth > :minDob)
-        """)
+    SELECT COUNT(*)
+    FROM patients p
+    JOIN users u ON p.user_id = u.user_id
+    WHERE (
+        :keyword IS NULL
+        OR u.full_name COLLATE Vietnamese_100_CI_AI
+           LIKE CONCAT('%', :keyword, '%') COLLATE Vietnamese_100_CI_AI
+    )
+    AND (:gender IS NULL OR u.gender = :gender)
+    AND (:userStatus IS NULL OR u.status = :userStatus)
+    AND (:maxDob IS NULL OR u.date_of_birth <= :maxDob)
+    AND (:minDob IS NULL OR u.date_of_birth > :minDob)
+    """,
+            nativeQuery = true
+    )
     Page<Patient> findAllWithFilter(
             @Param("keyword") String keyword,
             @Param("gender") Gender gender,
             @Param("userStatus") UserStatus userStatus,
             @Param("maxDob") LocalDate maxDob,
             @Param("minDob") LocalDate minDob,
-            Pageable pageable);
+            Pageable pageable
+    );
 }
