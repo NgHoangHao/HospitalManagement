@@ -179,7 +179,7 @@ export default function DoctorSchedulePage() {
       <div className="pb-2 border-b border-[#00BBA7]/30 flex items-center justify-between">
         <div className="flex items-center gap-2 text-[#008779] dark:text-[#00BBA7]">
           <Settings className="w-5 h-5 text-[#00BBA7]" />
-          <h1 className="text-base sm:text-lg font-bold tracking-tight uppercase text-[#008779] dark:text-[#00BBA7]">
+          <h1 className="text-base sm:text-lg font-bold tracking-tight uppercase text-[#00bba7] dark:text-[#00BBA7]">
             WEEKLY SCHEDULE
           </h1>
         </div>
@@ -349,7 +349,7 @@ export default function DoctorSchedulePage() {
               style={{ height: `${TIME_SLOTS.length * SLOT_HEIGHT}px` }}
             >
               {/* Column 0: Left Time Slots Column (Dark Teal) */}
-              <div className="bg-[#008779] dark:bg-[#004d40] text-white select-none border-r border-[#005a50]">
+              <div className="bg-[#00bba7] dark:bg-[#004d40] text-white select-none border-r border-[#005a50]">
                 {TIME_SLOTS.map((slot, index) => (
                   <div
                     key={index}
@@ -495,7 +495,7 @@ export default function DoctorSchedulePage() {
               })}
 
               {/* Column 8: Right Time Column (Dark Teal) */}
-              <div className="bg-[#008779] dark:bg-[#004d40] text-white select-none border-l border-[#005a50]">
+              <div className="bg-[#00bba7] dark:bg-[#004d40] text-white select-none border-l border-[#005a50]">
                 {TIME_SLOTS.map((slot, index) => (
                   <div
                     key={index}
