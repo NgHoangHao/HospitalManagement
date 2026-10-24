@@ -6,39 +6,61 @@ import { Search, RotateCcw } from "lucide-react";
 interface PatientsTableToolbarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  onSearch: () => void;
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
   genderFilter: string;
   onGenderFilterChange: (value: string) => void;
-  ageFilter: string;
-  onAgeFilterChange: (value: string) => void;
+  sortDirection: "ASC" | "DESC";
+  onSortDirectionChange: (value: "ASC" | "DESC") => void;
   onResetFilters: () => void;
 }
 
 export function PatientsTableToolbar({
   searchQuery,
   onSearchChange,
+  onSearch,
   statusFilter,
   onStatusFilterChange,
   genderFilter,
   onGenderFilterChange,
-  ageFilter,
-  onAgeFilterChange,
+  sortDirection,
+  onSortDirectionChange,
   onResetFilters,
 }: PatientsTableToolbarProps) {
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        {/* Search input */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input
-            type="text"
-            placeholder="Search by patient name, keyword..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full rounded-xl border border-border bg-muted/50 pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-          />
+        {/* Search input & Search button */}
+        <div className="flex flex-1 max-w-md items-center gap-2">
+          <div className="relative flex-1">
+            <Search
+              className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              placeholder="Search by patient name, keyword..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  onSearch();
+                }
+              }}
+              className="w-full rounded-xl border border-border bg-muted/50 pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={onSearch}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors cursor-pointer shrink-0"
+            title="Search patients"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Search</span>
+          </button>
         </div>
 
         {/* Filter controls */}
@@ -72,37 +94,22 @@ export function PatientsTableToolbar({
             </select>
           </div>
 
-          {/* Age filter input & preset */}
+          {/* Sort direction dropdown (replacing age filter) */}
           <div className="flex items-center gap-1 text-xs">
-            <input
-              type="text"
-              placeholder="Age: 18 or 18-25"
-              value={ageFilter}
-              onChange={(e) => onAgeFilterChange(e.target.value)}
-              className="w-36 rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary transition-colors"
-              title="Filter by exact age (e.g. 18) or age range (e.g. 18-25)"
-            />
             <select
-              value={["18", "18-25", "26-35", "36-50", "51-65"].includes(ageFilter) ? ageFilter : ""}
-              onChange={(e) => {
-                if (e.target.value) {
-                  onAgeFilterChange(e.target.value);
-                }
-              }}
-              className="rounded-xl border border-border bg-muted/50 px-2 py-2 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary transition-colors cursor-pointer"
-              title="Age presets"
+              value={sortDirection}
+              onChange={(e) => onSortDirectionChange(e.target.value as "ASC" | "DESC")}
+              className="rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary transition-colors cursor-pointer"
+              title="Sort direction"
             >
-              <option value="">Preset</option>
-              <option value="18">18 yrs</option>
-              <option value="18-25">18–25 yrs</option>
-              <option value="26-35">26–35 yrs</option>
-              <option value="36-50">36–50 yrs</option>
-              <option value="51-65">51–65 yrs</option>
+              <option value="DESC">Sort: DESC (Newest)</option>
+              <option value="ASC">Sort: ASC (Oldest)</option>
             </select>
           </div>
 
           {/* Reset button */}
           <button
+            type="button"
             onClick={onResetFilters}
             className="flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             title="Reset Filters"

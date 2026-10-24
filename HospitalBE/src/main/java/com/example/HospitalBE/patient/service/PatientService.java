@@ -27,6 +27,8 @@ import com.example.HospitalBE.utils.OcrService;
 import com.example.HospitalBE.utils.dto.scanner.OcrResponse;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -74,6 +76,7 @@ public class PatientService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = "patientList", allEntries = true)
     public void register(RegisterRequest request) throws MessagingException {
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new AppException(ErrorCode.PASSWORD_NOT_MATCH);
@@ -149,14 +152,16 @@ public class PatientService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = "patientList",
+            keyGenerator = "patientCacheKeyGenerator"
+    )
     public PageResponse<PatientResponse> getListPatient(PageRequest request) {
         Map<String, String> filters = request.getFilters() != null
                 ? request.getFilters() : Collections.emptyMap();
         String keyword = isBlank(request.getSearch()) ? null : request.getSearch().trim();
         String genderStr = filters.get("gender");
         String statusStr = filters.get("status");
-        Gender gender = isBlank(genderStr) ? null : Gender.valueOf(genderStr.trim().toUpperCase());
-        UserStatus userStatus = isBlank(statusStr) ? null : UserStatus.valueOf(statusStr.trim().toUpperCase());
         LocalDate maxDob = null;
         LocalDate minDob = null;
         String age = filters.get("age");
@@ -173,7 +178,7 @@ public class PatientService {
         Pageable pageable = org.springframework.data.domain.PageRequest.of(
                 request.getPage(), request.getSize(), Sort.by(direction, "u.created_at"));
         Page<Patient> page = patientRepository.findAllWithFilter(
-                keyword, gender, userStatus, maxDob, minDob, pageable);
+                keyword, genderStr, statusStr, maxDob, minDob, pageable);
         List<Patient> patients = page.getContent();
         Map<UUID, Appointment> latestByPatient = Collections.emptyMap();
         if (!patients.isEmpty()) {
