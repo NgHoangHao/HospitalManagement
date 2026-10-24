@@ -27,49 +27,37 @@ export default function PatientManagementPage() {
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("All");
     const [genderFilter, setGenderFilter] = useState("All");
-    const [ageFilter, setAgeFilter] = useState("");
+    const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-    // Debounced search and age
-    const [debouncedSearch, setDebouncedSearch] = useState("");
-    const [debouncedAge, setDebouncedAge] = useState("");
+    // Applied search and filter state for API queries
+    const [appliedFilters, setAppliedFilters] = useState({
+        search: "",
+        status: "All",
+        gender: "All",
+        sortDirection: "DESC" as "ASC" | "DESC",
+    });
 
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(searchQuery);
-            setPage(1);
-        }, 400);
-        return () => clearTimeout(timer);
-    }, [searchQuery]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedAge(ageFilter);
-            setPage(1);
-        }, 400);
-        return () => clearTimeout(timer);
-    }, [ageFilter]);
-
-    const fetchPatients = useCallback(async () => {
+    const fetchPatients = useCallback(async (
+        targetPage: number,
+        targetSize: number,
+        params: {
+            search: string;
+            status: string;
+            gender: string;
+            sortDirection: "ASC" | "DESC";
+        }
+    ) => {
         setLoading(true);
         try {
-            // Validate age filter before sending (exact integer like 18 or range like 18-25)
-            let validAge: string | undefined = undefined;
-            if (debouncedAge.trim()) {
-                const cleaned = debouncedAge.trim();
-                if (/^\d+(\s*-\s*\d+)?$/.test(cleaned)) {
-                    validAge = cleaned.replace(/\s+/g, "");
-                }
-            }
-
             const res = await getPatientsPage({
-                page,
-                size,
-                search: debouncedSearch.trim() || undefined,
+                page: targetPage,
+                size: targetSize,
+                search: params.search.trim() || undefined,
+                sortDirection: params.sortDirection,
                 filter: {
-                    status: statusFilter !== "All" ? statusFilter : undefined,
-                    gender: genderFilter !== "All" ? genderFilter : undefined,
-                    age: validAge,
+                    status: params.status !== "All" ? params.status : undefined,
+                    gender: params.gender !== "All" ? params.gender : undefined,
                 },
             });
 
@@ -84,11 +72,12 @@ export default function PatientManagementPage() {
         } finally {
             setLoading(false);
         }
-    }, [page, size, debouncedSearch, debouncedAge, statusFilter, genderFilter]);
+    }, []);
 
     useEffect(() => {
-        fetchPatients();
-    }, [fetchPatients]);
+        fetchPatients(1, size, appliedFilters);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const toggleSelectPatient = (id: string) => {
         setSelectedIds((prev) =>
@@ -104,12 +93,43 @@ export default function PatientManagementPage() {
         }
     };
 
+    const handleSearch = () => {
+        const newApplied = {
+            search: searchQuery,
+            status: statusFilter,
+            gender: genderFilter,
+            sortDirection,
+        };
+        setPage(1);
+        setAppliedFilters(newApplied);
+        fetchPatients(1, size, newApplied);
+    };
+
     const handleResetFilters = () => {
         setSearchQuery("");
         setStatusFilter("All");
         setGenderFilter("All");
-        setAgeFilter("");
+        setSortDirection("DESC");
+        const resetApplied = {
+            search: "",
+            status: "All",
+            gender: "All",
+            sortDirection: "DESC" as const,
+        };
         setPage(1);
+        setAppliedFilters(resetApplied);
+        fetchPatients(1, size, resetApplied);
+    };
+
+    const handlePageChange = (newPage: number) => {
+        setPage(newPage);
+        fetchPatients(newPage, size, appliedFilters);
+    };
+
+    const handleSizeChange = (newSize: number) => {
+        setSize(newSize);
+        setPage(1);
+        fetchPatients(1, newSize, appliedFilters);
     };
 
     return (
@@ -148,18 +168,13 @@ export default function PatientManagementPage() {
                     <PatientsTableToolbar
                         searchQuery={searchQuery}
                         onSearchChange={setSearchQuery}
+                        onSearch={handleSearch}
                         statusFilter={statusFilter}
-                        onStatusFilterChange={(val) => {
-                            setStatusFilter(val);
-                            setPage(1);
-                        }}
+                        onStatusFilterChange={setStatusFilter}
                         genderFilter={genderFilter}
-                        onGenderFilterChange={(val) => {
-                            setGenderFilter(val);
-                            setPage(1);
-                        }}
-                        ageFilter={ageFilter}
-                        onAgeFilterChange={setAgeFilter}
+                        onGenderFilterChange={setGenderFilter}
+                        sortDirection={sortDirection}
+                        onSortDirectionChange={setSortDirection}
                         onResetFilters={handleResetFilters}
                     />
 
@@ -196,10 +211,7 @@ export default function PatientManagementPage() {
                                             <span>Rows:</span>
                                             <select
                                                 value={size}
-                                                onChange={(e) => {
-                                                    setSize(Number(e.target.value));
-                                                    setPage(1);
-                                                }}
+                                                onChange={(e) => handleSizeChange(Number(e.target.value))}
                                                 className="rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground cursor-pointer"
                                             >
                                                 <option value={10}>10</option>
@@ -211,7 +223,7 @@ export default function PatientManagementPage() {
 
                                     <div className="flex items-center gap-1.5">
                                         <button
-                                            onClick={() => setPage(1)}
+                                            onClick={() => handlePageChange(1)}
                                             disabled={page === 1}
                                             className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                             title="First Page"
@@ -219,7 +231,7 @@ export default function PatientManagementPage() {
                                             <ChevronsLeft className="h-4 w-4" />
                                         </button>
                                         <button
-                                            onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+                                            onClick={() => handlePageChange(Math.max(page - 1, 1))}
                                             disabled={page === 1}
                                             className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                             title="Previous Page"
@@ -232,7 +244,7 @@ export default function PatientManagementPage() {
                                         </span>
 
                                         <button
-                                            onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
+                                            onClick={() => handlePageChange(Math.min(page + 1, totalPages))}
                                             disabled={page >= totalPages}
                                             className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                             title="Next Page"
@@ -240,7 +252,7 @@ export default function PatientManagementPage() {
                                             <ChevronRight className="h-4 w-4" />
                                         </button>
                                         <button
-                                            onClick={() => setPage(totalPages)}
+                                            onClick={() => handlePageChange(totalPages)}
                                             disabled={page >= totalPages}
                                             className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                             title="Last Page"

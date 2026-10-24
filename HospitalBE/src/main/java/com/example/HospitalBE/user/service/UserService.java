@@ -7,6 +7,7 @@ import com.example.HospitalBE.user.entity.User;
 import com.example.HospitalBE.user.mapper.UserMapper;
 import com.example.HospitalBE.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import com.example.HospitalBE.user.enums.UserStatus;
 import java.util.UUID;
@@ -40,6 +41,7 @@ public class UserService {
         };
     }
 
+    @CacheEvict(cacheNames = "patientList", allEntries = true)
     public void softDeleteUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -48,6 +50,7 @@ public class UserService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = "patientList", allEntries = true)
     public void deleteUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));

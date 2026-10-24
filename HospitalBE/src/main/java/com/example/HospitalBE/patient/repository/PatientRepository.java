@@ -52,8 +52,8 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>,
     )
     Page<Patient> findAllWithFilter(
             @Param("keyword") String keyword,
-            @Param("gender") Gender gender,
-            @Param("userStatus") UserStatus userStatus,
+            @Param("gender") String gender,
+            @Param("userStatus") String userStatus,
             @Param("maxDob") LocalDate maxDob,
             @Param("minDob") LocalDate minDob,
             Pageable pageable
