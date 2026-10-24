@@ -452,7 +452,7 @@ public class AppointmentService {
         return appointmentMapper.toAppointmentResponse(savedAppointment);
     }
 
-    public void cancelOrReleaseSlot(String slotId, UUID patientId) {
+    public void cancelSlot(UUID slotId, UUID patientId) {
         String lockKey = LOCK_SLOT_PREFIX + slotId;
         RLock lock = redissonClient.getLock(lockKey);
         try {

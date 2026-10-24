@@ -15,6 +15,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -53,6 +55,15 @@ public class PatientController {
     public ApiResponse<PageResponse<PatientResponse>> getListPatient(
             @RequestBody PageRequest request) {
         PageResponse<PatientResponse> responses = patientService.getListPatient(request);
+        return ApiResponse.success(200, "Get list patient successfully", responses);
+    }
+
+    @PostMapping("/page-by-doctor")
+    public ApiResponse<PageResponse<PatientResponse>> getListPatientByDoctor(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody PageRequest request) {
+        UUID doctorId = UUID.fromString(jwt.getClaimAsString("userId"));
+        PageResponse<PatientResponse> responses = patientService.getListPatientByDoctor(request,doctorId);
         return ApiResponse.success(200, "Get list patient successfully", responses);
     }
 

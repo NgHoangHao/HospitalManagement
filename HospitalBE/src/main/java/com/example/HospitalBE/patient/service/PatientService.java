@@ -194,6 +194,44 @@ public class PatientService {
                 patientRepository.count());
     }
 
+    public PageResponse<PatientResponse> getListPatientByDoctor(PageRequest request,UUID doctorId) {
+        Map<String, String> filters = request.getFilters() != null
+                ? request.getFilters() : Collections.emptyMap();
+        String keyword = isBlank(request.getSearch()) ? null : request.getSearch().trim();
+        String genderStr = filters.get("gender");
+        LocalDate maxDob = null;
+        LocalDate minDob = null;
+        String age = filters.get("age");
+        if (!isBlank(age)) {
+            String[] parts = age.trim().split("-");
+            int minAge = Integer.parseInt(parts[0].trim());
+            int maxAge = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : minAge;
+            LocalDate today = LocalDate.now();
+            maxDob = today.minusYears(minAge);
+            minDob = today.minusYears(maxAge + 1L);
+        }
+        Sort.Direction direction = "ASC".equals(request.getSortDirection())
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(), request.getSize(), Sort.by(direction, "u.created_at"));
+        Page<Patient> page = patientRepository.findAllWithFilter(
+                keyword, genderStr, maxDob, minDob , doctorId, pageable);
+        List<Patient> patients = page.getContent();
+        Map<UUID, Appointment> latestByPatient = Collections.emptyMap();
+        if (!patients.isEmpty()) {
+            List<UUID> ids = patients.stream().map(Patient::getUserId).toList();
+            latestByPatient = appointmentRepository.findLatestByPatientIds(ids).stream()
+                    .collect(Collectors.toMap(
+                            a -> a.getPatient().getUserId(),
+                            Function.identity(),
+                            (a1, a2) -> a1.getCreatedAt().isAfter(a2.getCreatedAt()) ? a1 : a2));
+        }
+
+        return PageResponse.from(page, patientMapper.toResponseList(patients, latestByPatient),
+                patientRepository.count());
+    }
+
+
     @Transactional(readOnly = true)
     public PatientResponse getPatientById(UUID id) {
         Patient patient = patientRepository.findById(id)
