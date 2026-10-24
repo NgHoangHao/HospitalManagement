@@ -58,4 +58,64 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>,
             @Param("minDob") LocalDate minDob,
             Pageable pageable
     );
+
+    @Query(
+            value = """
+        SELECT p.*
+        FROM patients p
+        JOIN users u ON p.user_id = u.user_id
+        WHERE (
+            :keyword IS NULL
+            OR u.full_name COLLATE Vietnamese_100_CI_AI
+               LIKE CONCAT('%', :keyword, '%') COLLATE Vietnamese_100_CI_AI
+        )
+        AND u.status = 'ACTIVE'
+        AND (:gender IS NULL OR u.gender = :gender)
+        AND (:maxDob IS NULL OR u.date_of_birth <= :maxDob)
+        AND (:minDob IS NULL OR u.date_of_birth > :minDob)
+        AND (
+            :doctorId IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM appointments a
+                JOIN doctors d ON a.doctor_id = d.user_id
+                WHERE a.patient_id = p.user_id
+                  AND d.user_id = :doctorId
+            )
+        )
+        """,
+            countQuery = """
+        SELECT COUNT(*)
+        FROM patients p
+        JOIN users u ON p.user_id = u.user_id
+        WHERE (
+            :keyword IS NULL
+            OR u.full_name COLLATE Vietnamese_100_CI_AI
+               LIKE CONCAT('%', :keyword, '%') COLLATE Vietnamese_100_CI_AI
+        )
+        AND u.status = 'ACTIVE'
+        AND (:gender IS NULL OR u.gender = :gender)
+        AND (:maxDob IS NULL OR u.date_of_birth <= :maxDob)
+        AND (:minDob IS NULL OR u.date_of_birth > :minDob)
+        AND (
+            :doctorId IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM appointments a
+                JOIN doctors d ON a.doctor_id = d.user_id
+                WHERE a.patient_id = p.user_id
+                  AND d.user_id = :doctorId
+            )
+        )
+        """,
+            nativeQuery = true
+    )
+    Page<Patient> findAllWithFilter(
+            @Param("keyword") String keyword,
+            @Param("gender") String gender,
+            @Param("maxDob") LocalDate maxDob,
+            @Param("minDob") LocalDate minDob,
+            @Param("doctorId") UUID doctorId,
+            Pageable pageable
+    );
 }

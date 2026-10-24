@@ -55,6 +55,17 @@ public class AppointmentController {
         return ApiResponse.success(200, "Slot successfully secured; please complete payment within 5 minutes.", response);
     }
 
+    @PostMapping("/cancel/{slotId}")
+    @PreAuthorize("hasRole('PATIENT')")
+    public ApiResponse<BookSlotResponse> bookSlot(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID slotId
+    ) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        appointmentService.cancelSlot(slotId,patientId);
+        return ApiResponse.success(200, "Cancel appointment successfully but the payment is not returned.", null);
+    }
+
     @PostMapping("/slots/confirm-payment")
     @PreAuthorize("hasRole('PATIENT')")
     public ApiResponse<AppointmentResponse> confirmPayment(
@@ -84,5 +95,7 @@ public class AppointmentController {
         return ApiResponse.success(200, "Department appointments fetched successfully",
                 appointmentService.getAppointmentsByDepartment(departmentId, date));
     }
+
+
 }
 
