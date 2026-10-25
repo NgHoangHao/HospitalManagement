@@ -59,6 +59,7 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>,
             Pageable pageable
     );
 
+
     @Query(
             value = """
         SELECT p.*
@@ -78,9 +79,10 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>,
             OR EXISTS (
                 SELECT 1
                 FROM appointments a
-                JOIN doctors d ON a.doctor_id = d.user_id
+                JOIN schedule_assignments sa
+                    ON a.schedule_id = sa.id
                 WHERE a.patient_id = p.user_id
-                  AND d.user_id = :doctorId
+                  AND sa.doctor_id = :doctorId
             )
         )
         """,
@@ -102,9 +104,10 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>,
             OR EXISTS (
                 SELECT 1
                 FROM appointments a
-                JOIN doctors d ON a.doctor_id = d.user_id
+                JOIN schedule_assignments sa
+                    ON a.schedule_id = sa.id
                 WHERE a.patient_id = p.user_id
-                  AND d.user_id = :doctorId
+                  AND sa.doctor_id = :doctorId
             )
         )
         """,
@@ -118,4 +121,5 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>,
             @Param("doctorId") UUID doctorId,
             Pageable pageable
     );
+
 }
