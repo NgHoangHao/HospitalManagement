@@ -9,7 +9,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class HospitalBeApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(HospitalBeApplication.class, args);
+		SpringApplication app = new SpringApplication(HospitalBeApplication.class);
+		// Tracked, non-secret configuration (Flyway) lives in application-flyway.yml because
+		// every application*.properties file is git-ignored in this repository.
+		app.setAdditionalProfiles("flyway");
+		app.run(args);
 	}
 
 }

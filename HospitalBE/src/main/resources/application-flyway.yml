@@ -1,0 +1,20 @@
+# ========================================
+# FLYWAY (database migrations)
+# ========================================
+# Kept as YAML on purpose: every application*.properties file is git-ignored in this
+# repository because application.properties holds secrets, so Flyway cannot be
+# configured there for the whole team.
+#
+# Scripts live in classpath:db/migration and run automatically when the application
+# starts, so nobody has to run SQL by hand after pulling the code.
+#
+# baseline-on-migrate + baseline-version=0: a database that was migrated by hand
+# before Flyway existed gets a history table at version 0. The scripts are
+# idempotent, so re-running them on such a database changes nothing.
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+    validate-on-migrate: true
