@@ -73,7 +73,29 @@ public enum ErrorCode {
     QR_CODE_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to generate QR code"),
 
     // General / Filter
-    INVALID_STATUS(HttpStatus.BAD_REQUEST, "Invalid status");
+    INVALID_STATUS(HttpStatus.BAD_REQUEST, "Invalid status"),
+
+    // Medical record
+    MEDICAL_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "Medical record not found"),
+    MEDICAL_RECORD_ALREADY_EXISTS(HttpStatus.BAD_REQUEST, "A medical record already exists for this appointment"),
+    MEDICAL_RECORD_NOT_EDITABLE(HttpStatus.BAD_REQUEST, "Medical record can only be updated while in DRAFT status"),
+    MEDICAL_RECORD_ALREADY_CONFIRMED(HttpStatus.BAD_REQUEST, "Medical record is already confirmed"),
+    MEDICAL_RECORD_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "Medical record is already cancelled"),
+    MEDICAL_RECORD_DOCTOR_REQUIRED(HttpStatus.BAD_REQUEST, "Doctor is required when no appointment is provided"),
+    MEDICAL_RECORD_PATIENT_REQUIRED(HttpStatus.BAD_REQUEST, "Patient is required when no appointment is provided"),
+    MEDICAL_RECORD_DOCTOR_MISMATCH(HttpStatus.FORBIDDEN, "Doctor can only create medical records assigned to themselves"),
+    INVALID_RECORD_STATUS(HttpStatus.BAD_REQUEST, "Invalid medical record status"),
+    RECORD_ACCESS_DENIED(HttpStatus.FORBIDDEN, "You are not allowed to access this medical record"),
+    CANCEL_REASON_REQUIRED(HttpStatus.BAD_REQUEST, "Cancel reason is required"),
+
+    // Test result
+    TEST_RESULT_NOT_FOUND(HttpStatus.NOT_FOUND, "Test result not found"),
+    TEST_RESULT_NOT_EDITABLE(HttpStatus.BAD_REQUEST, "Test result can only be updated while in DRAFT or COMPLETED status"),
+    TEST_RESULT_ALREADY_VERIFIED(HttpStatus.BAD_REQUEST, "Test result is already verified"),
+    TEST_RESULT_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "Test result is already cancelled"),
+    TEST_RESULT_ITEM_REQUIRED(HttpStatus.BAD_REQUEST, "At least one test result item is required"),
+    INVALID_TEST_STATUS(HttpStatus.BAD_REQUEST, "Invalid test result status"),
+    PATIENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Patient not found");
 
 
     private final HttpStatus status;

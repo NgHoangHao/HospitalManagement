@@ -109,12 +109,20 @@ export default function DoctorPatientsPage() {
                   </div>
                 </div>
 
-                <Link
-                  href={`/doctor/consultation/${selectedPatient.ticketId}`}
-                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all text-center"
-                >
-                  Start New Consultation
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/doctor/medical-records?patientId=${selectedPatient.patientId}`}
+                    className="px-4 py-2 rounded-xl bg-muted text-foreground font-semibold text-xs hover:bg-muted/70 transition-all text-center"
+                  >
+                    View Medical Records
+                  </Link>
+                  <Link
+                    href={`/doctor/consultation/${selectedPatient.ticketId}`}
+                    className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all text-center"
+                  >
+                    Start New Consultation
+                  </Link>
+                </div>
               </div>
 
               {/* Allergy & Chronic Conditions */}

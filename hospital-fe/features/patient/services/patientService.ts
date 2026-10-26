@@ -22,7 +22,6 @@ import {
   mockAppointments,
   mockActiveQueueTicket,
   mockInvoices,
-  mockMedicalRecords,
   mockConversations,
   mockChatMessages,
   mockNotifications,
@@ -235,13 +234,13 @@ export const patientService = {
   },
 
   async getMedicalRecords(): Promise<MedicalRecord[]> {
-    await delay(150);
-    return mockMedicalRecords;
+    // Medical records are served by the backend; mock data is intentionally not used.
+    return [];
   },
 
   async getMedicalRecordById(id: string): Promise<MedicalRecord | undefined> {
-    await delay(150);
-    return mockMedicalRecords.find((r) => r.id === id);
+    void id;
+    return undefined;
   },
 
   async getChatConversations(): Promise<ChatConversation[]> {

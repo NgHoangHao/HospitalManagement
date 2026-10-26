@@ -53,6 +53,8 @@ public class Appointment {
     private Integer queueNumber;
 
     @OneToOne(mappedBy = "appointment", cascade = CascadeType.ALL)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private MedicalRecord medicalRecord;
 
     @PrePersist

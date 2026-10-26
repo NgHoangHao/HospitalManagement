@@ -25,6 +25,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { doctorService } from '@/features/doctor/services/doctorService';
+import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
+import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
 import {
   mockICD10Codes,
   mockMedicines,
@@ -93,20 +95,50 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   const [followUpDate, setFollowUpDate] = useState('2026-09-22');
   const [isCompleted, setIsCompleted] = useState(false);
 
-  // Load Patient
+  // Persisting the signed consultation as a medical record (ticket id == appointment id)
+  const [loadingTicket, setLoadingTicket] = useState(true);
+  const [ticketLoadError, setTicketLoadError] = useState<string | null>(null);
+  const [savingRecord, setSavingRecord] = useState(false);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const [savedRecordCode, setSavedRecordCode] = useState<string | null>(null);
+  const [existingRecordCode, setExistingRecordCode] = useState<string | null>(null);
+
+  // Load the ticket from the doctor's real queue: every ticket is an appointment.
   useEffect(() => {
-    const queue = doctorService.getQueue();
-    const found = queue.find((p) => p.ticketId === resolvedParams.ticketId) || queue[0];
-    if (found) {
-      setPatient(found);
-      setChiefComplaint(found.chiefComplaint);
-      // Pre-select initial diagnosis if available
-      if (found.ticketId === 'TCK-2026-001') {
-        setPrimaryDiagnosis(mockICD10Codes[0]); // I10 Hypertension
-        setSymptomsHistory('Patient reports 3-day history of intermittent substernal tightness following light exercise.');
-        setPhysicalExam('Normal S1/S2 heart sounds, no audible murmur. Lungs clear to auscultation bilaterally.');
+    let cancelled = false;
+    const loadTicket = async () => {
+      setLoadingTicket(true);
+      setTicketLoadError(null);
+      try {
+        const queue = await doctorQueueService.getMyQueue();
+        if (cancelled) return;
+        const found = queue.find((item) => item.appointmentId === resolvedParams.ticketId);
+        if (!found) {
+          setPatient(null);
+          setTicketLoadError(
+            'This ticket is not in your queue today. Open it from your live queue.'
+          );
+          return;
+        }
+        const mapped = toQueuePatient(found);
+        setPatient(mapped);
+        setChiefComplaint(mapped.chiefComplaint);
+        setExistingRecordCode(found.recordCode);
+        if (found.status === 'COMPLETED') {
+          setIsCompleted(true);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setTicketLoadError(error instanceof Error ? error.message : 'Failed to load the queue');
+        }
+      } finally {
+        if (!cancelled) setLoadingTicket(false);
       }
-    }
+    };
+    void loadTicket();
+    return () => {
+      cancelled = true;
+    };
   }, [resolvedParams.ticketId]);
 
   // Auto-calculate BMI
@@ -170,8 +202,8 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     setPrescriptions((prev) => prev.filter((p) => p.id !== id));
   };
 
-  // Complete Session
-  const handleCompleteConsultation = () => {
+  // Complete Session: the medical record is persisted first, then the visit is signed off.
+  const handleCompleteConsultation = async () => {
     if (!patient) return;
 
     const orderedLabs = mockLabTests.filter((l) => selectedLabIds.includes(l.id));
@@ -198,14 +230,110 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
       status: 'completed',
     };
 
-    doctorService.saveConsultationSession(session);
-    setIsCompleted(true);
+    const vitalsSummary = [
+      vitals.systolicBp && vitals.diastolicBp
+        ? `BP ${vitals.systolicBp}/${vitals.diastolicBp} mmHg`
+        : null,
+      vitals.heartRate ? `HR ${vitals.heartRate} bpm` : null,
+      vitals.respiratoryRate ? `RR ${vitals.respiratoryRate}/min` : null,
+      vitals.temperature ? `Temp ${vitals.temperature}C` : null,
+      vitals.spO2 ? `SpO2 ${vitals.spO2}%` : null,
+      vitals.bmi ? `BMI ${vitals.bmi}` : null,
+    ]
+      .filter(Boolean)
+      .join('; ');
+
+    const diagnosisSummary = [primaryDiagnosis?.code, primaryDiagnosis?.description]
+      .filter(Boolean)
+      .join(' - ');
+
+    setRecordError(null);
+    setSavingRecord(true);
+    try {
+      const record = await medicalRecordService.create({
+        appointmentId: patient.ticketId,
+        visitDate: new Date().toISOString(),
+        symptoms: [chiefComplaint, symptomsHistory].filter(Boolean).join('\n\n') || undefined,
+        clinicalFindings: [physicalExam, vitalsSummary].filter(Boolean).join('\n\n') || undefined,
+        diagnosis:
+          [diagnosisSummary, ...secondaryDiagnoses.map((d) => `${d.code} - ${d.description}`)]
+            .filter(Boolean)
+            .join('; ') || undefined,
+        treatmentPlan:
+          [
+            prescriptions.length > 0
+              ? `Prescriptions: ${prescriptions.map((p) => p.name).join(', ')}`
+              : null,
+            orderedLabs.length > 0
+              ? `Lab orders: ${orderedLabs.map((l) => l.name).join(', ')}`
+              : null,
+            followUpDate ? `Follow-up: ${followUpDate}` : null,
+          ]
+            .filter(Boolean)
+            .join('\n') || undefined,
+        notes: doctorNotes || undefined,
+      });
+
+      // Signing the visit also confirms the record, so the doctor does not have to open
+      // Medical Records and confirm it a second time.
+      let signedRecord = record;
+      try {
+        signedRecord = await medicalRecordService.confirm(record.recordId);
+      } catch (error) {
+        setRecordError(
+          `Medical record saved as a draft, but it could not be confirmed: ${
+            error instanceof Error ? error.message : "unknown error"
+          }`
+        );
+      }
+
+      doctorService.saveConsultationSession(session);
+
+      // B: move the appointment to COMPLETED so the queue reflects the finished visit.
+      try {
+        await doctorQueueService.completeAppointment(patient.ticketId);
+      } catch (error) {
+        setRecordError(
+          `Medical record saved, but the appointment status could not be updated: ${
+            error instanceof Error ? error.message : "unknown error"
+          }`
+        );
+      }
+
+      setSavedRecordCode(signedRecord.recordCode ?? record.recordCode ?? null);
+      setIsCompleted(true);
+    } catch (error) {
+      setRecordError(
+        error instanceof Error
+          ? error.message
+          : 'Failed to save the medical record. The visit was not signed off.'
+      );
+    } finally {
+      setSavingRecord(false);
+    }
   };
 
-  if (!patient) {
+  if (loadingTicket) {
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground">Loading patient clinical data...</p>
+      </div>
+    );
+  }
+
+  if (!patient) {
+    return (
+      <div className="mx-auto max-w-md text-center py-20 space-y-3">
+        <p className="font-semibold text-foreground">Ticket unavailable</p>
+        <p className="text-sm text-muted-foreground">
+          {ticketLoadError ?? 'This ticket is not in your queue today.'}
+        </p>
+        <Link
+          href="/doctor/queue"
+          className="inline-block px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold"
+        >
+          Back to live queue
+        </Link>
       </div>
     );
   }
@@ -239,13 +367,34 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         <div className="flex items-center gap-2.5">
           <button
             onClick={handleCompleteConsultation}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-900/30 transition-all active:scale-95"
+            disabled={savingRecord || isCompleted}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-900/30 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>Sign & Complete Visit</span>
+            <span>{savingRecord ? 'Saving medical record...' : 'Sign & Complete Visit'}</span>
           </button>
         </div>
       </div>
+
+      {recordError && (
+        <div className="p-4 rounded-2xl border border-destructive/30 bg-destructive/5 text-xs font-semibold text-destructive">
+          {recordError}
+        </div>
+      )}
+
+      {existingRecordCode && !isCompleted && (
+        <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-xs text-amber-800 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            A medical record already exists for this visit: <strong>{existingRecordCode}</strong>
+          </span>
+          <Link
+            href="/doctor/medical-records"
+            className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 font-bold hover:bg-amber-100"
+          >
+            Open record
+          </Link>
+        </div>
+      )}
 
       {/* Success Modal / Banner */}
       {isCompleted && (
@@ -256,10 +405,19 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
               <p className="font-bold text-sm">Consultation Successfully Completed & Signed</p>
               <p className="text-xs text-muted-foreground">
                 Clinical record, E-Prescription ({prescriptions.length} items), and Lab Orders have been saved.
+                {savedRecordCode ? ` Medical record ${savedRecordCode} signed and confirmed.` : ''}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {savedRecordCode && (
+              <Link
+                href="/doctor/medical-records"
+                className="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-xs font-bold hover:bg-emerald-50 transition-colors"
+              >
+                Open Medical Records
+              </Link>
+            )}
             <Link
               href="/doctor/queue"
               className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition-colors"

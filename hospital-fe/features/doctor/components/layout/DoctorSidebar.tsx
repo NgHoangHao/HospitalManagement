@@ -9,6 +9,7 @@ import {
   Stethoscope,
   Calendar,
   FolderHeart,
+  FileText,
   MessageSquare,
   User,
   HeartPulse,
@@ -62,6 +63,12 @@ const navItems = [
     label: 'Patient Records',
     href: '/doctor/patients',
     icon: FolderHeart,
+    badge: null,
+  },
+  {
+    label: 'Medical Records',
+    href: '/doctor/medical-records',
+    icon: FileText,
     badge: null,
   },
   {

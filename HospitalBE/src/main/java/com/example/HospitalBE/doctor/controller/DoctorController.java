@@ -5,7 +5,9 @@ import com.example.HospitalBE.department_manager.service.CurrentDepartmentManage
 import com.example.HospitalBE.doctor.dto.request.DoctorCreateRequest;
 import com.example.HospitalBE.doctor.dto.request.DoctorUpdateRequest;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
+import com.example.HospitalBE.doctor.dto.response.DoctorQueueItemResponse;
 import com.example.HospitalBE.doctor.dto.response.DoctorScheduleResponse;
+import com.example.HospitalBE.doctor.service.DoctorQueueService;
 import com.example.HospitalBE.doctor.service.DoctorService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -31,6 +33,7 @@ public class DoctorController {
     private static final String ADMIN_OR_DEPARTMENT_MANAGER = "hasAnyRole('ADMIN','DEPARTMENTMANAGER')";
 
     private final DoctorService doctorService;
+    private final DoctorQueueService doctorQueueService;
     private final CurrentDepartmentManagerService currentDepartmentManagerService;
 
     @PreAuthorize(ADMIN_OR_DEPARTMENT_MANAGER)
@@ -45,6 +48,26 @@ public class DoctorController {
     public ApiResponse<List<DoctorResponse>> getAllDoctors() {
         return ApiResponse.success(HttpStatus.OK.value(), "Success",
                 doctorService.getAllDoctors(currentDepartmentManagerService.findScopeDepartmentId()));
+    }
+
+    @PreAuthorize("hasRole('DOCTOR')")
+    @GetMapping("/queue")
+    public ApiResponse<List<DoctorQueueItemResponse>> getMyQueue(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String status) {
+        LocalDate targetDate = date != null ? date : LocalDate.now();
+        return ApiResponse.success(HttpStatus.OK.value(), "Success",
+                doctorQueueService.getQueue(jwt.getSubject(), targetDate, status));
+    }
+
+    @PreAuthorize("hasRole('DOCTOR')")
+    @PostMapping("/queue/{appointmentId}/complete")
+    public ApiResponse<DoctorQueueItemResponse> completeQueueTicket(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID appointmentId) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Visit completed",
+                doctorQueueService.completeAppointment(jwt.getSubject(), appointmentId));
     }
 
     @PreAuthorize(ADMIN_OR_DEPARTMENT_MANAGER)

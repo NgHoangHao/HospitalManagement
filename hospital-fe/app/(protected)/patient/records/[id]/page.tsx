@@ -1,52 +1,51 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  ArrowLeft,
-  Printer,
-  Pill,
   Activity,
-  HeartPulse,
+  ArrowLeft,
   Calendar,
+  HeartPulse,
+  Loader2,
+  Printer,
   Stethoscope,
-  AlertCircle,
-  FileCheck,
-  CheckCircle2,
-  Clock,
+  User,
 } from "lucide-react";
-import { patientService } from "@/features/patient/services/patientService";
-import { MedicalRecord } from "@/features/patient/types";
+import { useMyMedicalRecord } from "@/features/medical-record/hooks/useMedicalRecords";
+import {
+  MedicalRecordStatusBadge,
+  TestResultFlagBadge,
+  TestResultStatusBadge,
+} from "@/features/medical-record/components/MedicalRecordStatusBadge";
+
+function formatDateTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("vi-VN");
+}
 
 export default function MedicalRecordDetailPage() {
   const params = useParams();
   const id = params.id as string;
+  const { data: record, isLoading, isError, error } = useMyMedicalRecord(id);
 
-  const [record, setRecord] = useState<MedicalRecord | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    patientService.getMedicalRecordById(id).then((data) => {
-      setRecord(data || null);
-      setLoading(false);
-    });
-  }, [id]);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="py-20 text-center space-y-3">
-        <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
+        <Loader2 className="w-8 h-8 text-teal-600 animate-spin mx-auto" />
         <p className="text-sm text-slate-500">Loading medical record details...</p>
       </div>
     );
   }
 
-  if (!record) {
+  if (isError || !record) {
     return (
       <div className="max-w-md mx-auto py-16 text-center bg-white rounded-3xl border border-slate-200 p-8 space-y-4">
         <HeartPulse className="w-12 h-12 text-slate-300 mx-auto" />
         <h2 className="text-lg font-bold text-slate-800">Record Not Found</h2>
+        <p className="text-xs text-slate-500">{(error as Error)?.message}</p>
         <Link
           href="/patient/records"
           className="inline-block px-5 py-2.5 bg-teal-600 text-white rounded-2xl text-xs font-bold"
@@ -59,191 +58,163 @@ export default function MedicalRecordDetailPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Top action bar */}
       <div className="flex items-center justify-between">
         <Link
           href="/patient/records"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-700 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-700"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Medical Records</span>
         </Link>
-
         <button
           type="button"
           onClick={() => window.print()}
-          className="px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          className="px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5"
         >
           <Printer className="w-3.5 h-3.5" />
           <span>Print Record</span>
         </button>
       </div>
 
-      {/* Main Medical Record Document */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-slate-100">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
-              {record.departmentName}
-            </span>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-              Outpatient Clinical Record & E-Prescription
-            </h1>
-            <p className="text-xs text-slate-400">
-              Record Code: {record.code} • Visit Date: {record.visitDate}
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-mono text-lg font-black text-slate-900">
+                {record.recordCode ?? record.recordId}
+              </h1>
+              <MedicalRecordStatusBadge status={record.status} />
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              {record.departmentName ?? "General consultation"} •{" "}
+              {formatDateTime(record.visitDate)}
             </p>
           </div>
-
-          <div className="text-left sm:text-right text-xs">
-            <span className="text-slate-400 block text-[11px]">Attending Specialist</span>
-            <span className="font-bold text-slate-800 text-sm">
-              {record.doctorTitle} {record.doctorName}
-            </span>
+          <div className="text-xs text-slate-600 space-y-1 text-right">
+            <p className="inline-flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-teal-600" /> {record.patientName ?? "—"}
+            </p>
+            <p className="inline-flex items-center gap-1.5">
+              <Stethoscope className="w-3.5 h-3.5 text-teal-600" /> {record.doctorName ?? "—"}
+            </p>
+            <p className="inline-flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-teal-600" /> {formatDateTime(record.createdAt)}
+            </p>
           </div>
         </div>
 
-        {/* Vital Signs Grid */}
-        <div className="space-y-2">
+        {record.status === "CANCELLED" && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+            This record was cancelled on {formatDateTime(record.cancelledAt)}.
+            {record.cancelReason ? ` Reason: ${record.cancelReason}` : ""}
+          </div>
+        )}
+
+        <div className="grid gap-3 text-xs md:grid-cols-2">
+          <Section title="Symptoms" content={record.symptoms} />
+          <Section title="Clinical findings" content={record.clinicalFindings} />
+          <Section title="Diagnosis" content={record.diagnosis} highlight />
+          <Section title="Treatment plan" content={record.treatmentPlan ?? record.treatment} />
+          <div className="md:col-span-2">
+            <Section title="Notes" content={record.notes} />
+          </div>
+        </div>
+
+        <div className="space-y-3 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <HeartPulse className="w-4 h-4 text-teal-600" />
-            <span>Vital Signs at Consultation</span>
+            <Activity className="w-4 h-4 text-cyan-600" />
+            <span>LABORATORY & DIAGNOSTIC RESULTS ({record.testResults.length})</span>
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
-            <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-100">
-              <span className="text-slate-500 block text-[10px]">Blood Pressure</span>
-              <span className="font-black text-teal-900 text-sm">{record.vitals.bloodPressure}</span>
+
+          {record.testResults.length === 0 ? (
+            <p className="text-xs text-slate-400">No test results have been recorded for this visit.</p>
+          ) : (
+            <div className="space-y-4">
+              {record.testResults.map((result) => (
+                <div key={result.testResultId} className="border border-slate-200 rounded-2xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-slate-800">{result.testName}</span>
+                      <TestResultStatusBadge status={result.status} />
+                    </div>
+                    <span className="text-[11px] text-slate-400">
+                      {formatDateTime(result.testDate)}
+                    </span>
+                  </div>
+
+                  {result.interpretation && (
+                    <p className="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2">
+                      {result.interpretation}
+                    </p>
+                  )}
+
+                  <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2.5 px-3 font-bold">Indicator</th>
+                          <th className="py-2.5 px-3 font-bold">Observed Value</th>
+                          <th className="py-2.5 px-3 font-bold">Unit</th>
+                          <th className="py-2.5 px-3 font-bold">Reference Range</th>
+                          <th className="py-2.5 px-3 font-bold text-center">Evaluation</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {result.items.map((item) => (
+                          <tr key={item.itemId} className="hover:bg-slate-50/50">
+                            <td className="py-3 px-3 font-bold text-slate-800">{item.name}</td>
+                            <td className="py-3 px-3 font-semibold text-teal-800">
+                              {item.value ?? "—"}
+                            </td>
+                            <td className="py-3 px-3 text-slate-500">{item.unit ?? "—"}</td>
+                            <td className="py-3 px-3 text-slate-500">
+                              {item.referenceRange ?? "—"}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <TestResultFlagBadge flag={item.flag} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {result.status === "CANCELLED" && result.cancelReason && (
+                    <p className="text-[11px] text-rose-600">
+                      Cancelled: {result.cancelReason}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
-            <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-100">
-              <span className="text-slate-500 block text-[10px]">Heart Rate</span>
-              <span className="font-black text-teal-900 text-sm">{record.vitals.heartRate} bpm</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-100">
-              <span className="text-slate-500 block text-[10px]">Temperature</span>
-              <span className="font-black text-teal-900 text-sm">{record.vitals.temperature} °C</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-100">
-              <span className="text-slate-500 block text-[10px]">SpO2 Level</span>
-              <span className="font-black text-teal-900 text-sm">{record.vitals.spo2} %</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-100">
-              <span className="text-slate-500 block text-[10px]">Weight / Height</span>
-              <span className="font-bold text-slate-800 text-xs">{record.vitals.weight}kg / {record.vitals.height}cm</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-100">
-              <span className="text-slate-500 block text-[10px]">BMI Index</span>
-              <span className="font-black text-teal-900 text-sm">{record.vitals.bmi}</span>
-            </div>
-          </div>
+          )}
         </div>
-
-        {/* Clinical Diagnosis & Notes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-            <span className="font-bold text-slate-700 block">Confirmed Diagnosis:</span>
-            <p className="font-bold text-teal-800 text-sm">{record.diagnosis}</p>
-            <span className="font-bold text-slate-700 block pt-1">Clinical Symptoms:</span>
-            <p className="text-slate-600 leading-relaxed">{record.symptoms}</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-            <span className="font-bold text-slate-700 block">Doctor's Clinical Instructions:</span>
-            <p className="text-slate-700 leading-relaxed italic bg-white p-3 rounded-xl border border-slate-200">
-              "{record.doctorAdvice}"
-            </p>
-            {record.followUpDate && (
-              <div className="pt-2 flex items-center gap-1.5 text-teal-700 font-bold">
-                <Calendar className="w-4 h-4" />
-                <span>Follow-up Appointment: {record.followUpDate}</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Prescription Section */}
-        {record.prescription && (
-          <div className="space-y-3 pt-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Pill className="w-4 h-4 text-teal-600" />
-                <span>ELECTRONIC PRESCRIPTION ({record.prescription.daysCount}-day course)</span>
-              </h3>
-              <span className="text-xs text-slate-400 font-mono">Prescription ID: {record.prescription.id}</span>
-            </div>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th className="py-2.5 px-3 font-bold">No.</th>
-                    <th className="py-2.5 px-3 font-bold">Medication & Strength</th>
-                    <th className="py-2.5 px-3 font-bold">Qty</th>
-                    <th className="py-2.5 px-3 font-bold">Dosage & Administration Guidelines</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {record.prescription.medicines.map((med, idx) => (
-                    <tr key={med.id} className="hover:bg-slate-50/50">
-                      <td className="py-3 px-3 text-slate-400">{idx + 1}</td>
-                      <td className="py-3 px-3">
-                        <span className="font-bold text-slate-800 block">{med.name}</span>
-                        <span className="text-[11px] text-teal-700">{med.dosage}</span>
-                      </td>
-                      <td className="py-3 px-3 font-semibold text-slate-800">
-                        {med.quantity} {med.unit}
-                      </td>
-                      <td className="py-3 px-3 text-slate-600 font-medium">
-                        {med.usage}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-              <strong>Prescription Warnings / Notes:</strong> {record.prescription.advice}
-            </div>
-          </div>
-        )}
-
-        {/* Lab Results Section */}
-        {record.labResults && record.labResults.length > 0 && (
-          <div className="space-y-3 pt-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-cyan-600" />
-              <span>LABORATORY & DIAGNOSTIC IMAGING FINDINGS</span>
-            </h3>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th className="py-2.5 px-3 font-bold">Test Description</th>
-                    <th className="py-2.5 px-3 font-bold">Observed Value</th>
-                    <th className="py-2.5 px-3 font-bold">Reference Range</th>
-                    <th className="py-2.5 px-3 font-bold text-center">Evaluation</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {record.labResults.map((lab) => (
-                    <tr key={lab.id} className="hover:bg-slate-50/50">
-                      <td className="py-3 px-3 font-bold text-slate-800">{lab.testName}</td>
-                      <td className="py-3 px-3 font-semibold text-teal-800">{lab.resultValue}</td>
-                      <td className="py-3 px-3 text-slate-500">{lab.normalRange}</td>
-                      <td className="py-3 px-3 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                          {lab.status === "HIGH" ? "Requires Monitoring" : "Normal"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </div>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  content,
+  highlight = false,
+}: {
+  title: string;
+  content: string | null | undefined;
+  highlight?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 p-3">
+      <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{title}</h4>
+      <p
+        className={
+          highlight
+            ? "mt-1 whitespace-pre-wrap text-sm font-bold text-teal-800"
+            : "mt-1 whitespace-pre-wrap text-xs text-slate-700"
+        }
+      >
+        {content || "—"}
+      </p>
     </div>
   );
 }

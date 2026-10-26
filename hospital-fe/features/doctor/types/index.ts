@@ -46,6 +46,9 @@ export interface QueuePatient {
   chiefComplaint: string;
   allergies: PatientAllergy[];
   preExistingConditions: string[];
+  /** Medical record already created for this appointment (server queue only). */
+  medicalRecordId?: string | null;
+  recordCode?: string | null;
 }
 
 export interface PatientVitals {

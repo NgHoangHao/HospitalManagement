@@ -17,7 +17,7 @@ import {
   Radio,
   Share2,
 } from 'lucide-react';
-import { doctorService } from '@/features/doctor/services/doctorService';
+import { doctorQueueService } from '@/features/doctor/services/doctorQueueService';
 import { QueuePatient, QueuePriority, TicketStatus } from '@/features/doctor/types';
 
 export default function DoctorQueuePage() {
@@ -25,22 +25,33 @@ export default function DoctorQueuePage() {
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCallMessage, setActiveCallMessage] = useState<string | null>(null);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const loadQueue = () => {
-    setQueue(doctorService.getQueue());
+  // The queue is the appointment list of the logged-in doctor for today, ordered by queue number.
+  const loadQueue = async () => {
+    try {
+      const items = await doctorQueueService.getMyQueueForUi();
+      setQueue(items);
+      setQueueError(null);
+    } catch (error) {
+      setQueueError(error instanceof Error ? error.message : 'Failed to load the queue');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    loadQueue();
-    const interval = setInterval(loadQueue, 3000);
+    void loadQueue();
+    const interval = setInterval(() => {
+      void loadQueue();
+    }, 15000);
     return () => clearInterval(interval);
   }, []);
 
   const currentServing = queue.find((p) => p.status === 'in_consultation');
 
   const handleCallPatient = (patient: QueuePatient) => {
-    doctorService.updatePatientStatus(patient.ticketId, 'in_consultation');
-    loadQueue();
     setActiveCallMessage(`Now Calling Ticket ${patient.ticketNumber}: ${patient.patientName} to Room 302`);
   };
 
@@ -51,14 +62,12 @@ export default function DoctorQueuePage() {
   };
 
   const handleMarkAbsent = (ticketId: string) => {
-    doctorService.updatePatientStatus(ticketId, 'absent');
-    loadQueue();
+    void ticketId;
     setActiveCallMessage(`Ticket marked as absent.`);
   };
 
   const handleNextInLine = () => {
-    const next = doctorService.callNextPatient();
-    loadQueue();
+    const next = queue.find((p) => p.status === 'waiting');
     if (next) {
       setActiveCallMessage(`Now Calling Ticket ${next.ticketNumber}: ${next.patientName} to Room 302`);
     }
@@ -216,6 +225,21 @@ export default function DoctorQueuePage() {
           </div>
         </div>
 
+        {queueError && (
+          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs font-semibold text-destructive">
+            {queueError}
+          </div>
+        )}
+
+        {!loading && !queueError && queue.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-border px-5 py-10 text-center">
+            <p className="text-sm font-semibold text-foreground">No appointments for today</p>
+            <p className="text-xs text-muted-foreground">
+              Patients booked for you today will appear here in queue-number order.
+            </p>
+          </div>
+        )}
+
         {/* Patients Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -336,14 +360,22 @@ export default function DoctorQueuePage() {
                             <span>Call</span>
                           </button>
                         )}
-                        {patient.status === 'in_consultation' && (
+                        {(patient.status === 'waiting' || patient.status === 'in_consultation') && (
                           <Link
                             href={`/doctor/consultation/${patient.ticketId}`}
                             className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-sm transition-all flex items-center gap-1.5"
                           >
-                            <span>Open Desk</span>
+                            <span>{patient.status === 'waiting' ? 'Open' : 'Open Desk'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </Link>
+                        )}
+                        {patient.recordCode && (
+                          <span
+                            title="A medical record already exists for this visit"
+                            className="px-2 py-1 rounded-lg bg-teal-500/10 text-teal-700 border border-teal-500/30 text-[10px] font-bold"
+                          >
+                            {patient.recordCode}
+                          </span>
                         )}
                         {patient.status === 'waiting' && (
                           <button

@@ -23,6 +23,14 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
         SELECT d FROM Doctor d
         JOIN FETCH d.user
         LEFT JOIN FETCH d.department
+        WHERE d.user.email = :email
+    """)
+    Optional<Doctor> findByUserEmailWithUserAndDepartment(@Param("email") String email);
+
+    @Query("""
+        SELECT d FROM Doctor d
+        JOIN FETCH d.user
+        LEFT JOIN FETCH d.department
         ORDER BY d.user.fullName ASC
     """)
     List<Doctor> findAllWithUserAndDepartment();
