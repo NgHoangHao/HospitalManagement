@@ -1,0 +1,4 @@
+# Flyway migrations must keep LF: their checksum is byte-sensitive, and a CRLF checkout
+# (core.autocrlf=true on Windows) makes every machine compute a different checksum,
+# which fails validate-on-migrate with "Migration checksum mismatch".
+HospitalBE/src/main/resources/db/migration/*.sql text eol=lf
