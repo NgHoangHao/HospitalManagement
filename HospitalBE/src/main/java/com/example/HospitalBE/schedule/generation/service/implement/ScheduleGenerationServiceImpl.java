@@ -59,21 +59,24 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
             return start.isBefore(other.end) && other.start.isBefore(end);
         }
     }
-    private record RoomBooking(UUID roomId, Interval interval) {}
+
+    private record RoomBooking(UUID roomId, Interval interval) {
+    }
 
     @Override
     public ScheduleGenerationResponse generateSchedule(GenerateScheduleRequest request) {
-        if(request == null){
+        if (request == null) {
             throw new BusinessException("Request is required");
         }
         YearMonth month = YearMonth.of(request.year(), request.month());
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
         UUID generationId = Objects.requireNonNull(tx.execute(status -> {
-            if(generationRepository.existsByStatusAndYearAndMonth(GenerationStatus.GENERATED, request.year(), request.month())){
+            if (generationRepository.existsByStatusAndYearAndMonth(GenerationStatus.GENERATED, request.year(),
+                    request.month())) {
                 throw new AppException(ErrorCode.SCHEDULE_GENERATION_ALREADY_EXISTED);
             }
-            ScheduleGeneration created  = generationRepository.saveAndFlush(
+            ScheduleGeneration created = generationRepository.saveAndFlush(
                     ScheduleGeneration.builder()
                             .year(request.year())
                             .month(request.month())
@@ -83,30 +86,29 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                             .targetMinutes(0)
                             .assignedMinutes(0)
                             .shortageMinutes(0)
-                            .build()
-            );
+                            .build());
             return created.getId();
         }));
 
         try {
             return Objects.requireNonNull(tx.execute(status -> generateInTransaction(generationId, month)));
-        }catch (Exception exception){
-            String message = exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
-            try{
-                tx.executeWithoutResult(status ->{
+        } catch (Exception exception) {
+            String message = exception.getMessage() == null ? exception.getClass().getSimpleName()
+                    : exception.getMessage();
+            try {
+                tx.executeWithoutResult(status -> {
                     ScheduleGeneration generation = generationRepository.findById(generationId).orElseThrow();
                     generation.setStatus(GenerationStatus.FAILED);
                     generation.setErrorMessage(message.length() > 1000 ? message.substring(0, 1000) : message);
                     generation.setCompletedAt(LocalDateTime.now());
                     generationRepository.save(generation);
                 });
-            }catch (RuntimeException persistFailure){
+            } catch (RuntimeException persistFailure) {
                 exception.addSuppressed(persistFailure);
             }
             throw new BusinessException(message);
         }
     }
-
 
     private ScheduleGenerationResponse generateInTransaction(UUID generationId, YearMonth month) {
         ScheduleGeneration generation = generationRepository.findById(generationId).orElseThrow();
@@ -146,77 +148,331 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
             throw new BusinessException(result.errorMessage() == null ? result.solverStatus() : result.errorMessage());
         }
 
-        Map<UUID, List<Room>> roomsByDepartment = rooms.stream()
-                .filter(r -> r.getDepartment() != null && r.getStatus() == RoomStatus.ACTIVE)
-                .collect(Collectors.groupingBy(r -> r.getDepartment().getDepartmentId()));
-        Map<UUID, List<Interval>> roomOccupancy = new HashMap<>();
-        for (ScheduleAssignment assignment : existing) {
-            if (assignment.getRoom() == null) continue;
-            Interval interval = interval(assignment.getWorkDate(), assignment.getShift());
-            roomOccupancy.computeIfAbsent(assignment.getRoom().getRoomId(), k -> new ArrayList<>()).add(interval);
-        }
+        // Map<UUID, List<Room>> roomsByDepartment = rooms.stream()
+        //         .filter(r -> r.getDepartment() != null && r.getStatus() == RoomStatus.ACTIVE)
+        //         .collect(Collectors.groupingBy(r -> r.getDepartment().getDepartmentId()));
+        // Map<UUID, List<Interval>> roomOccupancy = new HashMap<>();
+        // for (ScheduleAssignment assignment : existing) {
+        //     if (assignment.getRoom() == null) continue;
+        //     Interval interval = interval(assignment.getWorkDate(), assignment.getShift());
+        //     roomOccupancy.computeIfAbsent(assignment.getRoom().getRoomId(), k -> new ArrayList<>()).add(interval);
+        // }
 
-        List<ScheduleAssignment> generated = new ArrayList<>();
-        for (WorkingAssignment assignment : result.assignments()) {
-            Doctor doctor = doctorById.get(assignment.doctorId());
-            Shift shift = shiftById.get(assignment.shiftId());
-            if (doctor == null || shift == null || doctor.getDepartment() == null ||
-                    !doctor.getDepartment().getDepartmentId().equals(assignment.departmentId())) {
-                throw new BusinessException("Solver returned invalid doctor, department, or shift");
-            }
-            Interval wanted = interval(assignment.workDate(), shift);
-            Room selectedRoom = null;
-            for (Room room : roomsByDepartment.getOrDefault(assignment.departmentId(), List.of())) {
-                if (hasRoomCapacity(roomOccupancy.getOrDefault(room.getRoomId(), List.of()), wanted, room.getCapacity())) {
-                    selectedRoom = room;
-                    roomOccupancy.computeIfAbsent(room.getRoomId(), k -> new ArrayList<>()).add(wanted);
-                    break;
-                }
-            }
-            generated.add(ScheduleAssignment.builder()
-                    .generation(generation).doctor(doctor).department(doctor.getDepartment())
-                    .shift(shift).room(selectedRoom).workDate(assignment.workDate())
-                    .workingMinutes(shift.getDurationMinutes()).overtime(false)
-                    .assignmentType(selectedRoom == null ? AssignmentType.HOSPITAL_DUTY : AssignmentType.ROOM_ASSIGNED)
-                    .status(AssignmentStatus.GENERATED).build());
-        }
+        // List<ScheduleAssignment> generated = new ArrayList<>();
+        // for (WorkingAssignment assignment : result.assignments()) {
+        //     Doctor doctor = doctorById.get(assignment.doctorId());
+        //     Shift shift = shiftById.get(assignment.shiftId());
+        //     if (doctor == null || shift == null || doctor.getDepartment() == null ||
+        //             !doctor.getDepartment().getDepartmentId().equals(assignment.departmentId())) {
+        //         throw new BusinessException("Solver returned invalid doctor, department, or shift");
+        //     }
+        //     Interval wanted = interval(assignment.workDate(), shift);
+        //     Room selectedRoom = null;
+        //     for (Room room : roomsByDepartment.getOrDefault(assignment.departmentId(), List.of())) {
+        //         if (hasRoomCapacity(roomOccupancy.getOrDefault(room.getRoomId(), List.of()), wanted, room.getCapacity())) {
+        //             selectedRoom = room;
+        //             roomOccupancy.computeIfAbsent(room.getRoomId(), k -> new ArrayList<>()).add(wanted);
+        //             break;
+        //         }
+        //     }
+        //     generated.add(ScheduleAssignment.builder()
+        //             .generation(generation).doctor(doctor).department(doctor.getDepartment())
+        //             .shift(shift).room(selectedRoom).workDate(assignment.workDate())
+        //             .workingMinutes(shift.getDurationMinutes()).overtime(false)
+        //             .assignmentType(selectedRoom == null ? AssignmentType.HOSPITAL_DUTY : AssignmentType.ROOM_ASSIGNED)
+        //             .status(AssignmentStatus.GENERATED).build());
+        // }
+        // scheduleRepository.saveAll(generated);
+
+        // Map<UUID, List<ScheduleAssignment>> generatedByDoctor = generated.stream()
+        //         .collect(Collectors.groupingBy(a -> a.getDoctor().getUserId()));
+        // List<ScheduleSummary> summaries = new ArrayList<>();
+        // List<ScheduleViolation> violations = new ArrayList<>();
+        // for (DoctorWorkload workload : result.workloads()) {
+        //     Doctor doctor = doctorById.get(workload.doctorId());
+        //     if (doctor == null) throw new BusinessException("Unknown doctor in solver workload");
+        //     List<ScheduleAssignment> doctorGenerated = generatedByDoctor.getOrDefault(workload.doctorId(), List.of());
+        //     int roomMinutes = doctorGenerated.stream().filter(a -> a.getRoom() != null)
+        //             .mapToInt(ScheduleAssignment::getWorkingMinutes).sum();
+        //     int hospitalMinutes = doctorGenerated.stream().filter(a -> a.getRoom() == null)
+        //             .mapToInt(ScheduleAssignment::getWorkingMinutes).sum();
+        //     summaries.add(ScheduleSummary.builder().generation(generation).doctor(doctor)
+        //             .targetMinutes(workload.targetMinutes()).assignedMinutes(workload.assignedMinutes())
+        //             .shortageMinutes(workload.shortageMinutes()).roomAssignedMinutes(roomMinutes)
+        //             .hospitalDutyMinutes(hospitalMinutes).targetFulfilled(workload.shortageMinutes() == 0).build());
+        //     if (workload.shortageMinutes() > 0) {
+        //         violations.add(ScheduleViolation.builder().generation(generation).doctor(doctor)
+        //                 .type(ViolationType.TARGET_SHORTAGE).minutes(workload.shortageMinutes())
+        //                 .message("Doctor will not reach monthly target").build());
+        //     }
+        // }
+        // summaryRepository.saveAll(summaries);
+        // violationRepository.saveAll(violations);
+        // generation.setAssignedMinutes(result.workloads().stream().mapToInt(DoctorWorkload::assignedMinutes).sum());
+        // generation.setShortageMinutes(result.workloads().stream().mapToInt(DoctorWorkload::shortageMinutes).sum());
+        // generation.setStatus(GenerationStatus.GENERATED);
+        // generation.setCompletedAt(LocalDateTime.now());
+
+        List<ScheduleAssignment> generated = assignRoomsAndBuildAssignments(generation, result.assignments(), existing, doctorById, shiftById, rooms);
+
         scheduleRepository.saveAll(generated);
 
         Map<UUID, List<ScheduleAssignment>> generatedByDoctor = generated.stream()
                 .collect(Collectors.groupingBy(a -> a.getDoctor().getUserId()));
+
         List<ScheduleSummary> summaries = new ArrayList<>();
         List<ScheduleViolation> violations = new ArrayList<>();
-        for (DoctorWorkload workload : result.workloads()) {
+
+         for (DoctorWorkload workload : result.workloads()) {
             Doctor doctor = doctorById.get(workload.doctorId());
-            if (doctor == null) throw new BusinessException("Unknown doctor in solver workload");
-            List<ScheduleAssignment> doctorGenerated = generatedByDoctor.getOrDefault(workload.doctorId(), List.of());
-            int roomMinutes = doctorGenerated.stream().filter(a -> a.getRoom() != null)
-                    .mapToInt(ScheduleAssignment::getWorkingMinutes).sum();
-            int hospitalMinutes = doctorGenerated.stream().filter(a -> a.getRoom() == null)
-                    .mapToInt(ScheduleAssignment::getWorkingMinutes).sum();
-            summaries.add(ScheduleSummary.builder().generation(generation).doctor(doctor)
-                    .targetMinutes(workload.targetMinutes()).assignedMinutes(workload.assignedMinutes())
-                    .shortageMinutes(workload.shortageMinutes()).roomAssignedMinutes(roomMinutes)
-                    .hospitalDutyMinutes(hospitalMinutes).targetFulfilled(workload.shortageMinutes() == 0).build());
+            if (doctor == null) {
+                throw new BusinessException("Unknown doctor in solver workload");
+            }
+
+            List<ScheduleAssignment> doctorGenerated =
+                    generatedByDoctor.getOrDefault(workload.doctorId(), List.of());
+
+            int roomMinutes = doctorGenerated.stream()
+                    .filter(assignment -> assignment.getRoom() != null)
+                    .mapToInt(ScheduleAssignment::getWorkingMinutes)
+                    .sum();
+
+            int hospitalMinutes = doctorGenerated.stream()
+                    .filter(assignment -> assignment.getRoom() == null)
+                    .mapToInt(ScheduleAssignment::getWorkingMinutes)
+                    .sum();
+
+            summaries.add(
+                    ScheduleSummary.builder()
+                            .generation(generation)
+                            .doctor(doctor)
+                            .targetMinutes(workload.targetMinutes())
+                            .assignedMinutes(workload.assignedMinutes())
+                            .shortageMinutes(workload.shortageMinutes())
+                            .roomAssignedMinutes(roomMinutes)
+                            .hospitalDutyMinutes(hospitalMinutes)
+                            .targetFulfilled(workload.shortageMinutes() == 0)
+                            .build()
+            );
+
             if (workload.shortageMinutes() > 0) {
-                violations.add(ScheduleViolation.builder().generation(generation).doctor(doctor)
-                        .type(ViolationType.TARGET_SHORTAGE).minutes(workload.shortageMinutes())
-                        .message("Doctor will not reach monthly target").build());
+                violations.add(
+                        ScheduleViolation.builder()
+                                .generation(generation)
+                                .doctor(doctor)
+                                .type(ViolationType.TARGET_SHORTAGE)
+                                .minutes(workload.shortageMinutes())
+                                .message("Doctor will not reach monthly target")
+                                .build()
+                );
             }
         }
+
         summaryRepository.saveAll(summaries);
         violationRepository.saveAll(violations);
-        generation.setAssignedMinutes(result.workloads().stream().mapToInt(DoctorWorkload::assignedMinutes).sum());
-        generation.setShortageMinutes(result.workloads().stream().mapToInt(DoctorWorkload::shortageMinutes).sum());
+
+        generation.setAssignedMinutes(
+                result.workloads().stream()
+                        .mapToInt(DoctorWorkload::assignedMinutes)
+                        .sum()
+        );
+        generation.setShortageMinutes(
+                result.workloads().stream()
+                        .mapToInt(DoctorWorkload::shortageMinutes)
+                        .sum()
+        );
         generation.setStatus(GenerationStatus.GENERATED);
         generation.setCompletedAt(LocalDateTime.now());
         return scheduleGenerationMapper.toScheduleGenerationResponse(generationRepository.save(generation));
     }
 
-    /** Sweep-line capacity check: count the peak concurrent bookings, not total overlaps. */
+    /**
+     * Assigns one room to each doctor for all assignments generated in this run.
+     *
+     * Rules:
+     * - Room must be active and belong to the doctor's department.
+     * - A room can only be used by one doctor at an overlapping time.
+     * - Room.capacity is intentionally ignored.
+     * - If the doctor already has a room in existing schedules, reuse that room.
+     * - If no single room is available for all generated shifts, use HOSPITAL_DUTY
+     * for all generated shifts of that doctor.
+     */
+    private List<ScheduleAssignment> assignRoomsAndBuildAssignments(
+            ScheduleGeneration generation,
+            List<WorkingAssignment> workingAssignments,
+            List<ScheduleAssignment> existingAssignments,
+            Map<UUID, Doctor> doctorById,
+            Map<UUID, Shift> shiftById,
+            List<Room> activeRooms) {
+        Map<UUID, List<Room>> roomsByDepartment = activeRooms.stream()
+                .filter(room -> room.getDepartment() != null
+                        && room.getStatus() == RoomStatus.ACTIVE)
+                .collect(Collectors.groupingBy(
+                        room -> room.getDepartment().getDepartmentId()));
+
+        // Existing room bookings prevent another doctor from using the same
+        // room during an overlapping interval.
+        Map<UUID, List<Interval>> roomOccupancy = new HashMap<>();
+
+        for (ScheduleAssignment assignment : existingAssignments) {
+            if (assignment.getRoom() == null) {
+                continue;
+            }
+
+            if (assignment.getShift() == null || assignment.getWorkDate() == null) {
+                throw new BusinessException(
+                        "Existing room assignment has no shift or work date");
+            }
+
+            Interval booked = interval(
+                    assignment.getWorkDate(),
+                    assignment.getShift());
+
+            roomOccupancy.computeIfAbsent(
+                    assignment.getRoom().getRoomId(),
+                    ignored -> new ArrayList<>()).add(booked);
+        }
+
+        // Find the room already used by each doctor. A doctor with existing
+        // assignments in multiple rooms has inconsistent data.
+        Map<UUID, Set<UUID>> existingRoomIdsByDoctor = existingAssignments.stream()
+                .filter(assignment -> assignment.getRoom() != null)
+                .collect(Collectors.groupingBy(
+                        assignment -> assignment.getDoctor().getUserId(),
+                        Collectors.mapping(
+                                assignment -> assignment.getRoom().getRoomId(),
+                                Collectors.toSet())));
+
+        for (Map.Entry<UUID, Set<UUID>> entry : existingRoomIdsByDoctor.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                throw new BusinessException(
+                        "Doctor " + entry.getKey()
+                                + " already has assignments in multiple rooms");
+            }
+        }
+
+        Map<UUID, List<WorkingAssignment>> assignmentsByDoctor = workingAssignments.stream()
+                .collect(Collectors.groupingBy(
+                        WorkingAssignment::doctorId));
+
+        List<ScheduleAssignment> generated = new ArrayList<>();
+
+        for (Map.Entry<UUID, List<WorkingAssignment>> entry : assignmentsByDoctor.entrySet()) {
+
+            UUID doctorId = entry.getKey();
+            Doctor doctor = doctorById.get(doctorId);
+
+            if (doctor == null || doctor.getDepartment() == null) {
+                throw new BusinessException(
+                        "Solver returned an unknown doctor or a doctor without department");
+            }
+
+            UUID departmentId = doctor.getDepartment().getDepartmentId();
+
+            List<Interval> wantedIntervals = new ArrayList<>();
+
+            for (WorkingAssignment assignment : entry.getValue()) {
+                Shift shift = shiftById.get(assignment.shiftId());
+
+                if (shift == null) {
+                    throw new BusinessException(
+                            "Solver returned an unknown shift: " + assignment.shiftId());
+                }
+
+                if (!departmentId.equals(assignment.departmentId())) {
+                    throw new BusinessException(
+                            "Solver returned an assignment with an incorrect department");
+                }
+
+                wantedIntervals.add(interval(assignment.workDate(), shift));
+            }
+
+            List<Room> departmentRooms = roomsByDepartment.getOrDefault(departmentId, List.of());
+
+            Room selectedRoom = null;
+            Set<UUID> previousRoomIds = existingRoomIdsByDoctor.getOrDefault(doctorId, Set.of());
+
+            if (!previousRoomIds.isEmpty()) {
+                // Keep the doctor's existing room. Do not silently move the
+                // doctor to another room if the existing room is unavailable.
+                UUID previousRoomId = previousRoomIds.iterator().next();
+
+                selectedRoom = departmentRooms.stream()
+                        .filter(room -> room.getRoomId().equals(previousRoomId))
+                        .findFirst()
+                        .orElse(null);
+
+                if (selectedRoom != null
+                        && !isRoomAvailable(
+                                selectedRoom,
+                                wantedIntervals,
+                                roomOccupancy)) {
+                    selectedRoom = null;
+                }
+            } else {
+                // A new doctor must get one room that is free for every
+                // generated shift, not a different room per shift.
+                for (Room room : departmentRooms) {
+                    if (isRoomAvailable(room, wantedIntervals, roomOccupancy)) {
+                        selectedRoom = room;
+                        break;
+                    }
+                }
+            }
+
+            // Reserve the room for every generated shift of this doctor.
+            if (selectedRoom != null) {
+                roomOccupancy.computeIfAbsent(
+                        selectedRoom.getRoomId(),
+                        ignored -> new ArrayList<>()).addAll(wantedIntervals);
+            }
+
+            for (WorkingAssignment assignment : entry.getValue()) {
+                Shift shift = shiftById.get(assignment.shiftId());
+
+                generated.add(
+                        ScheduleAssignment.builder()
+                                .generation(generation)
+                                .doctor(doctor)
+                                .department(doctor.getDepartment())
+                                .shift(shift)
+                                .room(selectedRoom)
+                                .workDate(assignment.workDate())
+                                .workingMinutes(shift.getDurationMinutes())
+                                .overtime(false)
+                                .assignmentType(
+                                        selectedRoom == null
+                                                ? AssignmentType.HOSPITAL_DUTY
+                                                : AssignmentType.ROOM_ASSIGNED)
+                                .status(AssignmentStatus.GENERATED)
+                                .build());
+            }
+        }
+
+        return generated;
+    }
+
+    private boolean isRoomAvailable(
+            Room room,
+            List<Interval> wantedIntervals,
+            Map<UUID, List<Interval>> roomOccupancy) {
+        List<Interval> booked = roomOccupancy.getOrDefault(
+                room.getRoomId(),
+                List.of());
+
+        return wantedIntervals.stream()
+                .noneMatch(wanted -> booked.stream().anyMatch(wanted::overlaps));
+    }
+
+    /**
+     * Sweep-line capacity check: count the peak concurrent bookings, not total
+     * overlaps.
+     */
     private static boolean hasRoomCapacity(List<Interval> booked, Interval wanted, int capacity) {
-        if (capacity <= 0) return false;
-        record Edge(LocalDateTime time, int delta) {}
+        if (capacity <= 0)
+            return false;
+        record Edge(LocalDateTime time, int delta) {
+        }
         List<Edge> edges = new ArrayList<>();
         for (Interval interval : booked) {
             LocalDateTime from = interval.start().isAfter(wanted.start()) ? interval.start() : wanted.start();
@@ -230,7 +486,8 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
         int occupied = 0;
         for (Edge edge : edges) {
             occupied += edge.delta();
-            if (occupied >= capacity) return false;
+            if (occupied >= capacity)
+                return false;
         }
         return true;
     }
@@ -245,8 +502,10 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
     private List<DoctorCandidate> buildDoctorCandidates(List<Doctor> doctors) {
         List<DoctorCandidate> candidates = new ArrayList<>();
         for (Doctor doctor : doctors) {
-            if (doctor.getDepartment() == null) continue;
-            if (doctor.getMonthlyTargetHours() < 0) throw new BusinessException("Negative monthly target");
+            if (doctor.getDepartment() == null)
+                continue;
+            if (doctor.getMonthlyTargetHours() < 0)
+                throw new BusinessException("Negative monthly target");
             candidates.add(new DoctorCandidate(doctor.getUserId(), doctor.getDepartment().getDepartmentId(),
                     Math.multiplyExact(doctor.getMonthlyTargetHours(), 60), true));
         }
@@ -257,8 +516,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
     @Transactional
     public Void acceptSchedule(UUID scheduleId) {
         ScheduleGeneration generation = generationRepository.findById(scheduleId).orElseThrow(
-                () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND)
-        );
+                () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND));
 
         if (generation.getStatus() != GenerationStatus.GENERATED) {
             throw new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_GENERATED_TYPE);
@@ -279,8 +537,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
     @Transactional
     public Void cancelScheduleGeneration(UUID scheduleId) {
         ScheduleGeneration generation = generationRepository.findById(scheduleId).orElseThrow(
-                () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND)
-        );
+                () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND));
         if (generation.getStatus() == GenerationStatus.CANCELLED) {
             return null; // Idempotent: already cancelled
         }
@@ -320,18 +577,17 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
         }
         return null;
     }
+
     private void validateExistingAssignments(
             List<WorkingAssignment> generatedAssignments,
             List<ScheduleAssignment> existingAssignments,
-            Map<UUID, Shift> shiftMap
-    ) {
+            Map<UUID, Shift> shiftMap) {
         for (WorkingAssignment generated : generatedAssignments) {
             Shift generatedShift = shiftMap.get(generated.shiftId());
 
             if (generatedShift == null) {
                 throw new BusinessException(
-                        "Generated assignment references an unknown shift"
-                );
+                        "Generated assignment references an unknown shift");
             }
 
             for (ScheduleAssignment existing : existingAssignments) {
@@ -353,10 +609,9 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
 
                 Shift existingShift = existing.getShift();
 
-                boolean overlaps =
-                        generatedShift.getStartTime()
-                                .isBefore(existingShift.getEndTime())
-                                && existingShift.getStartTime()
+                boolean overlaps = generatedShift.getStartTime()
+                        .isBefore(existingShift.getEndTime())
+                        && existingShift.getStartTime()
                                 .isBefore(generatedShift.getEndTime());
 
                 if (overlaps) {
@@ -365,8 +620,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                                     + generated.doctorId()
                                     + " already has an assignment on "
                                     + generated.workDate()
-                                    + " during an overlapping shift."
-                    );
+                                    + " during an overlapping shift.");
                 }
             }
         }
