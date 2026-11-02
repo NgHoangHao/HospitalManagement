@@ -29,4 +29,5 @@ public class InvoiceController {
         String qrDataUrl = invoiceService.generateInvoiceQRCode(invoiceId);
         return ApiResponse.success(HttpStatus.OK.value(), "Invoice QR code generated successfully", qrDataUrl);
     }
+
 }

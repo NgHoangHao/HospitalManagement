@@ -2,7 +2,6 @@ package com.example.HospitalBE.appointment;
 
 import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
-import com.example.HospitalBE.appointment.dto.response.AppoinmentResponse;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.dto.response.SlotResponse;
@@ -37,7 +36,6 @@ import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -408,7 +406,7 @@ class AppointmentServiceTest {
         when(redis.opsForHash()).thenReturn(hashOps);
         when(hashOps.entries("appointment:slot:" + testSlotId)).thenReturn(data);
 
-        AppoinmentResponse response = appointmentService.getAppointmentBySlotId(testSlotId);
+        AppointmentResponse response = appointmentService.getAppointmentBySlotId(testSlotId);
 
         assertNotNull(response);
         assertEquals("Dr. Nguyen Van A", response.getDoctorName());

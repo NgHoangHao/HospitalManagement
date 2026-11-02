@@ -3,11 +3,7 @@ package com.example.HospitalBE.appointment.service;
 import com.example.HospitalBE.appointment.dto.request.AppointmentSlot;
 import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
-import com.example.HospitalBE.appointment.dto.response.AppoinmentResponse;
-import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
-import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
-import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
-import com.example.HospitalBE.appointment.dto.response.SlotResponse;
+import com.example.HospitalBE.appointment.dto.response.*;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.appointment.mapper.AppointmentMapper;
@@ -756,7 +752,7 @@ public class AppointmentService {
         return responses;
     }
 
-    public AppoinmentResponse getAppointmentBySlotId(String slotId) {
+    public AppointmentResponse getAppointmentBySlotId(String slotId) {
         if (slotId == null || slotId.isBlank()) {
             throw new AppException(ErrorCode.SLOT_NOT_FOUND);
         }
@@ -778,6 +774,7 @@ public class AppointmentService {
         String doctorName = (String) slotData.get("doctorName");
         String departmentName = (String) slotData.get("departmentName");
         String roomName = (String) slotData.get("roomName");
+        String queueNumber = (String) slotData.get("queueNumber");
 
         if (doctorName == null || departmentName == null) {
             String doctorIdStr = (String) slotData.get("doctorId");
@@ -817,14 +814,34 @@ public class AppointmentService {
             }
         }
 
-        return AppoinmentResponse.builder()
+        return AppointmentResponse.builder()
                 .doctorName(doctorName)
                 .departmentName(departmentName)
                 .roomName(roomName)
+                .queueNumber(queueNumber)
                 .startTime(startDateTime.toLocalTime())
                 .endTime(endDateTime.toLocalTime())
                 .date(startDateTime.toLocalDate())
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isBooked(String slotId) {
+        if (slotId == null || slotId.isBlank()) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+        String slotKey = SLOT_HASH + slotId;
+        Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
+        if (slotData == null || slotData.isEmpty()) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+        String appointmentIdStr = (String) slotData.get("appointmentId");
+        if (appointmentIdStr != null && !appointmentIdStr.isBlank()) {
+            return appointmentRepository.findById(UUID.fromString(appointmentIdStr))
+                    .map(appointment -> AppointmentStatus.BOOKED.equals(appointment.getStatus()))
+                    .orElse(false);
+        }
+        return AppointmentStatus.BOOKED.equals(resolveSlotStatus(slotData));
     }
 
     @Deprecated
