@@ -63,8 +63,8 @@ public class AppointmentController {
     }
 
     @GetMapping("/{slotId}")
-    public ApiResponse<AppointmentResponse> getAppointmentByID(@PathVariable("slotId") String slotId) {
-        AppointmentResponse response = appointmentService.getAppointmentBySlotId(slotId);
+    public ApiResponse<AppointmentDetailResponse> getAppointmentByID(@PathVariable("slotId") String slotId) {
+        AppointmentDetailResponse response = appointmentService.getAppointmentBySlotId(slotId);
         return ApiResponse.success(200, "Get appointment successfully", response);
     }
 

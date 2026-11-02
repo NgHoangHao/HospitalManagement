@@ -752,7 +752,7 @@ public class AppointmentService {
         return responses;
     }
 
-    public AppointmentResponse getAppointmentBySlotId(String slotId) {
+    public AppointmentDetailResponse getAppointmentBySlotId(String slotId) {
         if (slotId == null || slotId.isBlank()) {
             throw new AppException(ErrorCode.SLOT_NOT_FOUND);
         }
@@ -814,7 +814,7 @@ public class AppointmentService {
             }
         }
 
-        return AppointmentResponse.builder()
+        return AppointmentDetailResponse.builder()
                 .doctorName(doctorName)
                 .departmentName(departmentName)
                 .roomName(roomName)

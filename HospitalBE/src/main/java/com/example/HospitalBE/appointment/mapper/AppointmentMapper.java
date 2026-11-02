@@ -21,8 +21,6 @@ import java.util.UUID;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface AppointmentMapper {
 
-    @Mapping(target = "patientId", source = "patient.userId")
-    @Mapping(target = "scheduleId", source = "schedule.id")
     AppointmentResponse toAppointmentResponse(Appointment appointment);
 
     List<AppointmentResponse> toAppointmentResponseList(List<Appointment> appointments);
