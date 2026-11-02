@@ -54,7 +54,6 @@ public class ExcelHelper {
                 req.setFullName(formatter.formatCellValue(currentRow.getCell(0)));
                 req.setEmail(formatter.formatCellValue(currentRow.getCell(1)));
                 req.setPhone(formatter.formatCellValue(currentRow.getCell(2)));
-
                 Cell dateCell = currentRow.getCell(3);
                 if (dateCell != null) {
                     if (dateCell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(dateCell)) {

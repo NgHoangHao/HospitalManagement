@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,4 +52,12 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
         WHERE d.userId = :doctorId
     """)
     Optional<Doctor> findByIdWithUserAndDepartment(@Param("doctorId") UUID doctorId);
+
+    @Query("""
+        SELECT d FROM Doctor d
+        JOIN FETCH d.user
+        LEFT JOIN FETCH d.department
+        WHERE d.userId IN :doctorIds
+    """)
+    List<Doctor> findAllByIdWithUserAndDepartment(@Param("doctorIds") Collection<UUID> doctorIds);
 }

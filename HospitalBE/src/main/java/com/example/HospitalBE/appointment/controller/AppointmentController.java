@@ -1,8 +1,9 @@
 package com.example.HospitalBE.appointment.controller;
 
-import com.example.HospitalBE.appointment.dto.request.AppointmentSlot;
+import com.example.HospitalBE.appointment.dto.response.SlotResponse;
 import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
+import com.example.HospitalBE.appointment.dto.response.AppoinmentResponse;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
@@ -11,21 +12,19 @@ import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.department_manager.service.CurrentDepartmentManagerService;
-import com.example.HospitalBE.user.entity.User;
-import com.example.HospitalBE.user.repository.UserRepository;
-import com.example.HospitalBE.utils.JwtUtil;
+import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -38,10 +37,39 @@ public class AppointmentController {
     // private final UserRepository userRepository;
     // private final JwtUtil jwtUtil;
 
-    @GetMapping("/slots/room/{roomId}")
-    public ApiResponse<List<AppointmentSlot>> getSlotsByRoom(@PathVariable UUID roomId) {
-        List<AppointmentSlot> slots = appointmentService.getSlotsByRoom(roomId);
-        return ApiResponse.success(200, "Get slots by room successfully", slots);
+    @GetMapping("/slots")
+    public ApiResponse<Map<String, List<SlotResponse>>> getSlots(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) UUID departmentId
+    ) {
+        if (departmentId == null) {
+            throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
+        }
+        Map<String, List<SlotResponse>> slots = appointmentService.getSlotsByDepartmentAndDateRange(
+                startDate, endDate, departmentId);
+        return ApiResponse.success(200, "Get slots successfully", slots);
+    }
+
+    @GetMapping("/slots/doctors")
+    public ApiResponse<List<DoctorResponse>> getDoctorsBySlot(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startTime,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endTime,
+            @RequestParam(required = false) UUID departmentId,
+            @RequestParam(required = false) UUID departmentID
+    ) {
+        UUID targetDeptId = departmentId != null ? departmentId : departmentID;
+        if (targetDeptId == null) {
+            throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
+        }
+        List<DoctorResponse> doctors = appointmentService.getDoctorsBySlot(startTime, endTime, targetDeptId);
+        return ApiResponse.success(200, "Get doctors by slot successfully", doctors);
+    }
+
+    @GetMapping("/{slotId}")
+    public ApiResponse<AppoinmentResponse> getAppointmentByID(@PathVariable("slotId") String slotId) {
+        AppoinmentResponse response = appointmentService.getAppointmentBySlotId(slotId);
+        return ApiResponse.success(200, "Get appointment successfully", response);
     }
 
     @PostMapping("/slots/book")
@@ -57,7 +85,7 @@ public class AppointmentController {
 
     @PostMapping("/cancel/{slotId}")
     @PreAuthorize("hasRole('PATIENT')")
-    public ApiResponse<BookSlotResponse> bookSlot(
+    public ApiResponse<BookSlotResponse> cancelSlot(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID slotId
     ) {
