@@ -1,12 +1,8 @@
 package com.example.HospitalBE.appointment.controller;
 
-import com.example.HospitalBE.appointment.dto.response.SlotResponse;
+import com.example.HospitalBE.appointment.dto.response.*;
 import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
-import com.example.HospitalBE.appointment.dto.response.AppoinmentResponse;
-import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
-import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
-import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
 import com.example.HospitalBE.appointment.service.AppointmentService;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
@@ -67,9 +63,15 @@ public class AppointmentController {
     }
 
     @GetMapping("/{slotId}")
-    public ApiResponse<AppoinmentResponse> getAppointmentByID(@PathVariable("slotId") String slotId) {
-        AppoinmentResponse response = appointmentService.getAppointmentBySlotId(slotId);
+    public ApiResponse<AppointmentResponse> getAppointmentByID(@PathVariable("slotId") String slotId) {
+        AppointmentResponse response = appointmentService.getAppointmentBySlotId(slotId);
         return ApiResponse.success(200, "Get appointment successfully", response);
+    }
+
+    @GetMapping("/{slotId}/is-booked")
+    public ApiResponse<Boolean> isBooked(@PathVariable("slotId") String slotId) {
+        boolean isBooked = appointmentService.isBooked(slotId);
+        return ApiResponse.success(200, "Check appointment booking status successfully", isBooked);
     }
 
     @PostMapping("/slots/book")

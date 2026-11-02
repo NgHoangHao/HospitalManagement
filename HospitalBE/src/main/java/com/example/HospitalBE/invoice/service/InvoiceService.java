@@ -82,4 +82,5 @@ public class InvoiceService {
         log.info("Generating QR code for invoice id={}, amount={}", invoiceId, amount);
         return qrCodeService.generateQRCodeDataUrl(amount, addInfo);
     }
+
 }
