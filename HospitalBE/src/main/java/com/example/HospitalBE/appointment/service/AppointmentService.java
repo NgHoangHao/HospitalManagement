@@ -3,9 +3,11 @@ package com.example.HospitalBE.appointment.service;
 import com.example.HospitalBE.appointment.dto.request.AppointmentSlot;
 import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
+import com.example.HospitalBE.appointment.dto.response.AppoinmentResponse;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
+import com.example.HospitalBE.appointment.dto.response.SlotResponse;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.appointment.mapper.AppointmentMapper;
@@ -13,6 +15,10 @@ import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.exception.BusinessException;
+import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
+import com.example.HospitalBE.doctor.entity.Doctor;
+import com.example.HospitalBE.doctor.mapper.DoctorMapper;
+import com.example.HospitalBE.doctor.repository.DoctorRepository;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
@@ -33,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -67,6 +74,8 @@ public class AppointmentService {
     private final QRCodeService qrCodeService;
     private final MBBankService mbBankService;
     private final AppointmentMapper appointmentMapper;
+    private final DoctorRepository doctorRepository;
+    private final DoctorMapper doctorMapper;
 
     @Value("${mbbank.default-amount:2000}")
     private Long defaultAmount;
@@ -112,10 +121,24 @@ public class AppointmentService {
             data.put("roomId", roomId.toString());
             data.put("doctorId", schedule.getDoctor().getUserId().toString());
             data.put("departmentId", schedule.getDepartment().getDepartmentId().toString());
+            if (schedule.getDoctor() != null && schedule.getDoctor().getUser() != null) {
+                data.put("doctorName", schedule.getDoctor().getUser().getFullName());
+            }
+            if (schedule.getDepartment() != null) {
+                data.put("departmentName", schedule.getDepartment().getDepartmentName());
+            }
+            if (schedule.getRoom() != null && schedule.getRoom().getRoomName() != null) {
+                data.put("roomName", schedule.getRoom().getRoomName());
+            }
             data.put("startTime", start.toString());
             data.put("endTime", end.toString());
             data.put("queueNumber", "0");
             data.put("status", AppointmentStatus.AVAILABLE.name());
+            String shiftTypeName = shift.getType() != null ? shift.getType().name() : "";
+            if ("NIGHT".equalsIgnoreCase(shiftTypeName)) {
+                shiftTypeName = "EVENING";
+            }
+            data.put("shiftType", shiftTypeName);
             redis.opsForHash().putAll(SLOT_HASH + slotId, data);
             redis.opsForZSet().add(zsetKey, slotId, score);
             redis.opsForSet().add(ROOMS_KEY, roomId.toString());
@@ -559,6 +582,252 @@ public class AppointmentService {
         if (removed > 0) log.info("Removed {} expired slots", removed);
     }
 
+    public Map<String, List<SlotResponse>> getSlotsByDepartmentAndDateRange(
+            LocalDate startDate,
+            LocalDate endDate,
+            UUID departmentId
+    ) {
+        if (departmentId == null) {
+            throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
+        }
+        if (startDate == null) {
+            startDate = LocalDate.now(ZONE);
+        }
+        if (endDate == null) {
+            endDate = startDate;
+        }
+        if (endDate.isBefore(startDate)) {
+            LocalDate tmp = startDate;
+            startDate = endDate;
+            endDate = tmp;
+        }
+
+        Set<String> roomIds = redis.opsForSet().members(ROOMS_KEY);
+        if (roomIds == null || roomIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        double minScore = toEpoch(startDate.atStartOfDay());
+        double maxScore = toEpoch(endDate.atTime(LocalTime.MAX));
+
+        Set<String> matchedSlotIds = new HashSet<>();
+        for (String roomId : roomIds) {
+            Set<String> ids = redis.opsForZSet().rangeByScore(ROOM_ZSET + roomId, minScore, maxScore);
+            if (ids != null && !ids.isEmpty()) {
+                matchedSlotIds.addAll(ids);
+            }
+        }
+
+        if (matchedSlotIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        String targetDeptIdStr = departmentId.toString();
+        List<AppointmentSlot> slots = new ArrayList<>();
+
+        for (String slotId : matchedSlotIds) {
+            Map<Object, Object> h = redis.opsForHash().entries(SLOT_HASH + slotId);
+            if (h == null || h.isEmpty()) {
+                continue;
+            }
+            String slotDeptId = (String) h.get("departmentId");
+            if (!targetDeptIdStr.equalsIgnoreCase(slotDeptId)) {
+                continue;
+            }
+            AppointmentStatus status = resolveSlotStatus(h);
+            AppointmentSlot slot = appointmentMapper.toAppointmentSlot(h, status);
+            if (slot != null) {
+                slots.add(slot);
+            }
+        }
+
+        // Group by shiftType and eliminate duplicate times (prioritize AVAILABLE status)
+        Map<String, Map<LocalDateTime, AppointmentSlot>> grouped = new LinkedHashMap<>();
+        grouped.put("MORNING", new TreeMap<>());
+        grouped.put("AFTERNOON", new TreeMap<>());
+        grouped.put("EVENING", new TreeMap<>());
+
+        for (AppointmentSlot slot : slots) {
+            String shift = slot.getShiftType();
+            if (shift == null || shift.isBlank()) {
+                shift = resolveShiftType(slot.getStartTime());
+            }
+            grouped.computeIfAbsent(shift, k -> new TreeMap<>());
+
+            Map<LocalDateTime, AppointmentSlot> shiftMap = grouped.get(shift);
+            AppointmentSlot existing = shiftMap.get(slot.getStartTime());
+            if (existing == null) {
+                shiftMap.put(slot.getStartTime(), slot);
+            } else if (slot.getStatus() == AppointmentStatus.AVAILABLE && existing.getStatus() != AppointmentStatus.AVAILABLE) {
+                shiftMap.put(slot.getStartTime(), slot);
+            }
+        }
+
+        Map<String, List<SlotResponse>> result = new LinkedHashMap<>();
+        for (Map.Entry<String, Map<LocalDateTime, AppointmentSlot>> entry : grouped.entrySet()) {
+            if (!entry.getValue().isEmpty()) {
+                List<SlotResponse> slotResponses = entry.getValue().values().stream()
+                        .map(slot -> SlotResponse.builder()
+                                .startTime(slot.getStartTime())
+                                .endTime(slot.getEndTime())
+                                .build())
+                        .toList();
+                result.put(entry.getKey(), slotResponses);
+            }
+        }
+        return result;
+    }
+
+    public List<DoctorResponse> getDoctorsBySlot(
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            UUID departmentId
+    ) {
+        if (departmentId == null) {
+            throw new AppException(ErrorCode.DEPARTMENT_NOT_FOUND);
+        }
+        if (startTime == null) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+        Set<String> roomIds = redis.opsForSet().members(ROOMS_KEY);
+        if (roomIds == null || roomIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        double score = toEpoch(startTime);
+        String targetDeptIdStr = departmentId.toString();
+        Map<UUID, SlotDoctorInfo> doctorSlotMap = new HashMap<>();
+        for (String roomId : roomIds) {
+            Set<String> slotIds = redis.opsForZSet().rangeByScore(ROOM_ZSET + roomId, score, score);
+            if (slotIds == null || slotIds.isEmpty()) {
+                continue;
+            }
+            for (String slotId : slotIds) {
+                Map<Object, Object> h = redis.opsForHash().entries(SLOT_HASH + slotId);
+                if (h == null || h.isEmpty()) {
+                    continue;
+                }
+                String slotDeptId = (String) h.get("departmentId");
+                if (!targetDeptIdStr.equalsIgnoreCase(slotDeptId)) {
+                    continue;
+                }
+                if (endTime != null) {
+                    String slotEndStr = (String) h.get("endTime");
+                    if (slotEndStr != null) {
+                        LocalDateTime slotEnd = LocalDateTime.parse(slotEndStr);
+                        if (!slotEnd.isEqual(endTime)) {
+                            continue;
+                        }
+                    }
+                }
+                String doctorIdStr = (String) h.get("doctorId");
+                if (doctorIdStr == null || doctorIdStr.isBlank()) {
+                    continue;
+                }
+                UUID doctorId = UUID.fromString(doctorIdStr);
+                AppointmentStatus status = resolveSlotStatus(h);
+                SlotDoctorInfo prev = doctorSlotMap.get(doctorId);
+                if (prev == null || (status == AppointmentStatus.AVAILABLE && prev.status() != AppointmentStatus.AVAILABLE)) {
+                    doctorSlotMap.put(doctorId, new SlotDoctorInfo(slotId, status));
+                }
+            }
+        }
+
+        if (doctorSlotMap.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Doctor> doctors = doctorRepository.findAllByIdWithUserAndDepartment(doctorSlotMap.keySet());
+        List<DoctorResponse> responses = new ArrayList<>();
+
+        for (Doctor doctor : doctors) {
+            DoctorResponse resp = doctorMapper.toDoctorResponse(doctor);
+            SlotDoctorInfo info = doctorSlotMap.get(doctor.getUserId());
+            if (info != null) {
+                resp.setSlotId(info.slotId());
+                resp.setSlotStatus(info.status());
+            }
+            responses.add(resp);
+        }
+
+        responses.sort(Comparator
+                .comparing((DoctorResponse d) -> d.getSlotStatus() == AppointmentStatus.AVAILABLE ? 0 : 1)
+                .thenComparing(d -> d.getFullName() != null ? d.getFullName() : ""));
+
+        return responses;
+    }
+
+    public AppoinmentResponse getAppointmentBySlotId(String slotId) {
+        if (slotId == null || slotId.isBlank()) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+        String slotKey = SLOT_HASH + slotId;
+        Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
+        if (slotData == null || slotData.isEmpty()) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+
+        String startTimeStr = (String) slotData.get("startTime");
+        String endTimeStr = (String) slotData.get("endTime");
+        if (startTimeStr == null || endTimeStr == null) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+
+        LocalDateTime startDateTime = LocalDateTime.parse(startTimeStr);
+        LocalDateTime endDateTime = LocalDateTime.parse(endTimeStr);
+
+        String doctorName = (String) slotData.get("doctorName");
+        String departmentName = (String) slotData.get("departmentName");
+        String roomName = (String) slotData.get("roomName");
+
+        if (doctorName == null || departmentName == null) {
+            String doctorIdStr = (String) slotData.get("doctorId");
+            if (doctorIdStr != null && !doctorIdStr.isBlank()) {
+                try {
+                    UUID doctorId = UUID.fromString(doctorIdStr);
+                    Doctor doctor = doctorRepository.findByIdWithUserAndDepartment(doctorId).orElse(null);
+                    if (doctor != null) {
+                        if (doctorName == null && doctor.getUser() != null) {
+                            doctorName = doctor.getUser().getFullName();
+                            redis.opsForHash().put(slotKey, "doctorName", doctorName);
+                        }
+                        if (departmentName == null && doctor.getDepartment() != null) {
+                            departmentName = doctor.getDepartment().getDepartmentName();
+                            redis.opsForHash().put(slotKey, "departmentName", departmentName);
+                        }
+                    }
+                } catch (IllegalArgumentException e) {
+                    log.warn("Invalid doctor UUID format in slot {}: {}", slotId, doctorIdStr);
+                }
+            }
+        }
+
+        if (roomName == null) {
+            String scheduleIdStr = (String) slotData.get("scheduleId");
+            if (scheduleIdStr != null && !scheduleIdStr.isBlank()) {
+                try {
+                    UUID scheduleId = UUID.fromString(scheduleIdStr);
+                    ScheduleAssignment schedule = scheduleRepository.findById(scheduleId).orElse(null);
+                    if (schedule != null && schedule.getRoom() != null) {
+                        roomName = schedule.getRoom().getRoomName();
+                        redis.opsForHash().put(slotKey, "roomName", roomName);
+                    }
+                } catch (IllegalArgumentException e) {
+                    log.warn("Invalid schedule UUID format in slot {}: {}", slotId, scheduleIdStr);
+                }
+            }
+        }
+
+        return AppoinmentResponse.builder()
+                .doctorName(doctorName)
+                .departmentName(departmentName)
+                .roomName(roomName)
+                .startTime(startDateTime.toLocalTime())
+                .endTime(endDateTime.toLocalTime())
+                .date(startDateTime.toLocalDate())
+                .build();
+    }
+
+    @Deprecated
     public List<AppointmentSlot> getSlotsByRoom(UUID roomId) {
         Set<String> ids = redis.opsForZSet().range(ROOM_ZSET + roomId, 0, -1);
         if (ids == null) return List.of();
@@ -569,6 +838,19 @@ public class AppointmentService {
             return appointmentMapper.toAppointmentSlot(h, status);
         }).filter(Objects::nonNull).toList();
     }
+
+    private String resolveShiftType(LocalDateTime startTime) {
+        LocalTime time = startTime.toLocalTime();
+        if (time.isBefore(LocalTime.of(12, 0))) {
+            return "MORNING";
+        } else if (time.isBefore(LocalTime.of(17, 0))) {
+            return "AFTERNOON";
+        } else {
+            return "EVENING";
+        }
+    }
+
+    private record SlotDoctorInfo(String slotId, AppointmentStatus status) {}
 
     private double toEpoch(LocalDateTime t) {
         return t.atZone(ZONE).toEpochSecond();

@@ -2,8 +2,10 @@ package com.example.HospitalBE.appointment;
 
 import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
+import com.example.HospitalBE.appointment.dto.response.AppoinmentResponse;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
+import com.example.HospitalBE.appointment.dto.response.SlotResponse;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.appointment.mapper.AppointmentMapper;
@@ -20,6 +22,10 @@ import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -71,6 +77,12 @@ class AppointmentServiceTest {
 
     @Mock
     private MBBankService mbBankService;
+
+    @Mock
+    private com.example.HospitalBE.doctor.repository.DoctorRepository doctorRepository;
+
+    @Mock
+    private com.example.HospitalBE.doctor.mapper.DoctorMapper doctorMapper;
 
     @Spy
     private AppointmentMapper appointmentMapper = Mappers.getMapper(AppointmentMapper.class);
@@ -250,6 +262,172 @@ class AppointmentServiceTest {
         verify(hashOps).put("appointment:slot:" + slotId, "status", AppointmentStatus.AVAILABLE.name());
         verify(zsetOps).remove("appointment:slots:locked", slotId);
         verify(lock).unlock();
+    }
+
+    @Test
+    void testGetSlotsByDepartmentAndDateRange_DeduplicatesAndGroupsByShift() {
+        UUID departmentId = UUID.randomUUID();
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        UUID roomId1 = UUID.randomUUID();
+        UUID roomId2 = UUID.randomUUID();
+
+        when(redis.opsForSet()).thenReturn(setOps);
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(redis.opsForHash()).thenReturn(hashOps);
+        when(setOps.members("appointment:slots:rooms")).thenReturn(Set.of(roomId1.toString(), roomId2.toString()));
+
+        String slot1 = "slot-1";
+        String slot2 = "slot-2";
+        String slot3 = "slot-3";
+
+        when(zsetOps.rangeByScore(eq("appointment:slots:room:" + roomId1), anyDouble(), anyDouble()))
+                .thenReturn(Set.of(slot1, slot2));
+        when(zsetOps.rangeByScore(eq("appointment:slots:room:" + roomId2), anyDouble(), anyDouble()))
+                .thenReturn(Set.of(slot3));
+
+        LocalDateTime morningTime = today.atTime(8, 0);
+        LocalDateTime afternoonTime = today.atTime(13, 0);
+
+        // slot1: 08:00 morning, AVAILABLE
+        Map<Object, Object> h1 = new HashMap<>();
+        h1.put("slotId", slot1);
+        h1.put("scheduleId", scheduleId.toString());
+        h1.put("roomId", roomId1.toString());
+        h1.put("doctorId", UUID.randomUUID().toString());
+        h1.put("departmentId", departmentId.toString());
+        h1.put("startTime", morningTime.toString());
+        h1.put("endTime", morningTime.plusMinutes(15).toString());
+        h1.put("queueNumber", "1");
+        h1.put("status", AppointmentStatus.AVAILABLE.name());
+        h1.put("shiftType", "MORNING");
+
+        // slot2: 08:00 morning duplicate time, but BOOKED
+        Map<Object, Object> h2 = new HashMap<>();
+        h2.put("slotId", slot2);
+        h2.put("scheduleId", scheduleId.toString());
+        h2.put("roomId", roomId1.toString());
+        h2.put("doctorId", UUID.randomUUID().toString());
+        h2.put("departmentId", departmentId.toString());
+        h2.put("startTime", morningTime.toString());
+        h2.put("endTime", morningTime.plusMinutes(15).toString());
+        h2.put("queueNumber", "2");
+        h2.put("status", AppointmentStatus.BOOKED.name());
+        h2.put("shiftType", "MORNING");
+
+        // slot3: 13:00 afternoon, AVAILABLE
+        Map<Object, Object> h3 = new HashMap<>();
+        h3.put("slotId", slot3);
+        h3.put("scheduleId", scheduleId.toString());
+        h3.put("roomId", roomId2.toString());
+        h3.put("doctorId", UUID.randomUUID().toString());
+        h3.put("departmentId", departmentId.toString());
+        h3.put("startTime", afternoonTime.toString());
+        h3.put("endTime", afternoonTime.plusMinutes(15).toString());
+        h3.put("queueNumber", "1");
+        h3.put("status", AppointmentStatus.AVAILABLE.name());
+        h3.put("shiftType", "AFTERNOON");
+
+        when(hashOps.entries("appointment:slot:" + slot1)).thenReturn(h1);
+        when(hashOps.entries("appointment:slot:" + slot2)).thenReturn(h2);
+        when(hashOps.entries("appointment:slot:" + slot3)).thenReturn(h3);
+
+        Map<String, List<SlotResponse>> result =
+                appointmentService.getSlotsByDepartmentAndDateRange(today, today, departmentId);
+
+        assertNotNull(result);
+        assertTrue(result.containsKey("MORNING"));
+        assertTrue(result.containsKey("AFTERNOON"));
+
+        // MORNING should have 1 deduplicated slot (out of slot1 and slot2)
+        List<SlotResponse> morningSlots = result.get("MORNING");
+        assertEquals(1, morningSlots.size());
+        assertEquals(morningTime, morningSlots.get(0).getStartTime());
+        assertEquals(morningTime.plusMinutes(15), morningSlots.get(0).getEndTime());
+
+        // AFTERNOON should have 1 slot
+        List<SlotResponse> afternoonSlots = result.get("AFTERNOON");
+        assertEquals(1, afternoonSlots.size());
+        assertEquals(afternoonTime, afternoonSlots.get(0).getStartTime());
+        assertEquals(afternoonTime.plusMinutes(15), afternoonSlots.get(0).getEndTime());
+    }
+
+    @Test
+    void testGetDoctorsBySlot_ReturnsDoctorsWithSlotIdAndStatus() {
+        UUID departmentId = UUID.randomUUID();
+        UUID doctorId1 = UUID.randomUUID();
+        UUID roomId1 = UUID.randomUUID();
+        LocalDateTime targetTime = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).atTime(10, 0);
+
+        when(redis.opsForSet()).thenReturn(setOps);
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(redis.opsForHash()).thenReturn(hashOps);
+        when(setOps.members("appointment:slots:rooms")).thenReturn(Set.of(roomId1.toString()));
+
+        String slot1 = "doc-slot-1";
+        when(zsetOps.rangeByScore(eq("appointment:slots:room:" + roomId1), anyDouble(), anyDouble()))
+                .thenReturn(Set.of(slot1));
+
+        Map<Object, Object> h1 = new HashMap<>();
+        h1.put("slotId", slot1);
+        h1.put("doctorId", doctorId1.toString());
+        h1.put("departmentId", departmentId.toString());
+        h1.put("startTime", targetTime.toString());
+        h1.put("endTime", targetTime.plusMinutes(15).toString());
+        h1.put("status", AppointmentStatus.AVAILABLE.name());
+        when(hashOps.entries("appointment:slot:" + slot1)).thenReturn(h1);
+
+        com.example.HospitalBE.doctor.entity.Doctor mockDoctor = new com.example.HospitalBE.doctor.entity.Doctor();
+        mockDoctor.setUserId(doctorId1);
+        when(doctorRepository.findAllByIdWithUserAndDepartment(anyCollection())).thenReturn(List.of(mockDoctor));
+
+        com.example.HospitalBE.doctor.dto.response.DoctorResponse mockResponse = new com.example.HospitalBE.doctor.dto.response.DoctorResponse();
+        mockResponse.setDoctorId(doctorId1);
+        mockResponse.setFullName("Dr. Test");
+        when(doctorMapper.toDoctorResponse(mockDoctor)).thenReturn(mockResponse);
+
+        List<com.example.HospitalBE.doctor.dto.response.DoctorResponse> doctors =
+                appointmentService.getDoctorsBySlot(targetTime, null, departmentId);
+
+        assertEquals(1, doctors.size());
+        assertEquals(doctorId1, doctors.get(0).getDoctorId());
+        assertEquals(slot1, doctors.get(0).getSlotId());
+        assertEquals(AppointmentStatus.AVAILABLE, doctors.get(0).getSlotStatus());
+    }
+
+    @Test
+    void testGetAppointmentBySlotId_SuccessWithCachedInfo() {
+        String testSlotId = "slot-test-01";
+        Map<Object, Object> data = new HashMap<>();
+        data.put("slotId", testSlotId);
+        data.put("doctorName", "Dr. Nguyen Van A");
+        data.put("departmentName", "Cardiology");
+        data.put("roomName", "Room 101");
+        data.put("startTime", "2026-11-02T08:00:00");
+        data.put("endTime", "2026-11-02T08:15:00");
+
+        when(redis.opsForHash()).thenReturn(hashOps);
+        when(hashOps.entries("appointment:slot:" + testSlotId)).thenReturn(data);
+
+        AppoinmentResponse response = appointmentService.getAppointmentBySlotId(testSlotId);
+
+        assertNotNull(response);
+        assertEquals("Dr. Nguyen Van A", response.getDoctorName());
+        assertEquals("Cardiology", response.getDepartmentName());
+        assertEquals("Room 101", response.getRoomName());
+        assertEquals(java.time.LocalTime.of(8, 0), response.getStartTime());
+        assertEquals(java.time.LocalTime.of(8, 15), response.getEndTime());
+        assertEquals(java.time.LocalDate.of(2026, 11, 2), response.getDate());
+    }
+
+    @Test
+    void testGetAppointmentBySlotId_NotFound() {
+        when(redis.opsForHash()).thenReturn(hashOps);
+        when(hashOps.entries("appointment:slot:invalid-slot")).thenReturn(Collections.emptyMap());
+
+        AppException ex = assertThrows(AppException.class, () ->
+                appointmentService.getAppointmentBySlotId("invalid-slot")
+        );
+        assertEquals(ErrorCode.SLOT_NOT_FOUND, ex.getErrorCode());
     }
 }
 

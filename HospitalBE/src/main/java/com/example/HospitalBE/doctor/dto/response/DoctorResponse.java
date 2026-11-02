@@ -1,5 +1,6 @@
 package com.example.HospitalBE.doctor.dto.response;
 
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.user.enums.Gender;
 import com.example.HospitalBE.user.enums.UserStatus;
 import lombok.Data;
@@ -23,4 +24,6 @@ public class DoctorResponse {
     private Integer monthlyTargetHours;
     private UUID departmentId;
     private String departmentName;
+    private String slotId;
+    private AppointmentStatus slotStatus;
 }
