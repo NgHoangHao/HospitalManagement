@@ -3,11 +3,9 @@ package com.example.HospitalBE.schedule.generation.controller;
 import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.schedule.generation.dto.request.GenerateScheduleRequest;
 import com.example.HospitalBE.schedule.generation.dto.response.ScheduleGenerationResponse;
-import com.example.HospitalBE.schedule.generation.service.ScheduleDoctorService;
 import com.example.HospitalBE.schedule.generation.service.ScheduleGenerationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
