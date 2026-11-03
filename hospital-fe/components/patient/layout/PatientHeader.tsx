@@ -26,7 +26,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { patientService } from "@/features/patient/services/patientService";
-import { PatientProfile, NotificationItem } from "@/features/patient/types";
+import { NotificationItem } from "@/features/patient/types";
+import { useBookingStore } from "@/features/patient/booking/store";
+import { api } from "@/lib/axios";
+import { ApiResponse } from "@/components/types/ApiResponse";
+import { resolveImageUrl } from "@/features/patient/booking/utils";
+
+interface PatientMeHeader {
+  userId: string;
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  avatar: string | null;
+  citizenId: string | null;
+}
 
 interface PatientHeaderProps {
   onMenuClick?: () => void;
@@ -34,17 +47,29 @@ interface PatientHeaderProps {
 
 export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState("");
+  const { searchQuery, setSearchQuery } = useBookingStore();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [profile, setProfile] = useState<PatientProfile | null>(null);
+  const [profile, setProfile] = useState<PatientMeHeader | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   useEffect(() => {
-    patientService.getProfile().then(setProfile);
+    api
+      .get<ApiResponse<PatientMeHeader>>("/user/getme")
+      .then((res) => setProfile(res.data.data))
+      .catch(() => {});
     patientService.getNotifications().then(setNotifications);
+
+    const onProfileUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<PatientMeHeader>).detail;
+      if (detail) setProfile(detail);
+    };
+    window.addEventListener("patient-profile-updated", onProfileUpdated);
+    return () =>
+      window.removeEventListener("patient-profile-updated", onProfileUpdated);
   }, []);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const avatarUrl = resolveImageUrl(profile?.avatar);
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
@@ -105,25 +130,27 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
           {/* User Profile Badge matching Admin layout */}
           <div className="flex items-center gap-3 ml-2 pl-3 border-l border-border">
             <Avatar className="w-9 h-9 border border-border">
-              {profile?.avatar && (
-                <AvatarImage src={profile.avatar} alt={profile.fullName} />
+              {avatarUrl && (
+                <AvatarImage
+                  src={avatarUrl}
+                  alt={profile?.fullName || "Patient"}
+                />
               )}
               <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
                 {profile?.fullName
                   ? profile.fullName.slice(-2).toUpperCase()
-                  : "AK"}
+                  : "PT"}
               </AvatarFallback>
             </Avatar>
 
             <div className="text-left hidden sm:block">
               <p className="text-sm font-semibold text-foreground leading-tight">
-                {profile?.fullName || "Alexander Vance"}
+                {profile?.fullName || "—"}
               </p>
               <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
                 <span className="text-[10px] font-bold text-primary bg-secondary px-1.5 py-0.2 rounded">
                   Patient
                 </span>
-                <span>• ID: {profile?.id || "PAT-00101"}</span>
               </p>
             </div>
 
@@ -143,14 +170,16 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
                   <DropdownMenuLabel className="font-normal px-2.5 py-2">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-semibold text-foreground">
-                        {profile?.fullName}
+                        {profile?.fullName || "—"}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {profile?.email}
+                        {profile?.email || "—"}
                       </p>
-                      <p className="text-[11px] text-primary font-medium">
-                        Insurance: {profile?.healthInsuranceNumber}
-                      </p>
+                      {profile?.citizenId && (
+                        <p className="text-[11px] text-primary font-medium">
+                          CCCD: {profile.citizenId}
+                        </p>
+                      )}
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-border" />
