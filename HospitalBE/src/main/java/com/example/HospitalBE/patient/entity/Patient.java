@@ -33,6 +33,9 @@ public class Patient {
     @Column(name = "blood_sugar", nullable = true)
     private Double bloodSugar;
 
+    @Column(name = "blood_type", nullable = true)
+    private Double bloodType;
+
     @Column( nullable = true)
     private Double weight;
 

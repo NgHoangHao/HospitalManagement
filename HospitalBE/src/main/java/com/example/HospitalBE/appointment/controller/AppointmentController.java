@@ -30,8 +30,6 @@ public class AppointmentController {
 
     private final AppointmentService appointmentService;
     private final CurrentDepartmentManagerService currentDepartmentManagerService;
-    // private final UserRepository userRepository;
-    // private final JwtUtil jwtUtil;
 
     @GetMapping("/slots")
     public ApiResponse<Map<String, List<SlotResponse>>> getSlots(
@@ -102,19 +100,11 @@ public class AppointmentController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ConfirmPaymentRequest request
     ) {
-        // The patient is taken from the token: a caller can only confirm its own reservation,
-        // which keeps non-patient roles (e.g. DEPARTMENTMANAGER) from creating appointments.
         UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
         AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request, patientId);
         return ApiResponse.success(200, "Payment successful and appointment scheduled", response);
     }
 
-    /**
-     * Read-only list of the current department manager's appointments.
-     * Booking and payment are patient-only, so this is the only access a manager gets.
-     *
-     * @param date optional day filter (YYYY-MM-DD); when omitted every date is returned
-     */
     @GetMapping("/department")
     @PreAuthorize("hasRole('DEPARTMENTMANAGER')")
     public ApiResponse<List<DepartmentAppointmentResponse>> getDepartmentAppointments(

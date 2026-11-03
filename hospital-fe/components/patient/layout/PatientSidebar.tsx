@@ -82,7 +82,9 @@ export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
         {patientNavigation.map((item) => {
           const isActive =
             pathname === item.href ||
-            (item.href !== "/patient/dashboard" && pathname.startsWith(item.href));
+            (item.href !== "/patient/dashboard" &&
+              item.href !== "/patient/appointments" &&
+              pathname.startsWith(item.href));
 
           return (
             <Link
