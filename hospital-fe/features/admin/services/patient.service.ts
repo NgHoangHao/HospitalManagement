@@ -1,4 +1,3 @@
-import { mockPatientsList, mockPatientDetails } from "@/features/admin/data/mock/patients";
 import {
   PatientListItem,
   PatientDetail,
@@ -299,8 +298,7 @@ export async function getPatients(): Promise<PatientListItem[]> {
     const res = await getPatientsPage({ page: 1, size: 50 });
     return res.data;
   } catch (error) {
-    console.error("Failed to load patients via API, using fallback:", error);
-    return Promise.resolve(mockPatientsList);
+    throw error;
   }
 }
 
@@ -335,15 +333,6 @@ export async function getPatientById(id: string): Promise<PatientDetail | null> 
     }
   } catch {}
 
-  // 4. Fallback to mock data if id exists in mock
-  const detail = mockPatientDetails[id];
-  if (detail) {
-    return Promise.resolve(detail);
-  }
-  const listItem = mockPatientsList.find((p) => p.id === id);
-  if (listItem) {
-    return Promise.resolve(mapToPatientDetail(listItem));
-  }
-
+  // No mock fallback: an unknown id means the patient does not exist.
   return null;
 }

@@ -1,3 +1,3 @@
-import CalendarPage from "@/admin/components/calendar/CalendarPage";
+import CalendarPage from "@/features/admin/components/calendar/CalendarPage";
 
 export default CalendarPage;

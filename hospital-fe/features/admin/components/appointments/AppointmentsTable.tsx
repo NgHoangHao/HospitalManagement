@@ -1,21 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   FileText,
-  MoreVertical,
   ArrowUpDown,
   Search,
-  Check,
-  Eye,
-  Edit,
-  CalendarCheck,
-  XCircle,
-  Trash2,
 } from "lucide-react";
-import { Appointment, AppointmentStatus } from "@/features/admin/types/appointment";
+import { Appointment } from "@/features/admin/types/appointment";
 import { AppointmentStatusBadge } from "./AppointmentStatusBadge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -26,11 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SortField } from "@/features/admin/hooks/useAppointments";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -48,8 +35,6 @@ interface AppointmentsTableProps {
   selectedIds: string[];
   onToggleSelectAll: () => void;
   onToggleSelectRow: (id: string) => void;
-  onUpdateStatus: (id: string, status: AppointmentStatus) => void;
-  onDelete: (id: string) => void;
 }
 
 export function AppointmentsTable({
@@ -65,11 +50,7 @@ export function AppointmentsTable({
   selectedIds,
   onToggleSelectAll,
   onToggleSelectRow,
-  onUpdateStatus,
-  onDelete,
 }: AppointmentsTableProps) {
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
-
   const isAllSelected =
     appointments.length > 0 && selectedIds.length === appointments.length;
 
@@ -176,7 +157,7 @@ export function AppointmentsTable({
                   <ArrowUpDown className="h-3 w-3 text-gray-400" />
                 </button>
               </th>
-              <th className="py-3.5 px-4 text-right">Actions</th>
+              <th className="py-3.5 px-4 text-right">Ticket</th>
             </tr>
           </thead>
 
@@ -273,55 +254,8 @@ export function AppointmentsTable({
                       <AppointmentStatusBadge status={item.status} />
                     </td>
 
-                    {/* Actions Dropdown */}
-                    <td className="py-3.5 px-4 text-right">
-                      <DropdownMenu
-                        open={activeMenuId === item.id}
-                        onOpenChange={(open) =>
-                          setActiveMenuId(open ? item.id : null)
-                        }
-                      >
-                        <DropdownMenuTrigger
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors outline-none"
-                          aria-label={`Actions for ${item.patientName}`}
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="end"
-                          className="w-48 rounded-xl border-gray-200"
-                        >
-                          <DropdownMenuItem className="text-xs font-medium focus:bg-gray-50 text-gray-700">
-                            <Eye className="mr-2 h-3.5 w-3.5 text-teal-600" />
-                            View details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-xs font-medium focus:bg-gray-50 text-gray-700">
-                            <Edit className="mr-2 h-3.5 w-3.5 text-teal-600" />
-                            Edit appointment
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-xs font-medium focus:bg-gray-50 text-gray-700">
-                            <CalendarCheck className="mr-2 h-3.5 w-3.5 text-teal-600" />
-                            Reschedule
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator className="bg-gray-100" />
-                          {item.status !== "Canceled" && (
-                            <DropdownMenuItem
-                              className="text-xs font-medium text-amber-700 focus:bg-amber-50"
-                              onClick={() => onUpdateStatus(item.id, "Canceled")}
-                            >
-                              <XCircle className="mr-2 h-3.5 w-3.5 text-amber-600" />
-                              Cancel appointment
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem
-                            className="text-xs font-medium text-rose-600 focus:bg-rose-50"
-                            onClick={() => onDelete(item.id)}
-                          >
-                            <Trash2 className="mr-2 h-3.5 w-3.5 text-rose-600" />
-                            Delete record
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <td className="py-3.5 px-4 text-right text-[11px] font-mono text-gray-400">
+                      {item.id.slice(0, 8)}
                     </td>
                   </tr>
                 );

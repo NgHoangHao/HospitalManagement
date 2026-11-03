@@ -13,18 +13,16 @@ import com.example.HospitalBE.invoice.mapper.InvoiceMapper;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
-import com.example.HospitalBE.service.entity.Service;
-import com.example.HospitalBE.service.repository.ServiceRepository;
-import com.example.HospitalBE.user.entity.User;
-import com.example.HospitalBE.user.repository.UserRepository;
 import com.example.HospitalBE.utils.QRCodeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Slf4j
@@ -34,7 +32,8 @@ public class InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final PatientRepository patientRepository;
-    private final ServiceRepository serviceRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final InvoiceServiceSupport invoiceServiceSupport;
     private final InvoiceMapper invoiceMapper;
     private final QRCodeService qrCodeService;
 
@@ -42,35 +41,32 @@ public class InvoiceService {
     public InvoiceResponse createInvoice(CreateInvoiceRequest request) {
         Patient patient = patientRepository.findById(request.getPatientId())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        BigDecimal discountAmount = request.getDiscountAmount() != null ? request.getDiscountAmount() : BigDecimal.ZERO;
-        BigDecimal vat = request.getVat() != null ? request.getVat() : BigDecimal.ZERO;
+
+        Appointment appointment = null;
+        if (request.getAppointmentId() != null) {
+            appointment = appointmentRepository.findById(request.getAppointmentId())
+                    .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
+        }
+
         Invoice invoice = Invoice.builder()
                 .patient(patient)
-                .discountAmount(discountAmount)
-                .vat(vat)
+                .appointment(appointment)
                 .status(InvoiceStatus.PENDING)
+                .details(new ArrayList<>())
                 .build();
-        List<InvoiceDetail> details = new ArrayList<>();
-        BigDecimal totalAmount = BigDecimal.ZERO;
-        for (UUID serviceId : request.getServiceIds()) {
-            Service service = serviceRepository.findById(serviceId)
-                    .orElseThrow(() -> new AppException(ErrorCode.SERVICE_NOT_FOUND));
-            BigDecimal unitPrice = service.getPrice() != null ? service.getPrice() : BigDecimal.ZERO;
-            InvoiceDetail detail = InvoiceDetail.builder()
-                    .invoice(invoice)
-                    .service(service)
-                    .unitPrice(unitPrice)
-                    .build();
 
-            details.add(detail);
-            totalAmount = totalAmount.add(unitPrice);
-        }
-        BigDecimal grandTotal = totalAmount.subtract(discountAmount).add(vat);
+        List<InvoiceDetail> details = invoiceServiceSupport.buildDetails(invoice, request.getServiceIds());
         invoice.setDetails(details);
-        invoice.setTotalAmount(totalAmount);
-        invoice.setGrandTotal(grandTotal);
-        Invoice savedInvoice = invoiceRepository.save(invoice);
-        return invoiceMapper.toInvoiceResponse(savedInvoice);
+        invoice.setTotalAmount(invoiceServiceSupport.totalOf(details));
+        invoiceServiceSupport.applyDiscountAndVat(invoice, request.getDiscountAmount(), request.getVat());
+
+        Invoice saved = invoiceRepository.save(invoice);
+        saved.setInvoiceCode(generateInvoiceCode(saved));
+        saved = invoiceRepository.save(saved);
+
+        log.info("Invoice created id={}, code={}, patientId={}, total={}",
+                saved.getInvoiceId(), saved.getInvoiceCode(), request.getPatientId(), saved.getGrandTotal());
+        return invoiceMapper.toInvoiceResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -83,4 +79,22 @@ public class InvoiceService {
         return qrCodeService.generateQRCodeDataUrl(amount, addInfo);
     }
 
+    /** Generates INV-yyyy-######, retrying while the candidate is already taken. */
+    private String generateInvoiceCode(Invoice invoice) {
+        int year = (invoice.getCreatedAt() != null ? invoice.getCreatedAt() : LocalDateTime.now()).getYear();
+        String prefix = String.format("INV-%d-", year);
+        for (int attempt = 0; attempt < 20; attempt++) {
+            long sequence = invoiceRepository.countByInvoiceCodeStartingWith(prefix) + 1 + attempt;
+            String candidate = prefix + String.format("%06d", sequence);
+            if (!invoiceRepository.existsByInvoiceCode(candidate)) {
+                return candidate;
+            }
+        }
+        String fallback = prefix + invoice.getInvoiceId().toString().replace("-", "").substring(0, 6)
+                .toUpperCase(Locale.ROOT);
+        if (invoiceRepository.existsByInvoiceCode(fallback)) {
+            throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR);
+        }
+        return fallback;
+    }
 }

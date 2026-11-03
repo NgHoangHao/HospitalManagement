@@ -40,6 +40,12 @@ public enum ErrorCode {
     SLOT_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "Slot is not available"),
     SLOT_PAYMENT_TIMEOUT(HttpStatus.BAD_REQUEST, "Slot payment timed out"),
     INVOICE_NOT_FOUND(HttpStatus.NOT_FOUND, "Invoice not found"),
+    INVOICE_NOT_EDITABLE(HttpStatus.BAD_REQUEST, "Invoice can only be changed while it is PENDING"),
+    INVOICE_ALREADY_PAID(HttpStatus.BAD_REQUEST, "Invoice is already paid"),
+    INVOICE_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "Invoice is already cancelled"),
+    INVOICE_PAYMENT_EXCEEDS_TOTAL(HttpStatus.BAD_REQUEST, "Payment amount exceeds the remaining balance"),
+    INVOICE_PAYMENT_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero"),
+    INVOICE_HAS_PAYMENTS(HttpStatus.BAD_REQUEST, "Invoice already has recorded payments"),
 
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),

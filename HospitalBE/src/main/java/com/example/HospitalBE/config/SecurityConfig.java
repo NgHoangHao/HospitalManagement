@@ -58,7 +58,6 @@ public class SecurityConfig {
                                 "/api/v1/patients/**",
                                 "/api/v1/appointments/**",
                                 "/api/v1/admin/**",
-                                "/api/v1/invoices/**",
                                 "/uploads/**"
                                )
                         .permitAll()

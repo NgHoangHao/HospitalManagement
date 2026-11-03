@@ -1,3 +1,3 @@
-import DepartmentsPage from "@/admin/components/departments/DepartmentPage";
+import DepartmentsPage from "@/features/admin/components/departments/DepartmentPage";
 
 export default DepartmentsPage;

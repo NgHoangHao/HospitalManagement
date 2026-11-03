@@ -1,23 +1,35 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Appointment,
   AppointmentStat,
   AppointmentTrendsData,
   AppointmentTypeCategory,
+  AppointmentType,
 } from "@/features/admin/types/appointment";
+import { Department } from "@/features/admin/types/department";
 import { appointmentService } from "@/features/admin/services/appointment.service";
 
 export type SortField = "patientName" | "phone" | "doctor" | "date" | "status";
 export type SortOrder = "asc" | "desc";
 
+const TYPE_COLORS: Record<AppointmentType, string> = {
+  Consultation: "bg-teal-500",
+  "Follow-up": "bg-sky-500",
+  Surgery: "bg-amber-500",
+  Telemedicine: "bg-violet-500",
+};
+
 export function useAppointments() {
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departmentId, setDepartmentId] = useState<string>("");
+
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [stats, setStats] = useState<AppointmentStat[]>([]);
   const [trends, setTrends] = useState<AppointmentTrendsData[]>([]);
-  const [typeDistribution, setTypeDistribution] = useState<AppointmentTypeCategory[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Filter & Search State
   const [searchQuery, setSearchQuery] = useState("");
@@ -26,29 +38,70 @@ export function useAppointments() {
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
+  // The backend endpoint is department scoped, so a department must be chosen first.
   useEffect(() => {
-    async function loadData() {
-      setLoading(true);
+    async function loadDepartments() {
       try {
-        const [apptsData, statsData, trendsData, typesData] = await Promise.all([
-          appointmentService.getAppointments(),
-          appointmentService.getAppointmentStats(),
-          appointmentService.getAppointmentTrends(),
-          appointmentService.getAppointmentTypeDistribution(),
-        ]);
-        setAppointments(apptsData);
-        setStats(statsData);
-        setTrends(trendsData);
-        setTypeDistribution(typesData);
+        const list = await appointmentService.getDepartments();
+        setDepartments(list);
+        if (list.length > 0) {
+          setDepartmentId((current) => current || list[0].departmentId);
+        } else {
+          setLoading(false);
+        }
       } catch (err) {
-        console.error("Failed to load appointments data:", err);
-      } finally {
+        setError(err instanceof Error ? err.message : "Failed to load departments");
         setLoading(false);
       }
     }
-
-    loadData();
+    void loadDepartments();
   }, []);
+
+  const loadAppointments = useCallback(async () => {
+    if (!departmentId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [apptsData, statsData, trendsData] = await Promise.all([
+        appointmentService.getAppointments(departmentId),
+        appointmentService.getAppointmentStats(departmentId),
+        appointmentService.getAppointmentTrends(departmentId),
+      ]);
+      setAppointments(apptsData);
+      setStats(statsData);
+      setTrends(trendsData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load appointments");
+      setAppointments([]);
+      setStats([]);
+      setTrends([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [departmentId]);
+
+  useEffect(() => {
+    // State is only set inside the async callback, never synchronously in this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadAppointments();
+  }, [loadAppointments]);
+
+  // The list endpoint does not expose a service type, so the distribution is derived
+  // from what is actually in the data instead of a fabricated category.
+  const typeDistribution = useMemo<AppointmentTypeCategory[]>(() => {
+    if (appointments.length === 0) return [];
+    const byType = new Map<AppointmentType, number>();
+    for (const item of appointments) {
+      byType.set(item.type, (byType.get(item.type) ?? 0) + 1);
+    }
+    return Array.from(byType.entries()).map(([type, count]) => ({
+      type,
+      count,
+      percentage: Math.round((count / appointments.length) * 100),
+      color: TYPE_COLORS[type],
+      bars: count,
+    }));
+  }, [appointments]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -70,14 +123,13 @@ export function useAppointments() {
           item.id.toLowerCase().includes(q) ||
           item.phone.toLowerCase().includes(q) ||
           item.doctor.toLowerCase().includes(q) ||
-          item.type.toLowerCase().includes(q) ||
           item.specialty.toLowerCase().includes(q)
       );
     }
 
     result.sort((a, b) => {
-      let aValue: string = "";
-      let bValue: string = "";
+      let aValue = "";
+      let bValue = "";
 
       switch (sortField) {
         case "patientName":
@@ -126,26 +178,18 @@ export function useAppointments() {
     );
   };
 
-  const handleUpdateStatus = async (id: string, newStatus: Appointment["status"]) => {
-    setAppointments((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
-    );
-    await appointmentService.updateAppointmentStatus(id, newStatus);
-  };
-
-  const handleDelete = async (id: string) => {
-    setAppointments((prev) => prev.filter((item) => item.id !== id));
-    setSelectedIds((prev) => prev.filter((i) => i !== id));
-    await appointmentService.deleteAppointment(id);
-  };
-
   return {
+    departments,
+    departmentId,
+    setDepartmentId,
     appointments: filteredAndSortedAppointments,
     allAppointmentsCount: appointments.length,
     stats,
     trends,
     typeDistribution,
     loading,
+    error,
+    refresh: loadAppointments,
     searchQuery,
     setSearchQuery,
     selectedPeriod,
@@ -156,7 +200,5 @@ export function useAppointments() {
     selectedIds,
     toggleSelectAll,
     toggleSelectRow,
-    handleUpdateStatus,
-    handleDelete,
   };
 }

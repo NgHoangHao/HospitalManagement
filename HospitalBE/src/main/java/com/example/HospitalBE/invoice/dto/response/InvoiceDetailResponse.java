@@ -1,20 +1,18 @@
 package com.example.HospitalBE.invoice.dto.response;
 
-import lombok.*;
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.UUID;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Data
+@JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
 public class InvoiceDetailResponse {
-    private UUID invoiceDetailId;
-    private UUID serviceId;
+    private java.util.UUID invoiceDetailId;
+    private java.util.UUID serviceId;
     private String serviceName;
     private BigDecimal unitPrice;
-    private LocalDateTime createdAt;
+    private int quantity;
+    private BigDecimal lineTotal;
+    private java.time.LocalDateTime createdAt;
 }

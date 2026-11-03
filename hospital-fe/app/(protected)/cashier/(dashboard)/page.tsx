@@ -46,6 +46,10 @@ export default function DashboardPage() {
                         </p>
                     </div>
 
+                    <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+                        Collection chart and trending services are sample data: no endpoint exists for them yet.
+                    </div>
+
                     <DashboardStats
                         stats={data.stats}
                     />

@@ -1,21 +1,18 @@
 "use client";
 
+import { AdminPageShell } from "@/features/admin/components/layout/AdminPageShell";
 import React, { useState, useEffect, use } from "react";
 import Link from "next/link";
 import { ArrowLeft, UserX } from "lucide-react";
-import { Sidebar } from "@/components/auth/layout/Sidebar";
-import { useSidebarStore } from "@/stores/sidebar-store";
-import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
-import { Footer } from "@/components/auth/layout/Footer";
-import { PatientProfileHeader } from "@/admin/components/patients/PatientProfileHeader";
-import { PatientDigitalCard } from "@/admin/components/patients/PatientDigitalCard";
-import { PatientVitalsCards } from "@/admin/components/patients/PatientVitalsCards";
-import { BloodPressureChart } from "@/admin/components/patients/BloodPressureChart";
-import { MedicalInfoSection } from "@/admin/components/patients/MedicalInfoSection";
-import { PrescriptionTable } from "@/admin/components/patients/PrescriptionTable";
-import { HealthReportsList } from "@/admin/components/patients/HealthReportsList";
-import { PatientNoteCard } from "@/admin/components/patients/PatientNoteCard";
-import { PatientAppointmentsTable } from "@/admin/components/patients/PatientAppointmentsTable";
+import { PatientProfileHeader } from "@/features/admin/components/patients/PatientProfileHeader";
+import { PatientDigitalCard } from "@/features/admin/components/patients/PatientDigitalCard";
+import { PatientVitalsCards } from "@/features/admin/components/patients/PatientVitalsCards";
+import { BloodPressureChart } from "@/features/admin/components/patients/BloodPressureChart";
+import { MedicalInfoSection } from "@/features/admin/components/patients/MedicalInfoSection";
+import { PrescriptionTable } from "@/features/admin/components/patients/PrescriptionTable";
+import { HealthReportsList } from "@/features/admin/components/patients/HealthReportsList";
+import { PatientNoteCard } from "@/features/admin/components/patients/PatientNoteCard";
+import { PatientAppointmentsTable } from "@/features/admin/components/patients/PatientAppointmentsTable";
 import { getPatientById } from "@/features/admin/services/patient.service";
 import { PatientDetail } from "@/features/admin/types/patient";
 
@@ -25,8 +22,6 @@ interface PageProps {
 
 export default function PatientDetailPage({ params }: PageProps) {
     const { id } = use(params);
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-    const collapsed = useSidebarStore((state) => state.collapsed);
     const [patient, setPatient] = useState<PatientDetail | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -38,17 +33,7 @@ export default function PatientDetailPage({ params }: PageProps) {
     }, [id]);
 
     return (
-        <div className="min-h-screen bg-background font-sans antialiased text-foreground">
-            {/* Sidebar */}
-            <Sidebar
-                className={`transition-transform duration-300 ease-in-out z-40 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
-            />
-
-            {/* Main Content Container */}
-            <div className={`flex flex-col min-h-screen transition-[padding-left] duration-300 ${collapsed ? "lg:pl-0" : "lg:pl-64"}`}>
-                <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
-
-                <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">
+        <AdminPageShell>
                     {/* Breadcrumb & Navigation Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
@@ -141,19 +126,6 @@ export default function PatientDetailPage({ params }: PageProps) {
                             <PatientAppointmentsTable appointments={patient.appointments} />
                         </div>
                     )}
-                </main>
-
-                <Footer />
-            </div>
-
-            {/* Mobile Drawer Backdrop */}
-            {sidebarOpen && (
-                <div
-                    className="fixed inset-0 z-30 bg-foreground/40 backdrop-blur-xs lg:hidden transition-opacity"
-                    onClick={() => setSidebarOpen(false)}
-                    aria-hidden="true"
-                />
-            )}
-        </div>
+        </AdminPageShell>
     );
 }

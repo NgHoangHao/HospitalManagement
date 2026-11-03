@@ -21,6 +21,17 @@ import java.util.UUID;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface AppointmentMapper {
 
+    /**
+     * Patient-facing projection: appointmentId/patientId/scheduleId were removed from the
+     * response in favour of doctor/room context, so only the remaining fields are mapped.
+     */
+    @Mapping(target = "doctorName", source = "schedule.doctor.user.fullName")
+    @Mapping(target = "departmentName", source = "schedule.department.departmentName")
+    @Mapping(target = "roomName", source = "schedule.room.roomName")
+    @Mapping(target = "date", expression = "java(appointment.getStartTime() != null ? appointment.getStartTime().toLocalDate() : null)")
+    @Mapping(target = "startTime", source = "startTime")
+    @Mapping(target = "endTime", source = "endTime")
+    @Mapping(target = "queueNumber", source = "queueNumber")
     AppointmentResponse toAppointmentResponse(Appointment appointment);
 
     List<AppointmentResponse> toAppointmentResponseList(List<Appointment> appointments);

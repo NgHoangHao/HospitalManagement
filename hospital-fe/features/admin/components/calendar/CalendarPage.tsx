@@ -1,21 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { AdminPageShell } from "@/features/admin/components/layout/AdminPageShell";
 import { AlertCircle, CalendarX2, Loader2, RefreshCw } from "lucide-react";
-import { Sidebar } from "@/components/auth/layout/Sidebar";
-import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
-import { Footer } from "@/components/auth/layout/Footer";
-import { useSidebarStore } from "@/stores/sidebar-store";
 import { cn } from "@/lib/utils";
 import { useCalendar } from "@/features/admin/hooks/useCalendar";
-import { CalendarToolbar } from "@/admin/components/calendar/CalendarToolbar";
-import { CalendarGrid } from "@/admin/components/calendar/CalendarGrid";
-import { ScheduleDetailDialog } from "@/admin/components/calendar/ScheduleDetailDialog";
-import { NewScheduleDialog } from "@/admin/components/calendar/NewScheduleDialog";
+import { CalendarToolbar } from "@/features/admin/components/calendar/CalendarToolbar";
+import { CalendarGrid } from "@/features/admin/components/calendar/CalendarGrid";
+import { ScheduleDetailDialog } from "@/features/admin/components/calendar/ScheduleDetailDialog";
+import { NewScheduleDialog } from "@/features/admin/components/calendar/NewScheduleDialog";
 
 export default function CalendarPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const collapsed = useSidebarStore((state) => state.collapsed);
 
   const {
     rooms,
@@ -52,26 +46,8 @@ export default function CalendarPage() {
 
   const isInitialLoading = loading && !selectedRoom;
 
-  return (
-    <div className="min-h-screen bg-[#FAFCFF] font-sans antialiased text-gray-900 flex flex-col">
-      {/* Fixed Left Sidebar */}
-      <Sidebar
-        className={cn(
-          "transition-transform duration-300 ease-in-out z-40",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full",
-          collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"
-        )}
-      />
-
-      {/* Main Content Area */}
-      <div
-        className={`flex flex-col min-h-screen transition-[padding-left] duration-300 ${
-          collapsed ? "lg:pl-0" : "lg:pl-64"
-        }`}
-      >
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-4">
+    return (
+        <AdminPageShell>
           {/* Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
@@ -169,45 +145,31 @@ export default function CalendarPage() {
                 )}
               </div>
             </>
-          )}
-        </main>
+            )}
 
-        <Footer />
-      </div>
-
-      {/* Detail Dialog */}
-      <ScheduleDetailDialog
-        schedule={selectedSchedule}
-        room={selectedRoom}
-        open={isDetailOpen}
-        onOpenChange={setIsDetailOpen}
-        onDelete={handleDeleteSchedule}
-        cancellingId={cancellingId}
-      />
-
-      {/* New Schedule Dialog */}
-      {selectedRoom && (
-        <NewScheduleDialog
-          key={`${selectedRoomId}-${selectedDayDate}`}
-          rooms={rooms}
-          doctors={doctors}
-          shifts={shifts}
-          defaultRoomId={selectedRoomId}
-          defaultDate={selectedDayDate}
-          open={isNewScheduleOpen}
-          onOpenChange={setIsNewScheduleOpen}
-          onSubmit={handleAddSchedule}
+        <ScheduleDetailDialog
+          schedule={selectedSchedule}
+          room={selectedRoom}
+          open={isDetailOpen}
+          onOpenChange={setIsDetailOpen}
+          onDelete={handleDeleteSchedule}
+          cancellingId={cancellingId}
         />
-      )}
 
-      {/* Mobile Sidebar Overlay Backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-gray-900/40 backdrop-blur-xs lg:hidden transition-opacity"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-    </div>
-  );
+        {/* New Schedule Dialog */}
+        {selectedRoom && (
+          <NewScheduleDialog
+            key={`${selectedRoomId}-${selectedDayDate}`}
+            rooms={rooms}
+            doctors={doctors}
+            shifts={shifts}
+            defaultRoomId={selectedRoomId}
+            defaultDate={selectedDayDate}
+            open={isNewScheduleOpen}
+            onOpenChange={setIsNewScheduleOpen}
+            onSubmit={handleAddSchedule}
+          />
+        )}
+        </AdminPageShell>
+    );
 }

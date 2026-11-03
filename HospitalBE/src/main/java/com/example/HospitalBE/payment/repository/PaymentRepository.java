@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     boolean existsByTransactionId(String transactionId);
+
+    long countByInvoiceInvoiceId(UUID invoiceId);
 }
