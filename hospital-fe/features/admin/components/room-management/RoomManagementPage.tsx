@@ -1,11 +1,7 @@
 "use client";
 
+import { AdminPageShell } from "@/features/admin/components/layout/AdminPageShell";
 import { useState } from "react";
-import { Sidebar } from "@/components/auth/layout/Sidebar";
-import { useSidebarStore } from "@/stores/sidebar-store";
-import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
-import { Footer } from "@/components/auth/layout/Footer";
-import { cn } from "@/lib/utils";
 import {
   CreateRoomRequest,
   Room,
@@ -13,19 +9,17 @@ import {
   UpdateRoomRequest,
 } from "@/features/admin/types/room";
 import { useRooms } from "@/features/admin/hooks/useRooms";
-import { RoomStatsCards } from "@/admin/components/room-management/RoomStatsCards";
-import { RoomTypeOverview } from "@/admin/components/room-management/RoomTypeOverview";
-import { RoomToolbar } from "@/admin/components/room-management/RoomToolbar";
-import { RoomGrid } from "@/admin/components/room-management/RoomGrid";
-import { RoomTable } from "@/admin/components/room-management/RoomTable";
-import { RoomDetailModal } from "@/admin/components/room-management/RoomDetailModal";
-import { RoomFormModal } from "@/admin/components/room-management/RoomFormModal";
-import { DeleteRoomDialog } from "@/admin/components/room-management/DeleteRoomDialog";
+import { RoomStatsCards } from "@/features/admin/components/room-management/RoomStatsCards";
+import { RoomTypeOverview } from "@/features/admin/components/room-management/RoomTypeOverview";
+import { RoomToolbar } from "@/features/admin/components/room-management/RoomToolbar";
+import { RoomGrid } from "@/features/admin/components/room-management/RoomGrid";
+import { RoomTable } from "@/features/admin/components/room-management/RoomTable";
+import { RoomDetailModal } from "@/features/admin/components/room-management/RoomDetailModal";
+import { RoomFormModal } from "@/features/admin/components/room-management/RoomFormModal";
+import { DeleteRoomDialog } from "@/features/admin/components/room-management/DeleteRoomDialog";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 
 export default function RoomManagementPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const collapsed = useSidebarStore((state) => state.collapsed);
 
   const {
     rooms,
@@ -90,26 +84,8 @@ export default function RoomManagementPage() {
 
   const isEmpty = !loading && !error && rooms.length === 0;
 
-  return (
-    <div className="min-h-screen bg-background font-sans antialiased text-foreground">
-      {/* Fixed Left Sidebar */}
-      <Sidebar
-        className={cn(
-          "transition-transform duration-300 ease-in-out z-40",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full",
-          collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"
-        )}
-      />
-
-      {/* Main Content Area */}
-      <div
-        className={`flex flex-col min-h-screen transition-[padding-left] duration-300 ${
-          collapsed ? "lg:pl-0" : "lg:pl-64"
-        }`}
-      >
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">
+    return (
+        <AdminPageShell>
           {/* Section 1: Page Header Title */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
@@ -203,50 +179,35 @@ export default function RoomManagementPage() {
               onEditRoom={openEditForm}
               onDeleteRoom={setDeletingRoom}
             />
-          )}
+            )}
 
-          {/* Section 6: Footer */}
-          <Footer />
-        </main>
-      </div>
-
-      {/* Room Detail / Edit / Delete */}
-      <RoomDetailModal
-        room={detailRoom}
-        onClose={() => setDetailRoom(null)}
-        onEdit={openEditForm}
-        onDelete={(room) => {
-          setDetailRoom(null);
-          setDeletingRoom(room);
-        }}
-      />
-
-      <RoomFormModal
-        open={formOpen}
-        onClose={() => {
-          setFormOpen(false);
-          setEditingRoom(null);
-        }}
-        room={editingRoom}
-        departments={departments}
-        onSubmit={handleFormSubmit}
-      />
-
-      <DeleteRoomDialog
-        open={!!deletingRoom}
-        room={deletingRoom}
-        onClose={() => setDeletingRoom(null)}
-        onConfirm={handleDeleteConfirm}
-      />
-
-      {/* Mobile Sidebar Overlay Backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-gray-900/40 backdrop-blur-xs lg:hidden transition-opacity"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
+        <RoomDetailModal
+          room={detailRoom}
+          onClose={() => setDetailRoom(null)}
+          onEdit={openEditForm}
+          onDelete={(room) => {
+            setDetailRoom(null);
+            setDeletingRoom(room);
+          }}
         />
-      )}
-    </div>
-  );
+
+        <RoomFormModal
+          open={formOpen}
+          onClose={() => {
+            setFormOpen(false);
+            setEditingRoom(null);
+          }}
+          room={editingRoom}
+          departments={departments}
+          onSubmit={handleFormSubmit}
+        />
+
+        <DeleteRoomDialog
+          open={!!deletingRoom}
+          room={deletingRoom}
+          onClose={() => setDeletingRoom(null)}
+          onConfirm={handleDeleteConfirm}
+        />
+        </AdminPageShell>
+    );
 }

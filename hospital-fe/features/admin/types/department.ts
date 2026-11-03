@@ -8,6 +8,13 @@ export interface Department {
   updatedAt: string;
 }
 
+/** Initials bubble shown in a department card's staff avatar stack. */
+export interface StaffAvatar {
+  initials: string;
+  bgColor: string;
+  textColor: string;
+}
+
 export interface StaffBreakdown {
   department: string;
   supportStaff: number;

@@ -1,19 +1,14 @@
 "use client";
 
+import { AdminPageShell } from "@/features/admin/components/layout/AdminPageShell";
 import React, { useState, useEffect, useCallback } from "react";
-import { Sidebar } from "@/components/auth/layout/Sidebar";
-import { useSidebarStore } from "@/stores/sidebar-store";
-import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
-import { Footer } from "@/components/auth/layout/Footer";
-import { PatientsTableToolbar } from "@/admin/components/patients/PatientsTableToolbar";
-import { PatientsTable } from "@/admin/components/patients/PatientsTable";
+import { PatientsTableToolbar } from "@/features/admin/components/patients/PatientsTableToolbar";
+import { PatientsTable } from "@/features/admin/components/patients/PatientsTable";
 import { getPatientsPage } from "@/features/admin/services/patient.service";
 import { PatientListItem } from "@/features/admin/types/patient";
 import { UserPlus, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 
 export default function PatientManagementPage() {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-    const collapsed = useSidebarStore((state) => state.collapsed);
     const [patients, setPatients] = useState<PatientListItem[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -133,17 +128,7 @@ export default function PatientManagementPage() {
     };
 
     return (
-        <div className="min-h-screen bg-background font-sans antialiased text-foreground">
-            {/* Sidebar */}
-            <Sidebar
-                className={`transition-transform duration-300 ease-in-out z-40 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
-            />
-
-            {/* Main Content Container */}
-            <div className={`flex flex-col min-h-screen transition-[padding-left] duration-300 ${collapsed ? "lg:pl-0" : "lg:pl-64"}`}>
-                <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
-
-                <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">
+        <AdminPageShell>
                     {/* Header Title Section */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
@@ -264,19 +249,6 @@ export default function PatientManagementPage() {
                             )}
                         </>
                     )}
-                </main>
-
-                <Footer />
-            </div>
-
-            {/* Mobile Drawer Backdrop */}
-            {sidebarOpen && (
-                <div
-                    className="fixed inset-0 z-30 bg-foreground/40 backdrop-blur-xs lg:hidden transition-opacity"
-                    onClick={() => setSidebarOpen(false)}
-                    aria-hidden="true"
-                />
-            )}
-        </div>
+        </AdminPageShell>
     );
 }

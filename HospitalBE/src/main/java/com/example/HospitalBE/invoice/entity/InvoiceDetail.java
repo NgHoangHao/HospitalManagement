@@ -29,6 +29,14 @@ public class InvoiceDetail {
 
     @Column(precision = 18, scale = 2)
     private BigDecimal unitPrice;
+
+    /** One row per service; quantity is kept for future multi-unit services. */
+    @Column(nullable = false)
+    @Builder.Default
+    private int quantity = 1;
+
+    @Column(precision = 18, scale = 2)
+    private BigDecimal lineTotal;
     
 
     @Column(nullable = false, updatable = false)

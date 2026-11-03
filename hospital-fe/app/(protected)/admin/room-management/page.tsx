@@ -1,3 +1,3 @@
-import RoomManagementPage from "@/admin/components/room-management/RoomManagementPage";
+import RoomManagementPage from "@/features/admin/components/room-management/RoomManagementPage";
 
 export default RoomManagementPage

@@ -2,6 +2,7 @@ package com.example.HospitalBE.appointment;
 
 import com.example.HospitalBE.appointment.dto.request.BookSlotRequest;
 import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
+import com.example.HospitalBE.appointment.dto.response.AppointmentDetailResponse;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.dto.response.SlotResponse;
@@ -199,7 +200,7 @@ class AppointmentServiceTest {
         AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request, patientId1);
 
         assertNotNull(response);
-        assertEquals(AppointmentStatus.BOOKED, response.getStatus());
+        // AppointmentResponse does not expose status; the Redis slot hash below still asserts BOOKED.
 
         // Verify slot status on Redis updated to BOOKED and slot is NOT deleted
         verify(hashOps).put("appointment:slot:" + slotId, "status", AppointmentStatus.BOOKED.name());
@@ -406,7 +407,7 @@ class AppointmentServiceTest {
         when(redis.opsForHash()).thenReturn(hashOps);
         when(hashOps.entries("appointment:slot:" + testSlotId)).thenReturn(data);
 
-        AppointmentResponse response = appointmentService.getAppointmentBySlotId(testSlotId);
+        AppointmentDetailResponse response = appointmentService.getAppointmentBySlotId(testSlotId);
 
         assertNotNull(response);
         assertEquals("Dr. Nguyen Van A", response.getDoctorName());
