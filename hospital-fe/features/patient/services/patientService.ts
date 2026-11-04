@@ -19,19 +19,143 @@ import {
   mockServices,
   mockDoctors,
   mockTimeSlots,
-  mockAppointments,
   mockActiveQueueTicket,
   mockInvoices,
   mockConversations,
   mockChatMessages,
   mockNotifications,
 } from "../data/mockData";
+import { api } from "@/lib/axios";
+import { ApiResponse } from "@/components/types/ApiResponse";
+import { resolveImageUrl } from "../booking/utils";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const DEFAULT_DOCTOR_AVATAR =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ccircle cx='64' cy='64' r='64' fill='%23CCFBF1'/%3E%3Ccircle cx='64' cy='52' r='24' fill='%230D9488'/%3E%3Cpath d='M24 108c0-22.091 17.909-40 40-40s40 17.909 40 40z' fill='%230D9488'/%3E%3C/svg%3E";
+
+export interface AppointmentResponseDTO {
+  appointmentId: string;
+  appointmentCode: string | null;
+  doctorName: string | null;
+  specialty: string | null;
+  doctorAvatar: string | null;
+  departmentName: string | null;
+  roomName: string | null;
+  roomNumber: string | null;
+  floor: string | null;
+  queueNumber: string | number | null;
+  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | string;
+  reason: string | null;
+  timeSlot: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  date: string | null;
+}
+
+export interface AppointmentDetailResponseDTO {
+  appointmentId: string;
+  appointmentCode: string | null;
+  doctorName: string | null;
+  doctorTitle: string | null;
+  specialty: string | null;
+  doctorAvatar: string | null;
+  departmentName: string | null;
+  roomName: string | null;
+  roomNumber: string | null;
+  floor: string | null;
+  queueNumber: string | number | null;
+  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | string;
+  consultationFee: number | null;
+  reason: string | null;
+  timeSlot: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  date: string | null;
+}
+
+export interface PageResponse<T> {
+  data: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  isLast: boolean;
+  totalRecords?: number;
+}
+
+export interface AppointmentPageRequest {
+  page?: number;
+  size?: number;
+  search?: string;
+  sortDirection?: "ASC" | "DESC";
+  filter?: Record<string, string>;
+}
+
+function formatFloor(floor: string | null | undefined): string {
+  if (!floor || !String(floor).trim()) return "";
+  const f = String(floor).trim();
+  return /^floor/i.test(f) ? f : `Floor ${f}`;
+}
+
+function mapAppointmentDto(
+  dto: AppointmentResponseDTO | AppointmentDetailResponseDTO
+): Appointment {
+  const isCompleted = dto.status === "COMPLETED";
+  const doctorTitle =
+    "doctorTitle" in dto && dto.doctorTitle ? dto.doctorTitle : "";
+  const consultationFee =
+    "consultationFee" in dto && typeof dto.consultationFee === "number"
+      ? dto.consultationFee
+      : 0;
+
+  let timeSlot = dto.timeSlot || "";
+  if (!timeSlot && dto.startTime && dto.endTime) {
+    const start = dto.startTime.includes("T")
+      ? dto.startTime.split("T")[1].slice(0, 5)
+      : dto.startTime.slice(0, 5);
+    const end = dto.endTime.includes("T")
+      ? dto.endTime.split("T")[1].slice(0, 5)
+      : dto.endTime.slice(0, 5);
+    timeSlot = `${start} - ${end}`;
+  }
+
+  return {
+    id: dto.appointmentId,
+    code:
+      dto.appointmentCode ||
+      (dto.appointmentId
+        ? `APT-${dto.appointmentId.slice(0, 8).toUpperCase()}`
+        : "—"),
+    patientId: "",
+    patientName: "",
+    patientPhone: "",
+    doctorId: "",
+    doctorName: dto.doctorName || "—",
+    doctorTitle,
+    doctorAvatar: resolveImageUrl(dto.doctorAvatar) || DEFAULT_DOCTOR_AVATAR,
+    departmentId: "",
+    departmentName: dto.departmentName || "—",
+    serviceId: "",
+    serviceName: dto.specialty || "General Consultation",
+    date: dto.date || (dto.startTime ? dto.startTime.slice(0, 10) : "—"),
+    timeSlot: timeSlot || "—",
+    roomNumber: dto.roomNumber || dto.roomName || "—",
+    floor: formatFloor(dto.floor),
+    consultationFee,
+    status: isCompleted ? "COMPLETED" : "UPCOMING",
+    initialPaymentStatus: "PAID",
+    queueTicketNumber:
+      dto.queueNumber !== null && dto.queueNumber !== undefined
+        ? String(dto.queueNumber)
+        : undefined,
+    notes: dto.reason || undefined,
+    createdAt: "",
+  };
+}
+
 const STORAGE_KEYS = {
   PROFILE: "patient_mock_profile",
-  APPOINTMENTS: "patient_mock_appointments",
   QUEUE: "patient_mock_queue",
   INVOICES: "patient_mock_invoices",
   CHATS: "patient_mock_chats",
@@ -94,14 +218,65 @@ export const patientService = {
   },
 
   async getTimeSlots(doctorId: string, date: string): Promise<TimeSlot[]> {
+    void doctorId;
+    void date;
     await delay(150);
-    // Return slots with slight randomness or mock slots
     return mockTimeSlots;
   },
 
+  async getAppointmentsPage(
+    request: AppointmentPageRequest = {}
+  ): Promise<PageResponse<Appointment>> {
+    const page = request.page ?? 1;
+    const size = request.size ?? 10;
+    const payload: Record<string, unknown> = {
+      page,
+      size,
+      sortDirection: request.sortDirection ?? "DESC",
+    };
+
+    if (request.search && request.search.trim()) {
+      payload.search = request.search.trim();
+    }
+
+    if (request.filter && Object.keys(request.filter).length > 0) {
+      payload.filter = request.filter;
+    }
+
+    const res = await api.post<
+      ApiResponse<PageResponse<AppointmentResponseDTO>>
+    >("/appointments/page-by-patient", payload);
+
+    const pageData = res.data.data;
+    const dtoList = pageData?.data || [];
+    const items = dtoList.map(mapAppointmentDto);
+
+    return {
+      data: items,
+      page: pageData?.page ?? page,
+      size: pageData?.size ?? size,
+      totalElements: pageData?.totalElements ?? items.length,
+      totalPages: pageData?.totalPages ?? 1,
+      isLast: pageData?.isLast ?? true,
+      totalRecords: pageData?.totalRecords,
+    };
+  },
+
   async getAppointments(): Promise<Appointment[]> {
-    await delay(150);
-    return getFromStorage(STORAGE_KEYS.APPOINTMENTS, mockAppointments);
+    try {
+      const res = await this.getAppointmentsPage({ page: 1, size: 100 });
+      return res.data;
+    } catch (error) {
+      console.error("Failed to fetch patient appointments:", error);
+      return [];
+    }
+  },
+
+  async getAppointmentDetail(id: string): Promise<Appointment> {
+    const res = await api.get<ApiResponse<AppointmentDetailResponseDTO>>(
+      `/appointments/detail/${encodeURIComponent(id)}`
+    );
+    return mapAppointmentDto(res.data.data);
   },
 
   async createAppointment(form: BookingFormState): Promise<{
@@ -110,9 +285,13 @@ export const patientService = {
     queueTicket: QueueTicket;
   }> {
     await delay(300);
-    const doctor = mockDoctors.find((d) => d.id === form.doctorId) || mockDoctors[0];
-    const dept = mockDepartments.find((d) => d.id === form.departmentId) || mockDepartments[0];
-    const service = mockServices.find((s) => s.id === form.serviceId) || mockServices[0];
+    const doctor =
+      mockDoctors.find((d) => d.id === form.doctorId) || mockDoctors[0];
+    const dept =
+      mockDepartments.find((d) => d.id === form.departmentId) ||
+      mockDepartments[0];
+    const service =
+      mockServices.find((s) => s.id === form.serviceId) || mockServices[0];
     const profile = getFromStorage(STORAGE_KEYS.PROFILE, mockPatientProfile);
 
     const newAppointmentId = `APT-${Date.now().toString().slice(-6)}`;
@@ -188,16 +367,18 @@ export const patientService = {
       issuedAt: new Date().toISOString().replace("T", " ").slice(0, 16),
     };
 
-    // Update storage
-    const currentApts = getFromStorage<Appointment[]>(STORAGE_KEYS.APPOINTMENTS, mockAppointments);
-    saveToStorage(STORAGE_KEYS.APPOINTMENTS, [newAppointment, ...currentApts]);
-
-    const currentInvoices = getFromStorage<Invoice[]>(STORAGE_KEYS.INVOICES, mockInvoices);
+    const currentInvoices = getFromStorage<Invoice[]>(
+      STORAGE_KEYS.INVOICES,
+      mockInvoices
+    );
     saveToStorage(STORAGE_KEYS.INVOICES, [newInvoice, ...currentInvoices]);
-
     saveToStorage(STORAGE_KEYS.QUEUE, newQueueTicket);
 
-    return { appointment: newAppointment, invoice: newInvoice, queueTicket: newQueueTicket };
+    return {
+      appointment: newAppointment,
+      invoice: newInvoice,
+      queueTicket: newQueueTicket,
+    };
   },
 
   async getQueueTicket(): Promise<QueueTicket | null> {
@@ -218,7 +399,10 @@ export const patientService = {
 
   async payInvoice(invoiceId: string): Promise<boolean> {
     await delay(400);
-    const invoices = getFromStorage<Invoice[]>(STORAGE_KEYS.INVOICES, mockInvoices);
+    const invoices = getFromStorage<Invoice[]>(
+      STORAGE_KEYS.INVOICES,
+      mockInvoices
+    );
     const updated = invoices.map((inv) =>
       inv.id === invoiceId
         ? {
@@ -254,9 +438,15 @@ export const patientService = {
     return allMessages[conversationId] || [];
   },
 
-  async sendChatMessage(conversationId: string, text: string): Promise<ChatMessage> {
+  async sendChatMessage(
+    conversationId: string,
+    text: string
+  ): Promise<ChatMessage> {
     await delay(150);
-    const allMessages = getFromStorage<Record<string, ChatMessage[]>>(STORAGE_KEYS.CHATS, mockChatMessages);
+    const allMessages = getFromStorage<Record<string, ChatMessage[]>>(
+      STORAGE_KEYS.CHATS,
+      mockChatMessages
+    );
     const convList = allMessages[conversationId] || [];
 
     const newMsg: ChatMessage = {
@@ -266,7 +456,10 @@ export const patientService = {
       senderName: mockPatientProfile.fullName,
       senderRole: "PATIENT",
       text,
-      timestamp: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+      timestamp: new Date().toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
       isRead: true,
     };
 
@@ -281,7 +474,10 @@ export const patientService = {
   },
 
   async markNotificationAsRead(id: string): Promise<void> {
-    const list = getFromStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, mockNotifications);
+    const list = getFromStorage<NotificationItem[]>(
+      STORAGE_KEYS.NOTIFICATIONS,
+      mockNotifications
+    );
     const updated = list.map((n) => (n.id === id ? { ...n, isRead: true } : n));
     saveToStorage(STORAGE_KEYS.NOTIFICATIONS, updated);
   },

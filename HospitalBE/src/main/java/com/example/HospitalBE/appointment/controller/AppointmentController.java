@@ -6,6 +6,8 @@ import com.example.HospitalBE.appointment.dto.request.ConfirmPaymentRequest;
 import com.example.HospitalBE.appointment.service.AppointmentService;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.department_manager.service.CurrentDepartmentManagerService;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
@@ -116,6 +118,32 @@ public class AppointmentController {
                 appointmentService.getAppointmentsByDepartment(departmentId, date));
     }
 
+    @PostMapping("/page")
+    public ApiResponse<PageResponse<AppointmentResponse>> getListAppointment(
+            @RequestBody PageRequest request
+    ) {
+        PageResponse<AppointmentResponse> responses = appointmentService.getListAppointment(request);
+        return ApiResponse.success(200, "Get list appointment successfully", responses);
+    }
+
+    @PostMapping("/page-by-patient")
+    @PreAuthorize("hasRole('PATIENT')")
+    public ApiResponse<PageResponse<AppointmentResponse>> getListAppointmentByPatient(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody PageRequest request
+    ) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        PageResponse<AppointmentResponse> responses = appointmentService.getListAppointmentByPatient(request, patientId);
+        return ApiResponse.success(200, "Get list appointment successfully", responses);
+    }
+
+    @GetMapping("/detail/{id}")
+    public ApiResponse<AppointmentDetailResponse> getAppointmentDetailById(
+            @PathVariable("id") UUID id
+    ) {
+        AppointmentDetailResponse response = appointmentService.getAppointmentById(id);
+        return ApiResponse.success(200, "Get appointment detail successfully", response);
+    }
 
 }
 

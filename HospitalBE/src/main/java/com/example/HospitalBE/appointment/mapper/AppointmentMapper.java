@@ -1,6 +1,7 @@
 package com.example.HospitalBE.appointment.mapper;
 
 import com.example.HospitalBE.appointment.dto.request.AppointmentSlot;
+import com.example.HospitalBE.appointment.dto.response.AppointmentDetailResponse;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
@@ -14,6 +15,7 @@ import org.mapstruct.ReportingPolicy;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,12 +24,20 @@ import java.util.UUID;
 public interface AppointmentMapper {
 
     /**
-     * Patient-facing projection: appointmentId/patientId/scheduleId were removed from the
-     * response in favour of doctor/room context, so only the remaining fields are mapped.
+     * Patient-facing projection: carries full appointment and doctor/room context for the UI.
      */
+    @Mapping(target = "appointmentId", source = "appointmentId")
+    @Mapping(target = "appointmentCode", expression = "java(formatAppointmentCode(appointment))")
     @Mapping(target = "doctorName", source = "schedule.doctor.user.fullName")
+    @Mapping(target = "specialty", source = "schedule.doctor.specialty")
+    @Mapping(target = "doctorAvatar", source = "schedule.doctor.user.avatar")
     @Mapping(target = "departmentName", source = "schedule.department.departmentName")
     @Mapping(target = "roomName", source = "schedule.room.roomName")
+    @Mapping(target = "roomNumber", source = "schedule.room.roomNumber")
+    @Mapping(target = "floor", source = "schedule.room.floor")
+    @Mapping(target = "status", source = "status")
+    @Mapping(target = "reason", source = "reason")
+    @Mapping(target = "timeSlot", expression = "java(formatTimeSlot(appointment))")
     @Mapping(target = "date", expression = "java(appointment.getStartTime() != null ? appointment.getStartTime().toLocalDate() : null)")
     @Mapping(target = "startTime", source = "startTime")
     @Mapping(target = "endTime", source = "endTime")
@@ -35,6 +45,25 @@ public interface AppointmentMapper {
     AppointmentResponse toAppointmentResponse(Appointment appointment);
 
     List<AppointmentResponse> toAppointmentResponseList(List<Appointment> appointments);
+
+    @Mapping(target = "appointmentId", source = "appointmentId")
+    @Mapping(target = "appointmentCode", expression = "java(formatAppointmentCode(appointment))")
+    @Mapping(target = "doctorName", source = "schedule.doctor.user.fullName")
+    @Mapping(target = "specialty", source = "schedule.doctor.specialty")
+    @Mapping(target = "doctorAvatar", source = "schedule.doctor.user.avatar")
+    @Mapping(target = "departmentName", source = "schedule.department.departmentName")
+    @Mapping(target = "roomName", source = "schedule.room.roomName")
+    @Mapping(target = "roomNumber", source = "schedule.room.roomNumber")
+    @Mapping(target = "floor", source = "schedule.room.floor")
+    @Mapping(target = "queueNumber", source = "queueNumber")
+    @Mapping(target = "status", source = "status")
+    @Mapping(target = "consultationFee", ignore = true)
+    @Mapping(target = "reason", source = "reason")
+    @Mapping(target = "timeSlot", expression = "java(formatTimeSlot(appointment))")
+    @Mapping(target = "date", expression = "java(appointment.getStartTime() != null ? appointment.getStartTime().toLocalDate() : null)")
+    @Mapping(target = "startTime", expression = "java(appointment.getStartTime() != null ? appointment.getStartTime().toLocalTime() : null)")
+    @Mapping(target = "endTime", expression = "java(appointment.getEndTime() != null ? appointment.getEndTime().toLocalTime() : null)")
+    AppointmentDetailResponse toAppointmentDetailResponse(Appointment appointment);
 
     /**
      * Staff-facing projection used by the department manager, which needs the doctor/room
@@ -155,4 +184,28 @@ public interface AppointmentMapper {
                 shiftType
         );
     }
+
+    default String formatAppointmentCode(Appointment appointment) {
+        if (appointment == null) {
+            return null;
+        }
+        if (appointment.getStartTime() != null) {
+            String datePart = appointment.getStartTime().format(DateTimeFormatter.ofPattern("yyMMdd"));
+            int q = appointment.getQueueNumber() != null ? appointment.getQueueNumber() : 1;
+            return String.format("APT-%s-%03d", datePart, q);
+        }
+        return appointment.getAppointmentId() != null
+                ? "APT-" + appointment.getAppointmentId().toString().substring(0, 8).toUpperCase()
+                : null;
+    }
+
+    default String formatTimeSlot(Appointment appointment) {
+        if (appointment == null || appointment.getStartTime() == null || appointment.getEndTime() == null) {
+            return null;
+        }
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm");
+        return appointment.getStartTime().toLocalTime().format(fmt) + " - " + appointment.getEndTime().toLocalTime().format(fmt);
+    }
+
+
 }
