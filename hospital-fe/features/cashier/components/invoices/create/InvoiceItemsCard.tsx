@@ -12,7 +12,7 @@ interface InvoiceItemsCardProps {
     onNotesChange: (val: string) => void;
     onAddItem: () => void;
     onRemoveItem: (id: string) => void;
-    onUpdateItem: (id: string, field: keyof InvoiceItemType, value: any) => void;
+    onUpdateItem: (id: string, field: keyof InvoiceItemType, value: InvoiceItemType[keyof InvoiceItemType]) => void;
 }
 
 export function InvoiceItemsCard({

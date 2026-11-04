@@ -1,75 +1,179 @@
-import { useState, useMemo } from 'react';
-import { PatientInfo, InvoiceItemType } from '../types/create-invoice';
+"use client";
 
-export const useCreateInvoice = () => {
-    const [patientInfo, setPatientInfo] = useState<PatientInfo>({
-        id: '1',
-        initials: 'JD',
-        name: 'John Doe',
-        gender: 'Male',
-        age: 25,
-        uhid: 'UHID-000123',
-        visitNo: 'VIS-2025-0432',
-        visitDate: 'May 24, 2025, 10:30 AM',
-        department: 'Orthopedics'
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { serviceService } from "@/features/admin/services/service.service";
+import { HospitalService } from "@/features/admin/types/service";
+import { invoiceService } from "@/features/cashier/services/invoice.service";
+import { getPatientsPage } from "@/features/cashier/services/patient.service";
+import { PatientListItem } from "@/features/cashier/types/patient";
+
+export interface InvoiceLineDraft {
+  key: string;
+  serviceId: string;
+  name: string;
+  price: number;
+}
+
+function toLine(service: HospitalService): InvoiceLineDraft {
+  return {
+    key: `${service.serviceId}-${Date.now()}`,
+    serviceId: service.serviceId,
+    name: service.serviceName,
+    price: Number(service.price ?? 0),
+  };
+}
+
+/**
+ * State and API orchestration for the create-invoice screen.
+ *
+ * The server recomputes the totals, so `subtotal`/`grandTotal` are only used
+ * for the live preview shown to the cashier.
+ */
+export function useCreateInvoice() {
+  const [patients, setPatients] = useState<PatientListItem[]>([]);
+  const [services, setServices] = useState<HospitalService[]>([]);
+  const [patientId, setPatientId] = useState("");
+  const [appointmentId, setAppointmentId] = useState("");
+  const [discount, setDiscount] = useState("0");
+  const [vat, setVat] = useState("0");
+  const [note, setNote] = useState("");
+  const [lines, setLines] = useState<InvoiceLineDraft[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [createdCode, setCreatedCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const [patientPage, serviceList] = await Promise.all([
+          getPatientsPage({ page: 1, size: 100 }),
+          serviceService.getAllServices(),
+        ]);
+        if (cancelled) return;
+
+        const patientItems = patientPage.data ?? [];
+        setPatients(patientItems);
+        setServices(serviceList ?? []);
+        if (patientItems.length > 0) {
+          setPatientId(patientItems[0].id);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load patients and services"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const subtotal = useMemo(
+    () => lines.reduce((sum, line) => sum + (Number.isFinite(line.price) ? line.price : 0), 0),
+    [lines]
+  );
+
+  const grandTotal = subtotal - Number(discount || 0) + Number(vat || 0);
+
+  const addLine = useCallback(() => {
+    setLines((prev) => {
+      const available = services.find(
+        (service) => !prev.some((line) => line.serviceId === service.serviceId)
+      );
+      return available ? [...prev, toLine(available)] : prev;
     });
+  }, [services]);
 
-    const [items, setItems] = useState<InvoiceItemType[]>([
-        { id: '1', name: 'Consultation Fee (Dr. Williams)', type: 'Consultation', quantity: 1, unitPrice: 100, discount: 0, amount: 100 },
-        { id: '2', name: 'X-Ray Knee', type: 'Radiology', quantity: 1, unitPrice: 80, discount: 0, amount: 80 },
-        { id: '3', name: 'Pain Relief Medicine', type: 'Pharmacy', quantity: 1, unitPrice: 15, discount: 0, amount: 15 },
-    ]);
+  const changeService = useCallback(
+    (key: string, serviceId: string) => {
+      const service = services.find((item) => item.serviceId === serviceId);
+      if (!service) return;
 
-    const [notes, setNotes] = useState('');
+      setLines((prev) =>
+        prev.map((line) =>
+          line.key === key
+            ? {
+                ...line,
+                serviceId,
+                name: service.serviceName,
+                price: Number(service.price ?? 0),
+              }
+            : line
+        )
+      );
+    },
+    [services]
+  );
 
-    const addItem = () => {
-        const newItem: InvoiceItemType = {
-            id: Date.now().toString(),
-            name: '',
-            type: 'Consultation',
-            quantity: 1,
-            unitPrice: 0,
-            discount: 0,
-            amount: 0
-        };
-        setItems([...items, newItem]);
-    };
+  const removeLine = useCallback((key: string) => {
+    setLines((prev) => prev.filter((line) => line.key !== key));
+  }, []);
 
-    const removeItem = (id: string) => {
-        setItems(items.filter(item => item.id !== id));
-    };
+  const submit = useCallback(async () => {
+    setError(null);
 
-    const updateItem = (id: string, field: keyof InvoiceItemType, value: any) => {
-        setItems(items.map(item => {
-            if (item.id === id) {
-                const updatedItem = { ...item, [field]: value };
-                if (field === 'quantity' || field === 'unitPrice' || field === 'discount') {
-                    const subtotal = updatedItem.quantity * updatedItem.unitPrice;
-                    const discountAmt = (subtotal * updatedItem.discount) / 100;
-                    updatedItem.amount = subtotal - discountAmt;
-                }
-                return updatedItem;
-            }
-            return item;
-        }));
-    };
+    if (!patientId) {
+      setError("Select a patient.");
+      return;
+    }
+    if (lines.length === 0) {
+      setError("Add at least one service.");
+      return;
+    }
 
-    const subtotal = useMemo(() => items.reduce((sum, item) => sum + item.amount, 0), [items]);
-    const totalDiscount = useMemo(() => items.reduce((sum, item) => sum + ((item.quantity * item.unitPrice * item.discount) / 100), 0), [items]);
-    const tax = useMemo(() => subtotal * 0.05, [subtotal]); // 5% tax
-    const totalAmount = useMemo(() => subtotal + tax, [subtotal, tax]);
+    setSaving(true);
+    try {
+      const invoice = await invoiceService.create({
+        patientId,
+        appointmentId: appointmentId.trim() || undefined,
+        serviceIds: lines.map((line) => line.serviceId),
+        discountAmount: Number(discount || 0),
+        vat: Number(vat || 0),
+        note: note.trim() || undefined,
+      });
+      setCreatedCode(invoice.invoiceCode ?? invoice.invoiceId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create the invoice");
+    } finally {
+      setSaving(false);
+    }
+  }, [appointmentId, discount, lines, note, patientId, vat]);
 
-    return {
-        patientInfo,
-        items,
-        notes,
-        setNotes,
-        addItem,
-        removeItem,
-        updateItem,
-        subtotal,
-        totalDiscount,
-        tax,
-        totalAmount
-    };
-};
+  return {
+    patients,
+    services,
+    patientId,
+    setPatientId,
+    appointmentId,
+    setAppointmentId,
+    discount,
+    setDiscount,
+    vat,
+    setVat,
+    note,
+    setNote,
+    lines,
+    loading,
+    saving,
+    error,
+    createdCode,
+    subtotal,
+    grandTotal,
+    addLine,
+    changeService,
+    removeLine,
+    submit,
+  };
+}

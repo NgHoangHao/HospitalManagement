@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Activity, AlertCircle } from "lucide-react";
-import { PatientDetail } from "@/features/admin/types/patient";
+import { PatientDetail } from "@/features/cashier/types/patient";
 
 interface MedicalInfoSectionProps {
   conditions: PatientDetail["conditions"];

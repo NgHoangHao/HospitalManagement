@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, Award } from "lucide-react";
-import { PatientDetail } from "@/features/admin/types/patient";
+import { Award } from "lucide-react";
+import { PatientDetail } from "@/features/cashier/types/patient";
 
 interface PatientDigitalCardProps {
   memberCard: PatientDetail["memberCard"];

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Droplet, Scale, Thermometer } from "lucide-react";
-import { PatientDetail } from "@/features/admin/types/patient";
+import { PatientDetail } from "@/features/cashier/types/patient";
 
 interface PatientVitalsCardsProps {
   vitals: PatientDetail["vitals"];
