@@ -78,9 +78,9 @@ public class ScheduleDoctorServiceImpl implements ScheduleDoctorService {
                         ErrorCode.DOCTOR_DONT_HAVE_AUTHORIZED_FOR_THIS_ROOM);
             }
 
-            if (room.getCapacity() <= 0) {
-                throw new AppException(ErrorCode.ROOM_NOT_HAVE_OPACITY);
-            }
+            // if (room.getCapacity() <= 0) {
+            //     throw new AppException(ErrorCode.ROOM_NOT_HAVE_OPACITY);
+            // }
         }
         LocalDate date = request.workDate();
 
