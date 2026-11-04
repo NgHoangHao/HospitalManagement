@@ -1,6 +1,8 @@
 package com.example.HospitalBE.appointment.repository;
 
 import com.example.HospitalBE.appointment.entity.Appointment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,10 +11,77 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
+
+    @Query(
+            value = """
+        SELECT a.*
+        FROM appointments a
+        JOIN schedule_assignments sa ON a.schedule_id = sa.id
+        JOIN doctors d ON sa.doctor_id = d.user_id
+        JOIN users u ON d.user_id = u.user_id
+        WHERE (
+            :doctorName IS NULL
+            OR u.full_name COLLATE Vietnamese_100_CI_AI
+               LIKE CONCAT('%', :doctorName, '%') COLLATE Vietnamese_100_CI_AI
+        )
+        AND (:status IS NULL OR a.status = :status)
+        AND (:patientId IS NULL OR a.patient_id = :patientId)
+        """,
+            countQuery = """
+        SELECT COUNT(*)
+        FROM appointments a
+        JOIN schedule_assignments sa ON a.schedule_id = sa.id
+        JOIN doctors d ON sa.doctor_id = d.user_id
+        JOIN users u ON d.user_id = u.user_id
+        WHERE (
+            :doctorName IS NULL
+            OR u.full_name COLLATE Vietnamese_100_CI_AI
+               LIKE CONCAT('%', :doctorName, '%') COLLATE Vietnamese_100_CI_AI
+        )
+        AND (:status IS NULL OR a.status = :status)
+        AND (:patientId IS NULL OR a.patient_id = :patientId)
+        """,
+            nativeQuery = true
+    )
+    Page<Appointment> findAllWithFilter(
+            @Param("doctorName") String doctorName,
+            @Param("status") String status,
+            @Param("patientId") UUID patientId,
+            Pageable pageable
+    );
+
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH dep.services
+        LEFT JOIN FETCH s.room
+        WHERE a.appointmentId IN :appointmentIds
+    """)
+    List<Appointment> findAllByIdsWithDetails(@Param("appointmentIds") Collection<UUID> appointmentIds);
+
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH dep.services
+        LEFT JOIN FETCH s.room
+        WHERE a.appointmentId = :appointmentId
+    """)
+    Optional<Appointment> findByIdWithDetails(@Param("appointmentId") UUID appointmentId);
 
     @Query("""
         SELECT DISTINCT a FROM Appointment a

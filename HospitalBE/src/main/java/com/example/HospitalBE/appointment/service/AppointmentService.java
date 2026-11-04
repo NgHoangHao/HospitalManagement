@@ -11,6 +11,8 @@ import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.exception.BusinessException;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.doctor.mapper.DoctorMapper;
@@ -29,6 +31,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +44,8 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -823,6 +830,76 @@ public class AppointmentService {
                 .endTime(endDateTime.toLocalTime())
                 .date(startDateTime.toLocalDate())
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AppointmentResponse> getListAppointment(PageRequest request) {
+        Map<String, String> filters = request.getFilters() != null
+                ? request.getFilters() : Collections.emptyMap();
+        UUID patientId = null;
+        String patientIdStr = filters.get("patientId");
+        if (!isBlank(patientIdStr)) {
+            try {
+                patientId = UUID.fromString(patientIdStr.trim());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return queryAppointmentPage(request, patientId);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AppointmentResponse> getListAppointmentByPatient(PageRequest request, UUID patientId) {
+        return queryAppointmentPage(request, patientId);
+    }
+
+    private PageResponse<AppointmentResponse> queryAppointmentPage(PageRequest request, UUID patientId) {
+        Map<String, String> filters = request.getFilters() != null
+                ? request.getFilters() : Collections.emptyMap();
+        String doctorName = !isBlank(request.getSearch())
+                ? request.getSearch().trim()
+                : (!isBlank(filters.get("doctorName")) ? filters.get("doctorName").trim() : null);
+        String statusStr = resolveFilterStatus(filters.get("status"));
+        Sort.Direction direction = "ASC".equalsIgnoreCase(request.getSortDirection())
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(), request.getSize(), Sort.by(direction, "start_time"));
+        Page<Appointment> page = appointmentRepository.findAllWithFilter(
+                doctorName, statusStr, patientId, pageable);
+        List<Appointment> appointments = page.getContent();
+        if (!appointments.isEmpty()) {
+            List<UUID> ids = appointments.stream().map(Appointment::getAppointmentId).toList();
+            List<Appointment> detailed = appointmentRepository.findAllByIdsWithDetails(ids);
+            if (detailed != null && !detailed.isEmpty()) {
+                Map<UUID, Appointment> detailedById = detailed.stream()
+                        .collect(Collectors.toMap(Appointment::getAppointmentId, Function.identity(), (a1, a2) -> a1));
+                appointments = appointments.stream()
+                        .map(a -> detailedById.getOrDefault(a.getAppointmentId(), a))
+                        .toList();
+            }
+        }
+        return PageResponse.from(page, appointmentMapper.toAppointmentResponseList(appointments),
+                appointmentRepository.count());
+    }
+
+    @Transactional(readOnly = true)
+    public AppointmentDetailResponse getAppointmentById(UUID appointmentId) {
+        Appointment appointment = appointmentRepository.findByIdWithDetails(appointmentId)
+                .or(() -> appointmentRepository.findById(appointmentId))
+                .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
+        AppointmentDetailResponse response = appointmentMapper.toAppointmentDetailResponse(appointment);
+        response.setConsultationFee(defaultAmount) ;
+        return response;
+    }
+
+    private String resolveFilterStatus(String rawStatus) {
+        if (isBlank(rawStatus) || "ALL".equalsIgnoreCase(rawStatus.trim())) {
+            return null;
+        }
+        return rawStatus.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
     @Transactional(readOnly = true)
