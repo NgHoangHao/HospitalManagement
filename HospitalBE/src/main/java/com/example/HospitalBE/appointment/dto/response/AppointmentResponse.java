@@ -1,24 +1,35 @@
 package com.example.HospitalBE.appointment.dto.response;
 
-import com.example.HospitalBE.appointment.enums.AppointmentStatus;
-import lombok.*;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.UUID;
+import java.time.LocalTime;
 
-@Getter
-@Setter
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class AppointmentResponse {
-    private UUID appointmentId;
-    private UUID patientId;
-    private UUID scheduleId;
+
+    private String doctorName;
+
+    private String departmentName;
+
+    private String roomName;
+
+    private String queueNumber;
+
+
     private LocalDateTime startTime;
+
+
     private LocalDateTime endTime;
-    private AppointmentStatus status;
-    private Integer queueNumber;
-    private String reason;
-    private LocalDateTime createdAt;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    private LocalDate date;
 }

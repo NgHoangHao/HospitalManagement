@@ -10,8 +10,6 @@ import {
   Stethoscope,
   Building2,
   CalendarDays,
-  Box,
-  MessageSquare,
   CreditCard,
   BriefcaseMedical,
   LogOut,
@@ -35,8 +33,6 @@ const navigation = [
   { name: "Services", href: "/admin/services", icon: BriefcaseMedical },
   { name: "Rooms", href: "/admin/room-management", icon: MdMeetingRoom },
   { name: "Schedules", href: "/admin/schedule-management", icon: CalendarDays },
-  { name: "Inventory", href: "/admin/inventory", icon: Box },
-  { name: "Messages", href: "/admin/messages", icon: MessageSquare },
   { name: "Payment", href: "/admin/payment-management", icon: CreditCard },
 ];
 

@@ -23,7 +23,7 @@ public class DepartmentController {
 
     private final DepartmentService departmentService;
 
-    @PreAuthorize("hasRole('ADMIN')")
+
     @GetMapping("/get-all")
     public ResponseEntity<ApiResponse<List<DepartmentResponse>>> getAllDepartments(){
         return ResponseEntity.ok(

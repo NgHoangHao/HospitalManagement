@@ -2,6 +2,7 @@ package com.example.HospitalBE.invoice.dto.response;
 
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -13,8 +14,10 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
 public class InvoiceResponse {
     private UUID invoiceId;
+    private String invoiceCode;
     private UUID patientId;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;

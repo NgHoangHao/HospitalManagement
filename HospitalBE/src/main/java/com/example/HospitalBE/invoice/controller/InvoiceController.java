@@ -1,12 +1,21 @@
 package com.example.HospitalBE.invoice.controller;
 
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.invoice.dto.request.CreateInvoiceRequest;
+import com.example.HospitalBE.invoice.dto.request.RecordPaymentRequest;
+import com.example.HospitalBE.invoice.dto.request.UpdateInvoiceRequest;
+import com.example.HospitalBE.invoice.dto.response.InvoiceDetailViewResponse;
 import com.example.HospitalBE.invoice.dto.response.InvoiceResponse;
+import com.example.HospitalBE.invoice.dto.response.InvoiceStatsResponse;
+import com.example.HospitalBE.invoice.dto.response.InvoiceSummaryResponse;
+import com.example.HospitalBE.invoice.service.InvoiceQueryService;
 import com.example.HospitalBE.invoice.service.InvoiceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -17,13 +26,64 @@ import java.util.UUID;
 public class InvoiceController {
 
     private final InvoiceService invoiceService;
+    private final InvoiceQueryService invoiceQueryService;
 
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
     @PostMapping
     public ApiResponse<InvoiceResponse> createInvoice(@Valid @RequestBody CreateInvoiceRequest request) {
         InvoiceResponse response = invoiceService.createInvoice(request);
         return ApiResponse.success(HttpStatus.CREATED.value(), "Invoice created successfully", response);
     }
 
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
+    @PostMapping("/page")
+    public ApiResponse<PageResponse<InvoiceSummaryResponse>> getPage(@RequestBody PageRequest request) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Invoices fetched successfully",
+                invoiceQueryService.getPage(request));
+    }
+
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
+    @GetMapping("/stats")
+    public ApiResponse<InvoiceStatsResponse> getStats() {
+        return ApiResponse.success(HttpStatus.OK.value(), "Invoice statistics fetched successfully",
+                invoiceQueryService.getStats());
+    }
+
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
+    @GetMapping("/{invoiceId}")
+    public ApiResponse<InvoiceDetailViewResponse> getInvoice(@PathVariable UUID invoiceId) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Invoice fetched successfully",
+                invoiceQueryService.getById(invoiceId));
+    }
+
+    @PreAuthorize("hasRole('CASHIER')")
+    @PutMapping("/{invoiceId}")
+    public ApiResponse<InvoiceDetailViewResponse> updateInvoice(@PathVariable UUID invoiceId,
+                                                                @Valid @RequestBody UpdateInvoiceRequest request) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Invoice updated successfully",
+                invoiceQueryService.update(invoiceId, request));
+    }
+
+    /**
+     * Records a manual payment at the counter. Cashier confirms; admin may do it as well.
+     */
+    @PreAuthorize("hasRole('CASHIER')")
+    @PostMapping("/{invoiceId}/payments")
+    public ApiResponse<InvoiceDetailViewResponse> recordPayment(@PathVariable UUID invoiceId,
+                                                                @Valid @RequestBody RecordPaymentRequest request) {
+        return ApiResponse.success(HttpStatus.CREATED.value(), "Payment recorded successfully",
+                invoiceQueryService.recordPayment(invoiceId, request));
+    }
+
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
+    @PostMapping("/{invoiceId}/cancel")
+    public ApiResponse<InvoiceDetailViewResponse> cancelInvoice(@PathVariable UUID invoiceId,
+                                                                @RequestParam(required = false) String reason) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Invoice cancelled successfully",
+                invoiceQueryService.cancel(invoiceId, reason));
+    }
+
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
     @GetMapping("/{invoiceId}/qr-code")
     public ApiResponse<String> getInvoiceQRCode(@PathVariable UUID invoiceId) {
         String qrDataUrl = invoiceService.generateInvoiceQRCode(invoiceId);

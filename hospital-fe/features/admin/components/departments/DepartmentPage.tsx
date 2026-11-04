@@ -1,23 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sidebar } from "@/components/auth/layout/Sidebar";
-import { useSidebarStore } from "@/stores/sidebar-store";
-import { DashboardHeader } from "@/components/auth/layout/DashboardHeader";
-import { Footer } from "@/components/auth/layout/Footer";
-import { DepartmentSummaryCards } from "@/admin/components/departments/DepartmentSummaryCards";
-import { StaffBreakdownChart } from "@/admin/components/departments/StaffBreakdownChart";
-import { DepartmentToolbar } from "@/admin/components/departments/DepartmentToolbar";
-import { DepartmentGrid } from "@/admin/components/departments/DepartmentGrid";
-import { DepartmentFormModal } from "@/admin/components/departments/DepartmentFormModal";
-import { DeleteDepartmentDialog } from "@/admin/components/departments/DeleteDepartmentDialog";
+import { AdminPageShell } from "@/features/admin/components/layout/AdminPageShell";
+import { DepartmentSummaryCards } from "@/features/admin/components/departments/DepartmentSummaryCards";
+import { StaffBreakdownChart } from "@/features/admin/components/departments/StaffBreakdownChart";
+import { DepartmentToolbar } from "@/features/admin/components/departments/DepartmentToolbar";
+import { DepartmentGrid } from "@/features/admin/components/departments/DepartmentGrid";
+import { DepartmentFormModal } from "@/features/admin/components/departments/DepartmentFormModal";
+import { DeleteDepartmentDialog } from "@/features/admin/components/departments/DeleteDepartmentDialog";
 import { useDepartments } from "@/features/admin/hooks/useDepartments";
 import { Department, DepartmentRequest } from "@/features/admin/types/department";
-import { cn } from "@/lib/utils";
 
 export default function DepartmentsPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const collapsed = useSidebarStore((state) => state.collapsed);
 
   // Form modal state
   const [formOpen, setFormOpen] = useState(false);
@@ -77,23 +71,8 @@ export default function DepartmentsPage() {
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-background font-sans antialiased text-foreground">
-      {/* Fixed Left Sidebar */}
-      <Sidebar
-        className={cn(
-          "transition-transform duration-300 ease-in-out z-40",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full",
-          collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"
-        )}
-      />
-
-      {/* Main Content Area */}
-      <div className={`flex flex-col min-h-screen transition-[padding-left] duration-300 ${collapsed ? "lg:pl-0" : "lg:pl-64"}`}>
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5 lg:space-y-6">
-          {/* Section 1: Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <AdminPageShell>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
                 Departments
@@ -164,20 +143,6 @@ export default function DepartmentsPage() {
             />
           )}
 
-          {/* Section 5: Footer */}
-          <Footer />
-        </main>
-      </div>
-
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-foreground/40 backdrop-blur-xs lg:hidden transition-opacity"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
       {/* Add / Edit Department Sheet */}
       <DepartmentFormModal
         open={formOpen}
@@ -193,6 +158,6 @@ export default function DepartmentsPage() {
         onClose={() => setDeleteOpen(false)}
         onConfirm={handleDeleteConfirm}
       />
-    </div>
+    </AdminPageShell>
   );
 }

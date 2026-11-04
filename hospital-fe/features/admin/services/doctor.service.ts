@@ -1,10 +1,7 @@
 import { DoctorListItem, DoctorDetail, DoctorResponse, DoctorAvailabilityStatus, DoctorCreateInput, DoctorUpdateInput, DoctorGender } from "@/features/admin/types/doctor";
-import { MOCK_DOCTORS, MOCK_DOCTOR_DETAILS } from "@/features/admin/data/mock/doctors";
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
 
-// In-memory store — still used by getDoctorById() (line 21) and addDoctor() (lines 103, 108)
-let doctorsStore: DoctorListItem[] = [...MOCK_DOCTORS];
 
 // ── Helper functions ──────────────────────────────────────────────────────────
 
@@ -207,42 +204,25 @@ function mapToDoctorDetail(d: DoctorResponse): DoctorDetail {
 }
 
 /**
- * Fetches doctor detail by ID.
- * - If ID matches an explicitly defined demo mock (DR-1021 ... DR-1032), returns the demo mock.
- * - Otherwise calls live backend API: GET /api/v1/doctors/{id}.
- * - DOES NOT fallback to mock upon API failure; errors are thrown to be handled by the UI.
+ * Fetches doctor detail by ID from the backend: GET /api/v1/doctors/{id}.
+ * There is no mock/demo fallback: failures are thrown so the UI can show an error state.
  */
 export async function getDoctorById(id: string): Promise<DoctorDetail> {
   const trimmedId = id.trim();
 
-  // Explicit demo mechanism: only when ID is in the predefined mock dataset
-  if (MOCK_DOCTOR_DETAILS[trimmedId]) {
-    return { ...MOCK_DOCTOR_DETAILS[trimmedId] };
-  }
-
   const res = await api.get<ApiResponse<DoctorResponse>>(`/doctors/${trimmedId}`);
   if (!res.data?.data) {
-    throw new Error("Không có dữ liệu bác sĩ trong phản hồi từ máy chủ");
+    throw new Error("The server did not return data for this doctor");
   }
 
   return mapToDoctorDetail(res.data.data);
 }
 
-export async function addDoctor(doctor: Omit<DoctorListItem, "id">): Promise<DoctorListItem> {
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  const newId = `DR-${1021 + doctorsStore.length}`;
-  const newDoctor: DoctorListItem = {
-    ...doctor,
-    id: newId,
-  };
-  doctorsStore = [newDoctor, ...doctorsStore];
-  return newDoctor;
-}
 
 /**
  * Creates a new doctor in the backend database.
  * Submits multipart/form-data with all 12 required fields.
- * Does not create mock records or alter doctorsStore.
+ * Does not create any in-memory fallback record.
  */
 export async function createDoctor(input: DoctorCreateInput): Promise<void> {
   const formData = new FormData();
@@ -275,7 +255,7 @@ export async function createDoctor(input: DoctorCreateInput): Promise<void> {
 /**
  * Updates an existing doctor in the backend database.
  * Submits multipart/form-data via PUT /api/v1/doctors/{doctorId}.
- * Does not alter doctorsStore or create mock records.
+ * Does not create any in-memory fallback record.
  */
 export async function updateDoctor(doctorId: string, input: DoctorUpdateInput): Promise<DoctorResponse> {
   const formData = new FormData();
@@ -318,7 +298,7 @@ export async function updateDoctor(doctorId: string, input: DoctorUpdateInput): 
  * Deactivates an existing doctor in the backend database.
  * Submits DELETE /api/v1/doctors/{doctorId}.
  * Backend performs soft-delete by setting user.status = INACTIVE.
- * Does not alter doctorsStore or create fake records.
+ * Does not create any in-memory fallback record.
  */
 export async function deactivateDoctor(doctorId: string): Promise<void> {
   await api.delete<ApiResponse<void>>(`/doctors/${doctorId.trim()}`);
@@ -328,7 +308,7 @@ export async function deactivateDoctor(doctorId: string): Promise<void> {
  * Activates an existing doctor in the backend database.
  * Submits PATCH /api/v1/doctors/{doctorId}/activate.
  * Backend sets user.status = ACTIVE.
- * Does not alter doctorsStore or create fake records.
+ * Does not create any in-memory fallback record.
  */
 export async function activateDoctor(doctorId: string): Promise<void> {
   await api.patch<ApiResponse<void>>(`/doctors/${doctorId.trim()}/activate`);

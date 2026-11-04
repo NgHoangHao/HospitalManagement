@@ -1,67 +1,82 @@
-import { useState, useEffect } from 'react';
-import { InvoiceDetailData } from '../types/invoice-detail';
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { InvoiceDetailDTO } from '@/features/cashier/types/invoice';
+import { invoiceService } from '@/features/cashier/services/invoice.service';
+
+/**
+ * Invoice detail straight from GET /invoices/{id}. The page renders the DTO directly,
+ * so no mock data is involved.
+ */
+/** Reference to the payment payload type without re-deriving it inside the callback. */
+type PaymentPayload = Parameters<typeof invoiceService.recordPayment>[1];
 
 export const useInvoiceDetail = (invoiceId: string) => {
-    const [invoiceDetail, setInvoiceDetail] = useState<InvoiceDetailData | null>(null);
+    const [invoice, setInvoice] = useState<InvoiceDetailDTO | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
 
-    useEffect(() => {
-        // Simulate API call
-        setLoading(true);
-        setTimeout(() => {
-            setInvoiceDetail({
-                invoiceNo: invoiceId || 'INV-2035-0416',
-                receiptNo: 'RCT-2025-0789',
-                date: 'May 24, 2025, 11:15 AM',
-                status: 'Paid',
-                patient: {
-                    id: '1',
-                    initials: 'JD',
-                    name: 'John Doe',
-                    gender: 'Male',
-                    age: 36,
-                    uhid: 'UHID-000123',
-                    phone: '+1 555 123 4567'
-                },
-                paymentDetails: {
-                    invoiceAmount: 160.00,
-                    discount: 0.00,
-                    tax: 8.00,
-                    totalAmount: 168.00,
-                    amountPaid: 168.00,
-                    paymentMethod: 'Card (Visa **** 4342)',
-                    transactionId: 'TXN-20250124-112345',
-                    paidBy: 'John Doe'
-                },
-                timeline: [
-                    {
-                        id: 't1',
-                        status: 'completed',
-                        title: 'Invoice Generated',
-                        time: 'May 24, 2025, 10:45 AM'
-                    },
-                    {
-                        id: 't2',
-                        status: 'completed',
-                        title: 'Payment Initiated',
-                        time: 'May 24, 2025, 11:14 AM'
-                    },
-                    {
-                        id: 't3',
-                        status: 'completed',
-                        title: 'Payment Successful',
-                        time: 'May 24, 2025, 11:15 AM'
-                    }
-                ],
-                items: [
-                    { id: '1', name: 'Consultation Fee (Dr. Williams)', amount: 100.00 },
-                    { id: '2', name: 'X-Ray Knee', amount: 45.00 },
-                    { id: '3', name: 'Pain Relief Medicine', amount: 15.00 }
-                ]
-            });
+    const load = useCallback(async () => {
+        if (!invoiceId) {
             setLoading(false);
-        }, 500);
+            return;
+        }
+        setLoading(true);
+        setError(null);
+        try {
+            setInvoice(await invoiceService.getById(invoiceId));
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Failed to load the invoice');
+            setInvoice(null);
+        } finally {
+            setLoading(false);
+        }
     }, [invoiceId]);
 
-    return { invoiceDetail, loading };
+    useEffect(() => {
+        // State is only set inside the async callback, never synchronously in this effect.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void load();
+    }, [load]);
+
+    const recordPayment = useCallback(
+        async (payload: PaymentPayload) => {
+            setSaving(true);
+            setError(null);
+            try {
+                const updated = await invoiceService.recordPayment(invoiceId, payload);
+                setInvoice(updated);
+                return updated;
+            } catch (err) {
+                const message = err instanceof Error ? err.message : 'Failed to record the payment';
+                setError(message);
+                throw new Error(message);
+            } finally {
+                setSaving(false);
+            }
+        },
+        [invoiceId]
+    );
+
+    const cancel = useCallback(
+        async (reason?: string) => {
+            setSaving(true);
+            setError(null);
+            try {
+                const updated = await invoiceService.cancel(invoiceId, reason);
+                setInvoice(updated);
+                return updated;
+            } catch (err) {
+                const message = err instanceof Error ? err.message : 'Failed to cancel the invoice';
+                setError(message);
+                throw new Error(message);
+            } finally {
+                setSaving(false);
+            }
+        },
+        [invoiceId]
+    );
+
+    return { invoice, loading, error, saving, refresh: load, recordPayment, cancel };
 };

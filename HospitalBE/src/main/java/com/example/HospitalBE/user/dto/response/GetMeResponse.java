@@ -35,7 +35,10 @@ public sealed interface GetMeResponse
             String       address,
             String       avatar,
             String       bloodType,
-            String       healthInsuranceCode,
+            String       citizenId,
+            Double       bloodSugar,
+            Double       weight,
+            Double       temperature,
             List<String>   roles
     ) implements GetMeResponse {}
 
