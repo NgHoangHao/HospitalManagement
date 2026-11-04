@@ -26,7 +26,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CurrentDepartmentManagerService {
 
-    public static final String DEPARTMENT_MANAGER_AUTHORITY = "ROLE_DEPARTMENTMANAGER";
+    public static final String DEPARTMENT_MANAGER_AUTHORITY = "ROLE_DEPARTMENT_MANAGER";
 
     private final DepartmentManagerRepository departmentManagerRepository;
 

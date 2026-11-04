@@ -1,6 +1,6 @@
 export enum Role {
   ADMIN = "ADMIN",
-  DEPARTMENTMANAGER = "DEPARTMENTMANAGER",
+  DEPARTMENTMANAGER = "DEPARTMENT_MANAGER",
   DOCTOR = "DOCTOR",
   CASHIER = "CASHIER",
   PATIENT = "PATIENT",
@@ -83,4 +83,4 @@ export interface ForgotPasswordRequest {
   email: string;
   newPassword: string;
   confirmPassword: string;
-}
+}
