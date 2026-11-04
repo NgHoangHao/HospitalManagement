@@ -7,18 +7,11 @@ import {
   LayoutDashboard,
   Calendar,
   Users,
-  Stethoscope,
-  Building2,
-  CalendarDays,
-  Box,
-  MessageSquare,
-  CreditCard,
   LogOut,
   Star,
-  ChevronRight,
 } from "lucide-react";
-import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
+import { useLogout } from "@/features/auth/hooks/useAuth";
 import Image from "next/image";
 
 const navigation = [
@@ -33,6 +26,7 @@ interface SidebarProps {
 
 export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
   return (
     <aside
@@ -43,7 +37,7 @@ export function Sidebar({ className }: SidebarProps) {
     >
       <div className="flex h-full flex-col">
         <div className="flex h-16 items-center justify-between px-5 border-b border-sidebar-border">
-          <Link href="/admin" className="flex items-center gap-3">
+          <Link href="/cashier" className="flex items-center gap-3">
             <Image src="/icon.png" alt="Logo" width={32} height={32} className="rounded-xl" />
             <span className="font-bold text-xl text-sidebar-foreground tracking-tight">
               SMARTCARE
@@ -58,9 +52,7 @@ export function Sidebar({ className }: SidebarProps) {
           {navigation.map((item) => {
             const isActive =
               pathname === item.href ||
-              (item.name === "Doctors" && pathname.includes("doctor-management")) ||
-              pathname.endsWith(item.href) ||
-              (item.href !== "/admin" && item.href !== "/cashier" && pathname.startsWith(item.href));
+              (item.href !== "/cashier" && pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.name}
@@ -105,7 +97,11 @@ export function Sidebar({ className }: SidebarProps) {
             </button>
           </div>
 
-          <button className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors">
+          <button
+            onClick={() => logout()}
+            disabled={isLoggingOut}
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-60"
+          >
             <LogOut
               className="h-5 w-5 text-sidebar-foreground/50"
               aria-hidden="true"

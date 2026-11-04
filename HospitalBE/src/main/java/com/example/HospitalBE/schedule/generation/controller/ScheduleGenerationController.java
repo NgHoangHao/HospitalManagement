@@ -23,7 +23,7 @@ public class ScheduleGenerationController {
         return ApiResponse.success(HttpStatus.CREATED.value(), "Create schedule successfully", scheduleGenerationService.generateSchedule(request));
     }
 
-    @PreAuthorize("hasAnyRole('DEPARTMENTMANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('DEPARTMENT_MANAGER', 'ADMIN')")
     @PostMapping("/{id}/publish")
     public ApiResponse<Void> publishSchedule(@PathVariable("id") UUID id){
         return ApiResponse.success(HttpStatus.CREATED.value(), "Schedule is published for doctors", scheduleGenerationService.acceptSchedule(id));

@@ -36,7 +36,7 @@ public class UserService {
             case "DOCTOR"            -> userMapper.toDoctorResponse(user, user.getDoctor());
             case "CASHIER"           -> userMapper.toCashierResponse(user, user.getCashier());
             case "ADMIN"             -> userMapper.toAdminResponse(user);
-            case "DEPARTMENTMANAGER" -> userMapper.toDepartmentManagerResponse(user, user.getDepartmentManager());
+            case "DEPARTMENT_MANAGER" -> userMapper.toDepartmentManagerResponse(user, user.getDepartmentManager());
             default -> throw new AppException(ErrorCode.ROLE_NOT_FOUND);
         };
     }
