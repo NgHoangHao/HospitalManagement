@@ -133,4 +133,84 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to
     );
+
+    /**
+     * One page of appointment ids of a department.
+     *
+     * <p>Only the ids are selected so the page can be sliced and counted in the database even
+     * though building the response needs several fetch joins. The caller loads the details of
+     * exactly the ids of this page.</p>
+     */
+    @Query(
+            value = """
+        SELECT a.appointmentId
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+        """,
+            countQuery = """
+        SELECT COUNT(a.appointmentId)
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+        """
+    )
+    Page<UUID> findPageIdsByDepartment(
+            @Param("departmentId") UUID departmentId,
+            Pageable pageable
+    );
+
+    /**
+     * One page of appointment ids of a department for a single day range.
+     */
+    @Query(
+            value = """
+        SELECT a.appointmentId
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+          AND a.startTime >= :from
+          AND a.startTime < :to
+        """,
+            countQuery = """
+        SELECT COUNT(a.appointmentId)
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+          AND a.startTime >= :from
+          AND a.startTime < :to
+        """
+    )
+    Page<UUID> findPageIdsByDepartmentAndDate(
+            @Param("departmentId") UUID departmentId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            Pageable pageable
+    );
+
+    /**
+     * Appointments of a single patient inside one department, newest first. Used by the
+     * patient detail screen, which needs the visit history but not the whole department queue.
+     */
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
+        WHERE dep.departmentId = :departmentId
+          AND a.patient.userId = :patientId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findAllByDepartmentIdAndPatientId(
+            @Param("departmentId") UUID departmentId,
+            @Param("patientId") UUID patientId
+    );
 }

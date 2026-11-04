@@ -29,4 +29,15 @@ export interface DepartmentPatientQueueItem {
   createdAt: string;
 }
 
+/** One page of department appointments, mirroring the backend PageResponse. */
+export interface DepartmentPatientPage {
+  data: DepartmentPatientQueueItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  isLast: boolean;
+  totalRecords?: number;
+}
+
 export type { ScheduleStatus };
