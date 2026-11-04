@@ -51,7 +51,7 @@ public class ScheduleAssignmentController {
      * Example: /api/v1/schedule-assignment/department?startDate=2026-10-01&endDate=2026-10-31
      */
     @GetMapping("/department")
-    @PreAuthorize("hasRole('DEPARTMENTMANAGER')")
+    @PreAuthorize("hasRole('DEPARTMENT_MANAGER')")
     public ApiResponse<List<ScheduleAssignmentResponse>> getDepartmentSchedules(
             @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate

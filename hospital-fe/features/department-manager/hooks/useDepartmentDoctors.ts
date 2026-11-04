@@ -40,10 +40,10 @@ export function useCreateDepartmentDoctor() {
     mutationFn: (input: DoctorCreateInput) => departmentDoctorService.createDoctor(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: DEPARTMENT_DOCTORS_QUERY_KEY });
-      toast.success("ÄÃ£ thÃªm bÃ¡c sÄ© vÃ o khoa");
+      toast.success("Doctor added to department");
     },
     onError: (error) => {
-      toast.error(errorMessage(error, "KhÃ´ng thá»ƒ thÃªm bÃ¡c sÄ©"));
+      toast.error(errorMessage(error, "Unable to add doctor"));
     },
   });
 }
@@ -58,10 +58,10 @@ export function useUpdateDepartmentDoctor() {
       queryClient.invalidateQueries({
         queryKey: departmentDoctorQueryKey(variables.doctorId),
       });
-      toast.success("ÄÃ£ cáº­p nháº­t thÃ´ng tin bÃ¡c sÄ©");
+      toast.success("Doctor information updated");
     },
     onError: (error) => {
-      toast.error(errorMessage(error, "KhÃ´ng thá»ƒ cáº­p nháº­t bÃ¡c sÄ©"));
+      toast.error(errorMessage(error, "Unable to update doctor"));
     },
   });
 }
@@ -73,10 +73,10 @@ export function useDeactivateDepartmentDoctor() {
     onSuccess: (_data, doctorId) => {
       queryClient.invalidateQueries({ queryKey: DEPARTMENT_DOCTORS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: departmentDoctorQueryKey(doctorId) });
-      toast.success("ÄÃ£ ngá»«ng hoáº¡t Ä‘á»™ng bÃ¡c sÄ©");
+      toast.success("Doctor deactivated");
     },
     onError: (error) => {
-      toast.error(errorMessage(error, "KhÃ´ng thá»ƒ ngá»«ng hoáº¡t Ä‘á»™ng bÃ¡c sÄ©"));
+      toast.error(errorMessage(error, "Unable to deactivate doctor"));
     },
   });
 }
@@ -88,10 +88,10 @@ export function useActivateDepartmentDoctor() {
     onSuccess: (_data, doctorId) => {
       queryClient.invalidateQueries({ queryKey: DEPARTMENT_DOCTORS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: departmentDoctorQueryKey(doctorId) });
-      toast.success("ÄÃ£ kÃ­ch hoáº¡t bÃ¡c sÄ©");
+      toast.success("Doctor activated");
     },
     onError: (error) => {
-      toast.error(errorMessage(error, "KhÃ´ng thá»ƒ kÃ­ch hoáº¡t bÃ¡c sÄ©"));
+      toast.error(errorMessage(error, "Unable to activate doctor"));
     },
   });
 }

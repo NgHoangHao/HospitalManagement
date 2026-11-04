@@ -142,7 +142,7 @@ export function DoctorToolbar({
         <button
           onClick={onOpenAddModal}
           disabled={!canAddDoctor}
-          title={canAddDoctor ? undefined : "TÃ i khoáº£n chÆ°a Ä‘Æ°á»£c gÃ¡n vÃ o khoa nÃ o"}
+          title={canAddDoctor ? undefined : "Your account is not assigned to any department"}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="h-4 w-4" />

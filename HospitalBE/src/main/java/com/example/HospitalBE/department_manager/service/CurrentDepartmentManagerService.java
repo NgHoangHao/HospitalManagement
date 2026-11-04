@@ -61,11 +61,13 @@ public class CurrentDepartmentManagerService {
      */
     @Transactional(readOnly = true)
     public UUID findScopeDepartmentId() {
-        Optional<DepartmentManager> current = findCurrent();
-        if (current.isEmpty()) {
+        if (!isDepartmentManager()) {
             return null;
         }
-        DepartmentManager manager = current.get();
+        // The caller has the department-manager authority, so a missing manager profile
+        // must fail closed instead of silently removing the department scope.
+        DepartmentManager manager = findCurrent()
+                .orElseThrow(() -> new AppException(ErrorCode.DEPARTMENT_MANAGER_HAS_NO_DEPARTMENT));
         if (manager.getDepartment() == null) {
             throw new AppException(ErrorCode.DEPARTMENT_MANAGER_HAS_NO_DEPARTMENT);
         }

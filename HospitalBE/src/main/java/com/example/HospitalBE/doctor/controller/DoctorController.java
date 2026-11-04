@@ -30,7 +30,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DoctorController {
 
-    private static final String ADMIN_OR_DEPARTMENT_MANAGER = "hasAnyRole('ADMIN','DEPARTMENTMANAGER')";
+    private static final String ADMIN_OR_DEPARTMENT_MANAGER = "hasAnyRole('ADMIN','DEPARTMENT_MANAGER')";
 
     private final DoctorService doctorService;
     private final DoctorQueueService doctorQueueService;

@@ -131,7 +131,7 @@ export function DoctorCard({
                 onClick={handleCopyId}
                 className="block w-full rounded-lg px-3 py-1.5 text-xs text-left text-foreground hover:bg-muted font-medium cursor-pointer"
               >
-                Copy Doctor ID ({doctor.id.slice(0, 8)}â€¦)
+                Copy Doctor ID ({doctor.id.slice(0, 8)}...)
               </button>
 
               {isAvailable ? (
