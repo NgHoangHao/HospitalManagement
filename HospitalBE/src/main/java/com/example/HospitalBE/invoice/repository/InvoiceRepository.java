@@ -41,13 +41,17 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>,
 
     long countByPatient_UserId(UUID patientId);
 
+    /**
+     * Loads the invoice with its service lines. {@code payments} is intentionally NOT
+     * fetched here: Hibernate cannot join-fetch two List collections at once
+     * (MultipleBagFetchException). The payments are loaded lazily by the service.
+     */
     @Query("""
         SELECT DISTINCT i FROM Invoice i
         LEFT JOIN FETCH i.patient p
         LEFT JOIN FETCH p.user
         LEFT JOIN FETCH i.details d
         LEFT JOIN FETCH d.service
-        LEFT JOIN FETCH i.payments
         WHERE i.invoiceId = :invoiceId
     """)
     Optional<Invoice> findDetailById(@Param("invoiceId") UUID invoiceId);

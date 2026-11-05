@@ -24,10 +24,14 @@ public class Appointment {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Patient patient;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "schedule_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private ScheduleAssignment schedule;
 
     @Column(nullable = false)

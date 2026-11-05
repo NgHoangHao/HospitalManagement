@@ -21,10 +21,14 @@ public class InvoiceDetail {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "invoice_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Invoice invoice;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "service_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Service service;
 
     @Column(precision = 18, scale = 2)
