@@ -1,6 +1,7 @@
 package com.example.HospitalBE.invoice.dto.response;
 
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
+import com.example.HospitalBE.payment.dto.response.PaymentResponse;
 import lombok.*;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 
@@ -26,5 +27,6 @@ public class InvoiceResponse {
     private InvoiceStatus status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private List<PaymentResponse> payments;
     private List<InvoiceDetailResponse> details;
 }
