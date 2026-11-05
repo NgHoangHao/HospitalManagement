@@ -17,6 +17,8 @@ public interface InvoiceMapper {
     @Mapping(target = "details", source = "details")
     InvoiceResponse toInvoiceResponse(Invoice invoice);
 
+    List<InvoiceResponse> toInvoiceResponseList(List<Invoice> invoices);
+
     @Mapping(target = "serviceId", source = "service.serviceId")
     @Mapping(target = "serviceName", source = "service.serviceName")
     InvoiceDetailResponse toInvoiceDetailResponse(InvoiceDetail invoiceDetail);

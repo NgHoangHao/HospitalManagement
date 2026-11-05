@@ -4,6 +4,8 @@ import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
+import com.example.HospitalBE.common.page.PageRequest;
+import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.invoice.dto.request.CreateInvoiceRequest;
 import com.example.HospitalBE.invoice.dto.response.InvoiceResponse;
 import com.example.HospitalBE.invoice.entity.Invoice;
@@ -14,11 +16,16 @@ import com.example.HospitalBE.invoice.repository.InvoiceRepository;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.utils.QRCodeService;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +74,43 @@ public class InvoiceService {
         log.info("Invoice created id={}, code={}, patientId={}, total={}",
                 saved.getInvoiceId(), saved.getInvoiceCode(), request.getPatientId(), saved.getGrandTotal());
         return invoiceMapper.toInvoiceResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<InvoiceResponse> getListInvoiceByPatient(PageRequest request, UUID patientId) {
+        String statusValue = request.getStatus();
+        InvoiceStatus status = null;
+        if (statusValue != null && !statusValue.isBlank() && !"ALL".equalsIgnoreCase(statusValue.trim())) {
+            String normalizedStatus = statusValue.trim().toUpperCase(Locale.ROOT);
+            if ("UNPAID".equals(normalizedStatus)) {
+                status = InvoiceStatus.PENDING;
+            } else {
+                try {
+                    status = InvoiceStatus.valueOf(normalizedStatus);
+                } catch (IllegalArgumentException ex) {
+                    throw new AppException(ErrorCode.INVALID_STATUS);
+                }
+            }
+        }
+
+        final InvoiceStatus statusFilter = status;
+
+        Specification<Invoice> specification = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.join("patient", JoinType.LEFT).get("userId"), patientId));
+
+            if (statusFilter != null) {
+                predicates.add(cb.equal(root.get("status"), statusFilter));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(), request.getSize(), Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<Invoice> page = invoiceRepository.findAll(specification, pageable);
+        List<InvoiceResponse> responses = invoiceMapper.toInvoiceResponseList(page.getContent());
+        return PageResponse.from(page, responses, invoiceRepository.countByPatient_UserId(patientId));
     }
 
     @Transactional(readOnly = true)
