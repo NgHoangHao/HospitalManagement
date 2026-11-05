@@ -39,6 +39,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>,
 
     long countByInvoiceCodeStartingWith(String prefix);
 
+    long countByPatient_UserId(UUID patientId);
+
     @Query("""
         SELECT DISTINCT i FROM Invoice i
         LEFT JOIN FETCH i.patient p

@@ -16,6 +16,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -40,6 +42,17 @@ public class InvoiceController {
     public ApiResponse<PageResponse<InvoiceSummaryResponse>> getPage(@RequestBody PageRequest request) {
         return ApiResponse.success(HttpStatus.OK.value(), "Invoices fetched successfully",
                 invoiceQueryService.getPage(request));
+    }
+
+    @PreAuthorize("hasRole('PATIENT')")
+    @PostMapping("/page-by-patient")
+    public ApiResponse<PageResponse<InvoiceResponse>> getListInvoiceByPatient(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody PageRequest request
+    ) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        PageResponse<InvoiceResponse> responses = invoiceService.getListInvoiceByPatient(request, patientId);
+        return ApiResponse.success(HttpStatus.OK.value(), "Get list invoice successfully", responses);
     }
 
     @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
@@ -75,7 +88,7 @@ public class InvoiceController {
                 invoiceQueryService.recordPayment(invoiceId, request));
     }
 
-    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN','PATIENT')")
     @PostMapping("/{invoiceId}/cancel")
     public ApiResponse<InvoiceDetailViewResponse> cancelInvoice(@PathVariable UUID invoiceId,
                                                                 @RequestParam(required = false) String reason) {
@@ -83,7 +96,7 @@ public class InvoiceController {
                 invoiceQueryService.cancel(invoiceId, reason));
     }
 
-    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN','PATIENT')")
     @GetMapping("/{invoiceId}/qr-code")
     public ApiResponse<String> getInvoiceQRCode(@PathVariable UUID invoiceId) {
         String qrDataUrl = invoiceService.generateInvoiceQRCode(invoiceId);
