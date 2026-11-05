@@ -269,6 +269,13 @@ public class InvoiceQueryService {
                 .build();
         paymentRepository.save(payment);
 
+        // Keep the in-memory collection in sync: the invoice was loaded before the payment
+        // existed, so getPayments() would otherwise still return the old snapshot.
+        if (invoice.getPayments() == null) {
+            invoice.setPayments(new ArrayList<>());
+        }
+        invoice.getPayments().add(payment);
+
         BigDecimal totalPaid = alreadyPaid.add(request.getAmount());
         invoice.setStatus(totalPaid.compareTo(nullSafe(invoice.getGrandTotal())) >= 0
                 ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL);
