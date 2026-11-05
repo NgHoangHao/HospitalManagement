@@ -1,6 +1,7 @@
 package com.example.HospitalBE.payment.dto.response;
 
 import com.example.HospitalBE.payment.enums.PaymentMethod;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import lombok.*;
 
@@ -20,6 +21,7 @@ public class PaymentResponse {
 
     private String transactionId;
 
+    @JsonProperty("isSuccess")
     private boolean isSuccess;
 
     private LocalDateTime createdAt;
