@@ -60,7 +60,7 @@ export function mapStatus(status: string): DoctorAvailabilityStatus {
 }
 
 export function formatDateOfBirth(val: unknown): string {
-  if (val == null) return "(ChÆ°a cáº­p nháº­t)";
+  if (val == null) return "(Not updated)";
 
   if (Array.isArray(val) && val.length >= 3) {
     const [year, month, day] = val;
@@ -81,7 +81,7 @@ export function formatDateOfBirth(val: unknown): string {
 
   if (typeof val === "string") {
     const trimmed = val.trim();
-    if (!trimmed) return "(ChÆ°a cáº­p nháº­t)";
+    if (!trimmed) return "(Not updated)";
     const date = new Date(trimmed);
     if (!isNaN(date.getTime())) {
       const d = String(date.getDate()).padStart(2, "0");
@@ -92,29 +92,29 @@ export function formatDateOfBirth(val: unknown): string {
     return trimmed;
   }
 
-  return "(ChÆ°a cáº­p nháº­t)";
+  return "(Not updated)";
 }
 
 export function mapGender(gender: string | null | undefined): string {
-  if (!gender) return "(ChÆ°a cáº­p nháº­t)";
+  if (!gender) return "(Not updated)";
   const upper = gender.trim().toUpperCase();
-  if (upper === "MALE") return "Nam";
-  if (upper === "FEMALE") return "Ná»¯";
-  if (upper === "OTHER") return "KhÃ¡c";
-  return normalizeString(gender, "(ChÆ°a cáº­p nháº­t)");
+  if (upper === "MALE") return "Male";
+  if (upper === "FEMALE") return "Female";
+  if (upper === "OTHER") return "Other";
+  return normalizeString(gender, "(Not updated)");
 }
 
 export function mapToListItem(d: DoctorResponse): DoctorListItem {
   return {
     id: d.doctorId,
-    name: normalizeString(d.fullName, "(ChÆ°a cÃ³ tÃªn)"),
+    name: normalizeString(d.fullName, "(No name)"),
     avatar: resolveAvatar(d.avatar),
-    department: normalizeString(d.departmentName, "ChÆ°a phÃ¢n khoa"),
-    specialty: normalizeString(d.specialty, "(ChÆ°a cÃ³ chuyÃªn khoa)"),
+    department: normalizeString(d.departmentName, "Unassigned department"),
+    specialty: normalizeString(d.specialty, "(No specialty)"),
     status: mapStatus(d.status),
     userStatus: d.status,
-    workingDays: `Kinh nghiá»‡m: ${d.experienceYears ?? 0} nÄƒm`,
-    workingHours: `Äá»‹nh má»©c: ${d.monthlyTargetHours ?? 0} giá»/thÃ¡ng`,
+    workingDays: `Experience: ${d.experienceYears ?? 0} years`,
+    workingHours: `Target: ${d.monthlyTargetHours ?? 0} hours/month`,
     experienceYears: d.experienceYears,
     monthlyTargetHours: d.monthlyTargetHours,
   };
@@ -126,10 +126,10 @@ export function mapToListItem(d: DoctorResponse): DoctorListItem {
  * the UI renders an empty state instead of fabricated data.
  */
 export function mapToDoctorDetail(d: DoctorResponse): DoctorDetail {
-  const fullName = normalizeString(d.fullName, "(ChÆ°a cÃ³ tÃªn)");
-  const departmentName = normalizeString(d.departmentName, "ChÆ°a phÃ¢n khoa");
-  const specialty = normalizeString(d.specialty, "(ChÆ°a cÃ³ chuyÃªn khoa)");
-  const licenseNumber = normalizeString(d.licenseNumber, "(ChÆ°a cÃ³ sá»‘ CCHN)");
+  const fullName = normalizeString(d.fullName, "(No name)");
+  const departmentName = normalizeString(d.departmentName, "Unassigned department");
+  const specialty = normalizeString(d.specialty, "(No specialty)");
+  const licenseNumber = normalizeString(d.licenseNumber, "(No license number)");
 
   return {
     id: d.doctorId,
@@ -149,15 +149,15 @@ export function mapToDoctorDetail(d: DoctorResponse): DoctorDetail {
     gender: mapGender(d.gender),
     rawGender: (d.gender as DoctorGender) || null,
     bio: d.fullName
-      ? `BÃ¡c sÄ© ${d.fullName} lÃ  chuyÃªn gia thuá»™c khoa ${departmentName}, chuyÃªn mÃ´n ${specialty}. Äá»‹nh má»©c cÃ´ng tÃ¡c: ${d.monthlyTargetHours ?? 0} giá»/thÃ¡ng.`
-      : "(ChÆ°a cÃ³ thÃ´ng tin giá»›i thiá»‡u)",
-    roomNumber: "(ChÆ°a xáº¿p phÃ²ng)",
-    phone: normalizeString(d.phone, "(ChÆ°a cáº­p nháº­t)"),
-    email: normalizeString(d.email, "(ChÆ°a cÃ³ email)"),
+      ? `Dr. ${d.fullName} is a specialist in the ${departmentName} department, specializing in ${specialty}. Target workload: ${d.monthlyTargetHours ?? 0} hours/month.`
+      : "(No biography available)",
+    roomNumber: "(No room assigned)",
+    phone: normalizeString(d.phone, "(Not updated)"),
+    email: normalizeString(d.email, "(No email)"),
     dateOfBirth: typeof d.dateOfBirth === "string" ? d.dateOfBirth : null,
     dob: formatDateOfBirth(d.dateOfBirth),
-    emergencyContact: "(ChÆ°a cáº­p nháº­t)",
-    address: normalizeString(d.address, "(ChÆ°a cáº­p nháº­t)"),
+    emergencyContact: "(Not updated)",
+    address: normalizeString(d.address, "(Not updated)"),
     performance: {
       satisfactionRate: 0,
       changeRate: "0%",

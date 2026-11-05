@@ -108,7 +108,7 @@ public class AppointmentController {
     }
 
     @GetMapping("/department")
-    @PreAuthorize("hasRole('DEPARTMENTMANAGER')")
+    @PreAuthorize("hasRole('DEPARTMENT_MANAGER')")
     public ApiResponse<List<DepartmentAppointmentResponse>> getDepartmentAppointments(
             @RequestParam(value = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date

@@ -91,25 +91,25 @@ export interface DoctorDetail {
   feedback: DoctorFeedbackItem[];
 }
 
-// â”€â”€ Backend API types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Backend API types ──────────────────────────────────────────
 
 export type UserStatus = "ACTIVE" | "INACTIVE" | "DELETED" | "FORGOT_PASS";
 
 /** Mirrors DoctorResponse.java from HospitalBE. Nullable fields reflect DB constraints. */
 export interface DoctorResponse {
   doctorId: string;
-  fullName: string | null;         // User.fullName â€” no nullable=false constraint
-  email: string;                   // User.email    â€” nullable=false
+  fullName: string | null;         // User.fullName — no nullable=false constraint
+  email: string;                   // User.email    — nullable=false
   phone: string | null;
   dateOfBirth: string | null;
   gender: string | null;
   address: string | null;
-  avatar: string | null;           // User.avatar   â€” no nullable=false constraint
-  status: UserStatus;              // User.status   â€” nullable=false
-  specialty: string | null;        // Doctor.specialty â€” no nullable=false constraint
+  avatar: string | null;           // User.avatar   — no nullable=false constraint
+  status: UserStatus;              // User.status   — nullable=false
+  specialty: string | null;        // Doctor.specialty — no nullable=false constraint
   licenseNumber: string | null;
-  experienceYears: number;         // Doctor.experienceYears â€” nullable=false
-  monthlyTargetHours: number;      // Doctor.monthlyTargetHours â€” nullable=false
+  experienceYears: number;         // Doctor.experienceYears — nullable=false
+  monthlyTargetHours: number;      // Doctor.monthlyTargetHours — nullable=false
   departmentId: string | null;     // nullable FK
   departmentName: string | null;   // nullable FK via join
 }

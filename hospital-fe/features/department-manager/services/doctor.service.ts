@@ -25,7 +25,7 @@ export const departmentDoctorService = {
   async getDoctorById(id: string): Promise<DoctorDetail> {
     const res = await api.get<ApiResponse<DoctorResponse>>(`/doctors/${id.trim()}`);
     if (!res.data?.data) {
-      throw new Error("KhÃ´ng cÃ³ dá»¯ liá»‡u bÃ¡c sÄ© trong pháº£n há»“i tá»« mÃ¡y chá»§");
+      throw new Error("No doctor data in the server response");
     }
     return mapToDoctorDetail(res.data.data);
   },
@@ -84,7 +84,7 @@ export const departmentDoctorService = {
     );
 
     if (!res.data?.data) {
-      throw new Error("KhÃ´ng nháº­n Ä‘Æ°á»£c dá»¯ liá»‡u pháº£n há»“i tá»« mÃ¡y chá»§ sau khi cáº­p nháº­t");
+      throw new Error("No response data received from the server after update");
     }
     return res.data.data;
   },
