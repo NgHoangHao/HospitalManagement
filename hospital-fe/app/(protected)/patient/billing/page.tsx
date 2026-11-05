@@ -395,8 +395,9 @@ export default function BillingListPage() {
             <div className="overflow-y-auto space-y-3 flex-1 pr-1">
               {detailInvoice.payments && detailInvoice.payments.length > 0 ? (
                 detailInvoice.payments.map((payment, idx) => {
-                  const succeeded =
-                    payment.isSuccess ?? payment.success ?? true;
+                  const succeeded = Boolean(
+                    payment.isSuccess ?? payment.success
+                  );
                   return (
                     <div
                       key={payment.paymentId || idx}

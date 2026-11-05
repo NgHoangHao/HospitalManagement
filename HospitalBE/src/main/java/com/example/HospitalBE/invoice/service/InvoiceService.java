@@ -92,22 +92,17 @@ public class InvoiceService {
                 }
             }
         }
-
         final InvoiceStatus statusFilter = status;
-
         Specification<Invoice> specification = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.join("patient", JoinType.LEFT).get("userId"), patientId));
-
             if (statusFilter != null) {
                 predicates.add(cb.equal(root.get("status"), statusFilter));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
-
         Pageable pageable = org.springframework.data.domain.PageRequest.of(
                 request.getPage(), request.getSize(), Sort.by(Sort.Direction.DESC, "createdAt"));
-
         Page<Invoice> page = invoiceRepository.findAll(specification, pageable);
         List<InvoiceResponse> responses = invoiceMapper.toInvoiceResponseList(page.getContent());
         return PageResponse.from(page, responses, invoiceRepository.countByPatient_UserId(patientId));
