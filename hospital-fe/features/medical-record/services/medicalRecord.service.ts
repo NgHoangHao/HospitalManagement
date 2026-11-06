@@ -7,6 +7,9 @@ import {
   MedicalRecordSummary,
   MedicalRecordUpdatePayload,
   PageResponse,
+  PatientVisitHistory,
+  PrescriptionPayload,
+  PrescriptionResult,
 } from "../types";
 
 function extractApiError(error: unknown, fallback: string): string {
@@ -86,6 +89,27 @@ export const medicalRecordService = {
       return res.data.data;
     } catch (error) {
       throw new Error(extractApiError(error, "Failed to cancel the medical record"));
+    }
+  },
+
+  /** Saves the prescription through the dedicated prescription API. */
+  async createPrescription(payload: PrescriptionPayload): Promise<PrescriptionResult> {
+    try {
+      const res = await api.post<ApiResponse<PrescriptionResult>>("/prescriptions", payload);
+      return res.data.data;
+    } catch (error) {
+      throw new Error(extractApiError(error, "Failed to save the prescription"));
+    }
+  },
+
+  async getPatientHistory(patientId: string): Promise<PatientVisitHistory[]> {
+    try {
+      const res = await api.get<ApiResponse<PatientVisitHistory[]>>(
+        `/medical-records/patient/${patientId}`
+      );
+      return res.data.data ?? [];
+    } catch (error) {
+      throw new Error(extractApiError(error, "Failed to load the patient history"));
     }
   },
 

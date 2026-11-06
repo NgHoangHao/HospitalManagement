@@ -92,6 +92,14 @@ public class MedicalRecord {
     @EqualsAndHashCode.Exclude
     private List<TestResult> testResults = new ArrayList<>();
 
+    @Builder.Default
+    @OneToMany(mappedBy = "medicalRecord", cascade = CascadeType.ALL, orphanRemoval = true,
+            fetch = FetchType.LAZY)
+    @OrderBy("createdAt ASC")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<MedicalRecordServiceItem> services = new ArrayList<>();
+
     @OneToOne(mappedBy = "medicalRecord", cascade = CascadeType.ALL)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

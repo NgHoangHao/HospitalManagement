@@ -86,6 +86,9 @@ class MedicalRecordServiceTest {
     @Mock private PatientRepository patientRepository;
     @Mock private DoctorRepository doctorRepository;
     @Mock private UserRepository userRepository;
+    @Mock private com.example.HospitalBE.service.repository.ServiceRepository serviceRepository;
+    @Mock private com.example.HospitalBE.invoice.repository.InvoiceRepository invoiceRepository;
+    @Mock private com.example.HospitalBE.invoice.service.InvoiceService invoiceService;
     @Mock private MedicalRecordAccessService accessService;
 
     @Spy private MedicalRecordMapper medicalRecordMapper = Mappers.getMapper(MedicalRecordMapper.class);
@@ -129,6 +132,8 @@ class MedicalRecordServiceTest {
         when(medicalRecordRepository.existsByRecordCode(any())).thenReturn(false);
         when(medicalRecordRepository.countByRecordCodeStartingWith(any())).thenReturn(0L);
         when(userRepository.findById(any())).thenReturn(Optional.empty());
+        when(invoiceRepository.findByAppointmentAppointmentId(any())).thenReturn(Optional.empty());
+        when(invoiceRepository.existsByAppointmentAppointmentId(any())).thenReturn(false);
     }
 
     /**

@@ -27,6 +27,8 @@ import {
 import { doctorService } from '@/features/doctor/services/doctorService';
 import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
 import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
+import { PatientVisitHistory } from '@/features/medical-record/types';
+import { serviceService } from '@/features/admin/services/service.service';
 import {
   mockICD10Codes,
   mockMedicines,
@@ -43,6 +45,13 @@ import {
 
 interface PageProps {
   params: Promise<{ ticketId: string }>;
+}
+
+/** Minimal shape of a billable hospital service used by the consultation desk. */
+interface HospitalServiceOption {
+  serviceId: string;
+  serviceName: string;
+  price: number;
 }
 
 export default function DoctorConsultationDetailPage({ params }: PageProps) {
@@ -80,6 +89,12 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   // Lab Orders
   const [selectedLabIds, setSelectedLabIds] = useState<string[]>([]);
 
+  // Real hospital services (billed on the invoice) and the patient's past visits.
+  const [availableServices, setAvailableServices] = useState<HospitalServiceOption[]>([]);
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [patientHistory, setPatientHistory] = useState<PatientVisitHistory[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(true);
+
   // Prescriptions
   const [prescriptions, setPrescriptions] = useState<PrescribedMedicine[]>([]);
   const [medSearch, setMedSearch] = useState('');
@@ -102,6 +117,29 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   const [recordError, setRecordError] = useState<string | null>(null);
   const [savedRecordCode, setSavedRecordCode] = useState<string | null>(null);
   const [existingRecordCode, setExistingRecordCode] = useState<string | null>(null);
+
+  // Billable services and the patient's previous visits (history + services + prescriptions).
+  const loadPatientContext = async (patientId: string) => {
+    try {
+      const services = await serviceService.getAllServices();
+      setAvailableServices(
+        (services ?? [])
+          .filter((service) => service.isActive)
+          .map((service) => ({
+            serviceId: service.serviceId,
+            serviceName: service.serviceName,
+            price: Number(service.price ?? 0),
+          }))
+      );
+    } catch {
+      setAvailableServices([]);
+    }
+    try {
+      setPatientHistory(await medicalRecordService.getPatientHistory(patientId));
+    } catch {
+      setPatientHistory([]);
+    }
+  };
 
   // Load the ticket from the doctor's real queue: every ticket is an appointment.
   useEffect(() => {
@@ -126,6 +164,9 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         setExistingRecordCode(found.recordCode);
         if (found.status === 'COMPLETED') {
           setIsCompleted(true);
+        }
+        if (found.patientId) {
+          void loadPatientContext(found.patientId);
         }
       } catch (error) {
         if (!cancelled) {
@@ -253,6 +294,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
       const record = await medicalRecordService.create({
         appointmentId: patient.ticketId,
         visitDate: new Date().toISOString(),
+        serviceIds: selectedServiceIds.length > 0 ? selectedServiceIds : undefined,
         symptoms: [chiefComplaint, symptomsHistory].filter(Boolean).join('\n\n') || undefined,
         clinicalFindings: [physicalExam, vitalsSummary].filter(Boolean).join('\n\n') || undefined,
         diagnosis:
@@ -273,6 +315,30 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             .join('\n') || undefined,
         notes: doctorNotes || undefined,
       });
+
+      // Prescriptions go through the dedicated prescription API (owned by the medical
+      // record module), not through the record payload.
+      if (prescriptions.length > 0) {
+        try {
+          await medicalRecordService.createPrescription({
+            medicalId: record.recordId,
+            prescriptionDetail: prescriptions.map((item) => ({
+              medicineName: item.name,
+              quantity: item.quantity > 0 ? item.quantity : 1,
+              instruction:
+                [item.dosage, item.frequency, item.durationDays ? `${item.durationDays} days` : null]
+                  .filter(Boolean)
+                  .join(' - ') || undefined,
+            })),
+          });
+        } catch (error) {
+          setRecordError(
+            `Medical record saved, but the prescription could not be stored: ${
+              error instanceof Error ? error.message : "unknown error"
+            }`
+          );
+        }
+      }
 
       // Signing the visit also confirms the record, so the doctor does not have to open
       // Medical Records and confirm it a second time.
@@ -394,6 +460,115 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             Open record
           </Link>
         </div>
+      )}
+
+      {/* Patient history: previous visits, services and prescriptions */}
+      {patientHistory.length > 0 && (
+        <section className="rounded-2xl border border-border bg-card shadow-xs">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen((open) => !open)}
+            className="flex w-full items-center justify-between px-5 py-3 text-left"
+          >
+            <span className="text-sm font-bold text-foreground">
+              Visit history ({patientHistory.length})
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {historyOpen ? 'Hide' : 'Show'}
+            </span>
+          </button>
+
+          {historyOpen && (
+            <div className="space-y-3 border-t border-border px-5 py-4">
+              {patientHistory.map((visit) => (
+                <article key={visit.recordId} className="rounded-xl border border-border p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-foreground">
+                        {visit.visitDate ? new Date(visit.visitDate).toLocaleDateString('vi-VN') : '—'}
+                        {' · '}
+                        {visit.doctorName ?? 'Unknown doctor'}
+                        {visit.departmentName ? ` · ${visit.departmentName}` : ''}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {visit.recordCode ?? visit.recordId.slice(0, 8)} · {visit.status}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                      {visit.testResultCount} test result(s)
+                    </span>
+                  </div>
+
+                  {visit.diagnosis && (
+                    <p className="mt-2 text-xs text-foreground">
+                      <span className="font-semibold">Diagnosis: </span>
+                      {visit.diagnosis}
+                    </p>
+                  )}
+
+                  {visit.services.length > 0 && (
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      <span className="font-semibold text-foreground">Services: </span>
+                      {visit.services.map((service) => service.serviceName).filter(Boolean).join(', ')}
+                    </p>
+                  )}
+
+                  {visit.prescriptions.length > 0 && (
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      <span className="font-semibold text-foreground">Prescriptions: </span>
+                      {visit.prescriptions.map((item) => item.medicineName).join(', ')}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Billable services performed in this visit */}
+      {availableServices.length > 0 && !isCompleted && (
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <h3 className="text-sm font-bold text-foreground">
+            Services performed ({selectedServiceIds.length})
+          </h3>
+          <p className="mb-3 text-[11px] text-muted-foreground">
+            Selected services are recorded on the medical record and billed on the invoice.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {availableServices.map((service) => {
+              const checked = selectedServiceIds.includes(service.serviceId);
+              return (
+                <label
+                  key={service.serviceId}
+                  className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                    checked ? 'border-teal-400 bg-teal-50' : 'border-border'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setSelectedServiceIds((prev) =>
+                          prev.includes(service.serviceId)
+                            ? prev.filter((id) => id !== service.serviceId)
+                            : [...prev, service.serviceId]
+                        )
+                      }
+                    />
+                    {service.serviceName}
+                  </span>
+                  <span className="font-semibold text-muted-foreground">
+                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                      service.price
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* Success Modal / Banner */}

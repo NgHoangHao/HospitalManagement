@@ -9,6 +9,7 @@ import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordUpdateReque
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.RecordResponse;
+import com.example.HospitalBE.medicalrecord.dto.response.PatientVisitHistoryResponse;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -72,6 +73,13 @@ public class MedicalRecordController {
                                                      @Valid @RequestBody CancelRequest request) {
         return ApiResponse.success(HttpStatus.OK.value(), "Medical record cancelled successfully",
                 medicalRecordService.cancel(id, request));
+    }
+
+    @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
+    @GetMapping("/patient/{patientId}")
+    public ApiResponse<List<PatientVisitHistoryResponse>> getPatientHistory(@PathVariable UUID patientId) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Patient history fetched successfully",
+                medicalRecordService.getPatientHistory(patientId));
     }
 
     @PreAuthorize("hasRole('PATIENT')")

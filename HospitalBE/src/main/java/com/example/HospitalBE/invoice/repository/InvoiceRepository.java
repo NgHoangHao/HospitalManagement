@@ -41,6 +41,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>,
 
     long countByPatient_UserId(UUID patientId);
 
+    boolean existsByAppointmentAppointmentId(UUID appointmentId);
+
+    Optional<Invoice> findByAppointmentAppointmentId(UUID appointmentId);
+
     /**
      * Loads the invoice with its service lines. {@code payments} is intentionally NOT
      * fetched here: Hibernate cannot join-fetch two List collections at once

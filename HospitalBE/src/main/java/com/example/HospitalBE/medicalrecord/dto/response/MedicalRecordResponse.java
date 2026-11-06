@@ -40,5 +40,9 @@ public class MedicalRecordResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private List<TestResultResponse> testResults = new ArrayList<>();
+    private List<PatientVisitHistoryResponse.ServiceEntry> services = new ArrayList<>();
+    private List<PatientVisitHistoryResponse.PrescriptionEntry> prescriptions = new ArrayList<>();
+    private UUID invoiceId;
+    private String invoiceCode;
     private List<MedicalRecordHistoryResponse> history = new ArrayList<>();
 }
