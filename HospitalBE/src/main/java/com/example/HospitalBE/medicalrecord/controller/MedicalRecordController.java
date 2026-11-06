@@ -26,7 +26,7 @@ public class MedicalRecordController {
 
     private final MedicalRecordService medicalRecordService;
 
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public ApiResponse<MedicalRecordResponse> create(@Valid @RequestBody MedicalRecordCreateRequest request) {

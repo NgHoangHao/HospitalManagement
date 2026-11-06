@@ -19,6 +19,7 @@ import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
 import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
 import com.example.HospitalBE.medicalrecord.enums.TestStatus;
+import com.example.HospitalBE.utils.FileStorageService;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -57,6 +58,7 @@ public class TestResultService {
     private final MedicalRecordService medicalRecordService;
     private final MedicalRecordAccessService accessService;
     private final TestResultMapper testResultMapper;
+    private final FileStorageService fileStorageService;
 
     // ------------------------------------------------------------------ create
 
@@ -71,12 +73,18 @@ public class TestResultService {
             throw new AppException(ErrorCode.TEST_RESULT_ITEM_REQUIRED);
         }
 
+        String testResultUrl = null;
+        if (request.getImage() != null && !request.getImage().isEmpty()) {
+            testResultUrl = fileStorageService.saveFile(request.getImage());
+        }
+
         TestResult result = TestResult.builder()
                 .medicalRecord(record)
                 .testType(request.getTestType())
                 .testName(request.getTestName())
                 .testDate(request.getTestDate() != null ? request.getTestDate() : LocalDateTime.now())
                 .interpretation(request.getInterpretation())
+                .testResultUrl(testResultUrl)
                 .status(TestStatus.DRAFT)
                 .performedBy(accessService.currentUserId())
                 .items(new ArrayList<>())

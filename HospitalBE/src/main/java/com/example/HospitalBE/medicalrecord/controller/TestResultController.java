@@ -5,13 +5,17 @@ import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.common.response.ApiResponse;
 import com.example.HospitalBE.medicalrecord.dto.request.CancelRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultCreateRequest;
+import com.example.HospitalBE.medicalrecord.dto.request.TestResultItemRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultUpdateRequest;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
 import com.example.HospitalBE.medicalrecord.service.TestResultService;
+import com.example.HospitalBE.utils.WebDataBinderUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
@@ -25,10 +29,15 @@ public class TestResultController {
 
     private final TestResultService testResultService;
 
+    @InitBinder
+    public void initBinder(WebDataBinder binder) {
+        WebDataBinderUtil.registerJsonListEditor(binder, "items", TestResultItemRequest.class);
+    }
+
     @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping
-    public ApiResponse<TestResultResponse> create(@Valid @RequestBody TestResultCreateRequest request) {
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<TestResultResponse> create(@Valid @ModelAttribute TestResultCreateRequest request) {
         return ApiResponse.success(HttpStatus.CREATED.value(), "Test result created successfully",
                 testResultService.create(request));
     }
