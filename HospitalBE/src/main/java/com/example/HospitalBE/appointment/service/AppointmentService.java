@@ -440,6 +440,56 @@ public class AppointmentService {
                         date.plusDays(1).atStartOfDay()));
     }
 
+    /**
+     * Paginated view of the appointments of one department.
+     *
+     * <p>A department can hold thousands of patients, so the page is sliced and counted in the
+     * database first; the detailed rows (patient, doctor, room, department) are then loaded for
+     * the ids of that page only, keeping the previous queue order.</p>
+     *
+     * @param date optional day filter; {@code null} means every date of the department
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<DepartmentAppointmentResponse> getAppointmentPageByDepartment(
+            UUID departmentId, LocalDate date, PageRequest request) {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(),
+                request.getSize(),
+                Sort.by(Sort.Direction.ASC, "queueNumber")
+                        .and(Sort.by(Sort.Direction.ASC, "startTime")));
+
+        Page<UUID> idPage = date == null
+                ? appointmentRepository.findPageIdsByDepartment(departmentId, pageable)
+                : appointmentRepository.findPageIdsByDepartmentAndDate(
+                        departmentId,
+                        date.atStartOfDay(),
+                        date.plusDays(1).atStartOfDay(),
+                        pageable);
+        List<Appointment> appointments = List.of();
+        if (!idPage.getContent().isEmpty()) {
+            Map<UUID, Appointment> detailedById = appointmentRepository
+                    .findAllByIdsWithDetails(idPage.getContent())
+                    .stream()
+                    .collect(Collectors.toMap(
+                            Appointment::getAppointmentId, Function.identity(), (a1, a2) -> a1));
+            appointments = idPage.getContent().stream()
+                    .map(detailedById::get)
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+        return PageResponse.from(idPage, appointmentMapper.toDepartmentAppointmentResponseList(appointments));
+    }
+
+    /**
+     * Appointments of one patient inside one department, newest first.
+     */
+    @Transactional(readOnly = true)
+    public List<DepartmentAppointmentResponse> getAppointmentsByDepartmentAndPatient(
+            UUID departmentId, UUID patientId) {
+        return appointmentMapper.toDepartmentAppointmentResponseList(
+                appointmentRepository.findAllByDepartmentIdAndPatientId(departmentId, patientId));
+    }
+
     private AppointmentResponse executeConfirmAndCreateAppointment(
             String slotId,
             String slotKey,

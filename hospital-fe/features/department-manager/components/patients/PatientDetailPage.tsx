@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 
 import { DepartmentManagerPageShell } from "@/features/department-manager/components/layout/DepartmentManagerPageShell";
-import { useDepartmentPatientQueue } from "@/features/department-manager/hooks/useDepartmentPatientQueue";
+import { useDepartmentPatientAppointments } from "@/features/department-manager/hooks/useDepartmentPatientQueue";
+import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { DepartmentPatientQueueItem } from "@/features/department-manager/types/patient-queue";
 
 const PATIENTS_LIST_PATH = "/department-manager/patient-management";
@@ -41,8 +42,8 @@ function formatDate(value: string | null): string {
 function formatGender(gender: string | null): string {
   if (!gender) return "(Not updated)";
   const upper = gender.toUpperCase();
-  if (upper === "MALE") return "Nam";
-  if (upper === "FEMALE") return "Nữ";
+  if (upper === "MALE") return "Male";
+  if (upper === "FEMALE") return "Female";
   if (upper === "OTHER") return "Other";
   return gender;
 }
@@ -88,14 +89,18 @@ export function PatientDetailPage() {
   const params = useParams();
   const patientId = (params?.id as string) || "";
 
-  // A patient is reachable from this screen only through its appointments in the caller's
-  // department, so the whole list is queried and filtered by patient id.
-  const { data, isLoading, isError } = useDepartmentPatientQueue();
+  const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
+  const departmentId = currentUser?.data?.departmentId ?? null;
 
-  const appointments = useMemo(
-    () => (data ?? []).filter((item) => item.patientId === patientId),
-    [data, patientId]
+  // A patient is reachable from this screen only through its appointments in the caller's
+  // department. The backend resolves that patient's department appointments directly, so the
+  // screen does not depend on the paginated queue.
+  const { data, isLoading, isError } = useDepartmentPatientAppointments(
+    departmentId ?? undefined,
+    patientId
   );
+
+  const appointments = useMemo(() => data ?? [], [data]);
 
   const patient = appointments[0];
 
@@ -107,8 +112,9 @@ export function PatientDetailPage() {
     [appointments]
   );
 
-  const isLoadingState = isLoading;
-  const notFound = !isLoading && !isError && !patient;
+  const noDepartment = !isUserLoading && Boolean(currentUser) && !departmentId;
+  const isLoadingState = isLoading && !noDepartment;
+  const notFound = !isLoadingState && !isError && !patient;
 
   return (
     <DepartmentManagerPageShell>
@@ -188,7 +194,7 @@ export function PatientDetailPage() {
               </div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold text-primary">
                 <Hash className="h-3.5 w-3.5" />
-                STT {patient.queueNumber ?? "—"}
+                No. {patient.queueNumber ?? "—"}
               </div>
             </div>
 
