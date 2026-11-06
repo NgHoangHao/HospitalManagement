@@ -21,7 +21,6 @@ public class TestResultResponse {
     private String unit;
     private String normalRange;
     private String interpretation;
-    /** Derived summary of the items, kept for compatibility with the legacy single-value field. */
     private String result;
     private TestStatus status;
     private UUID performedBy;
