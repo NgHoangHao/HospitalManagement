@@ -293,11 +293,22 @@ class MedicalRecordApiTest {
         @DisplayName("POST returns 201 and binds the item list")
         void create() throws Exception {
             when(testResultServiceMock.create(any())).thenReturn(resultResponse(TestStatus.DRAFT));
+            org.springframework.mock.web.MockMultipartFile imageFile =
+                    new org.springframework.mock.web.MockMultipartFile(
+                            "image", "test.png", MediaType.IMAGE_PNG_VALUE, "img".getBytes());
 
-            mockMvc.perform(post("/api/v1/test-results")
-                            .with(asDoctor())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(createResultJson()))
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .multipart("/api/v1/test-results")
+                            .file(imageFile)
+                            .param("medicalRecordId", RECORD_ID.toString())
+                            .param("testType", "CBC")
+                            .param("testName", "Complete Blood Count")
+                            .param("items[0].name", "Hemoglobin")
+                            .param("items[0].value", "13.5")
+                            .param("items[0].unit", "g/dL")
+                            .param("items[0].referenceRange", "13-17")
+                            .param("items[0].flag", "NORMAL")
+                            .with(asDoctor()))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.testResultId").value(RESULT_ID.toString()))
                     .andExpect(jsonPath("$.data.status").value("DRAFT"));
@@ -315,14 +326,43 @@ class MedicalRecordApiTest {
         }
 
         @Test
+        @DisplayName("POST binds JSON string items from Swagger multipart form")
+        void createWithSwaggerJsonStringItems() throws Exception {
+            when(testResultServiceMock.create(any())).thenReturn(resultResponse(TestStatus.DRAFT));
+            org.springframework.mock.web.MockMultipartFile imageFile =
+                    new org.springframework.mock.web.MockMultipartFile(
+                            "image", "test.png", MediaType.IMAGE_PNG_VALUE, "img".getBytes());
+
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .multipart("/api/v1/test-results")
+                            .file(imageFile)
+                            .param("medicalRecordId", RECORD_ID.toString())
+                            .param("testType", "CBC")
+                            .param("testName", "Complete Blood Count")
+                            .param("items", "{\"name\":\"Hemoglobin\",\"value\":\"13.5\",\"unit\":\"g/dL\",\"referenceRange\":\"13-17\",\"flag\":\"NORMAL\"}")
+                            .with(asDoctor()))
+                    .andExpect(status().isCreated());
+
+            ArgumentCaptor<TestResultCreateRequest> captor =
+                    ArgumentCaptor.forClass(TestResultCreateRequest.class);
+            verify(testResultServiceMock).create(captor.capture());
+            assertEquals(1, captor.getValue().getItems().size());
+            assertEquals("Hemoglobin", captor.getValue().getItems().get(0).getName());
+        }
+
+        @Test
         @DisplayName("create without items is rejected")
         void createWithoutItems() throws Exception {
-            mockMvc.perform(post("/api/v1/test-results")
-                            .with(asDoctor())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                {"medicalRecordId":"%s","testName":"CBC","items":[]}
-                                """.formatted(RECORD_ID)))
+            org.springframework.mock.web.MockMultipartFile imageFile =
+                    new org.springframework.mock.web.MockMultipartFile(
+                            "image", "test.png", MediaType.IMAGE_PNG_VALUE, "img".getBytes());
+
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .multipart("/api/v1/test-results")
+                            .file(imageFile)
+                            .param("medicalRecordId", RECORD_ID.toString())
+                            .param("testName", "CBC")
+                            .with(asDoctor()))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(
                             org.hamcrest.Matchers.containsString("At least one test result item is required")));
@@ -333,13 +373,18 @@ class MedicalRecordApiTest {
         @Test
         @DisplayName("create without a test name is rejected")
         void createWithoutName() throws Exception {
-            mockMvc.perform(post("/api/v1/test-results")
-                            .with(asDoctor())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                {"medicalRecordId":"%s","testName":"",
-                                 "items":[{"name":"HGB","value":"13"}]}
-                                """.formatted(RECORD_ID)))
+            org.springframework.mock.web.MockMultipartFile imageFile =
+                    new org.springframework.mock.web.MockMultipartFile(
+                            "image", "test.png", MediaType.IMAGE_PNG_VALUE, "img".getBytes());
+
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .multipart("/api/v1/test-results")
+                            .file(imageFile)
+                            .param("medicalRecordId", RECORD_ID.toString())
+                            .param("testName", "")
+                            .param("items[0].name", "HGB")
+                            .param("items[0].value", "13")
+                            .with(asDoctor()))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(
                             org.hamcrest.Matchers.containsString("Test name must not be blank")));
@@ -440,10 +485,18 @@ class MedicalRecordApiTest {
         @Test
         @DisplayName("a patient cannot create, verify or cancel test results")
         void patientCannotManageTestResults() throws Exception {
-            mockMvc.perform(post("/api/v1/test-results")
-                            .with(asPatient())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(createResultJson()))
+            org.springframework.mock.web.MockMultipartFile imageFile =
+                    new org.springframework.mock.web.MockMultipartFile(
+                            "image", "test.png", MediaType.IMAGE_PNG_VALUE, "img".getBytes());
+
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .multipart("/api/v1/test-results")
+                            .file(imageFile)
+                            .param("medicalRecordId", RECORD_ID.toString())
+                            .param("testName", "CBC")
+                            .param("items[0].name", "Hemoglobin")
+                            .param("items[0].value", "13.5")
+                            .with(asPatient()))
                     .andExpect(status().isForbidden());
             mockMvc.perform(post("/api/v1/test-results/{id}/verify", RESULT_ID).with(asPatient()))
                     .andExpect(status().isForbidden());

@@ -25,6 +25,7 @@ import com.example.HospitalBE.medicalrecord.enums.TestResultItemFlag;
 import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.user.entity.User;
+import com.example.HospitalBE.utils.FileStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -75,6 +76,7 @@ class TestResultServiceTest {
     @Mock private TestResultHistoryRepository testResultHistoryRepository;
     @Mock private MedicalRecordService medicalRecordService;
     @Mock private MedicalRecordAccessService accessService;
+    @Mock private FileStorageService fileStorageService;
 
     @Spy private TestResultMapper testResultMapper = Mappers.getMapper(TestResultMapper.class);
 

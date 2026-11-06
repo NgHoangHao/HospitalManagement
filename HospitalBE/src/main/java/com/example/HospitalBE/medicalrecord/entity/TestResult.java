@@ -49,6 +49,9 @@ public class TestResult {
     @Column(length = 1000)
     private String interpretation;
 
+    @Column(name = "test_result_url", nullable = false)
+    private String testResultUrl;
+
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private TestStatus status;

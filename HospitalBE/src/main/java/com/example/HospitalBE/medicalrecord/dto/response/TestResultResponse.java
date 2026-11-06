@@ -21,6 +21,7 @@ public class TestResultResponse {
     private String unit;
     private String normalRange;
     private String interpretation;
+    private String testResultUrl;
     private String result;
     private TestStatus status;
     private UUID performedBy;
