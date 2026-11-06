@@ -13,6 +13,7 @@ import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordCreateReque
 import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordUpdateRequest;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryResponse;
+import com.example.HospitalBE.medicalrecord.dto.response.RecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
 import com.example.HospitalBE.medicalrecord.mapper.MedicalRecordMapper;
 import com.example.HospitalBE.medicalrecord.mapper.TestResultMapper;
@@ -255,6 +256,49 @@ public class MedicalRecordService {
         MedicalRecord record = medicalRecordRepository.findDetailByIdAndPatient(recordId, patientId)
                 .orElseThrow(() -> new AppException(ErrorCode.MEDICAL_RECORD_NOT_FOUND));
         return toResponseWithRelations(record);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<RecordResponse> getListMedicalRecordByPatient(PageRequest request, UUID patientId) {
+        String statusValue = request.getStatus();
+        MedicalRecordStatus status = null;
+        if (statusValue != null && !statusValue.isBlank() && !"ALL".equalsIgnoreCase(statusValue.trim())) {
+            try {
+                status = MedicalRecordStatus.valueOf(statusValue.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new AppException(ErrorCode.INVALID_RECORD_STATUS);
+            }
+        }
+
+        String keyword = request.getSearch() == null || request.getSearch().isBlank()
+                ? null : request.getSearch().trim().toLowerCase(Locale.ROOT);
+
+        final MedicalRecordStatus statusFilter = status;
+        Specification<MedicalRecord> specification = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.join("patient", JoinType.LEFT).get("userId"), patientId));
+            if (statusFilter != null) {
+                predicates.add(cb.equal(root.get("status"), statusFilter));
+            }
+            if (keyword != null) {
+                Join<Object, Object> doctor = root.join("doctor", JoinType.LEFT);
+                Join<Object, Object> doctorUser = doctor.join("user", JoinType.LEFT);
+                String pattern = "%" + keyword + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("recordCode")), pattern),
+                        cb.like(cb.lower(root.get("diagnosis")), pattern),
+                        cb.like(cb.lower(doctorUser.get("fullName")), pattern)));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort.Direction direction = "ASC".equals(request.getSortDirection())
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(), request.getSize(), Sort.by(direction, "visitDate"));
+        Page<MedicalRecord> page = medicalRecordRepository.findAll(specification, pageable);
+        List<RecordResponse> responses = medicalRecordMapper.toRecordResponseList(page.getContent());
+        return PageResponse.from(page, responses, medicalRecordRepository.countByPatient_UserId(patientId));
     }
 
     // ------------------------------------------------------------------ update

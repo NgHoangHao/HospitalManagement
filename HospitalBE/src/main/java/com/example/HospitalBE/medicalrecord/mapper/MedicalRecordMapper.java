@@ -5,6 +5,7 @@ import com.example.HospitalBE.medicalrecord.entity.MedicalRecordHistory;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordHistoryResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryResponse;
+import com.example.HospitalBE.medicalrecord.dto.response.RecordResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -44,4 +45,11 @@ public interface MedicalRecordMapper {
     MedicalRecordHistoryResponse toHistoryResponse(MedicalRecordHistory history);
 
     List<MedicalRecordHistoryResponse> toHistoryResponseList(List<MedicalRecordHistory> histories);
+
+    @Mapping(target = "doctorName", source = "doctor.user.fullName")
+    @Mapping(target = "departmentName", source = "doctor.department.departmentName")
+    @Mapping(target = "appointmentId", source = "appointment.appointmentId")
+    RecordResponse toRecordResponse(MedicalRecord record);
+
+    List<RecordResponse> toRecordResponseList(List<MedicalRecord> records);
 }

@@ -18,6 +18,8 @@ public class PrescriptionDetail {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "prescription_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Prescription prescription;
 
     @Column(name = "medicine_name",columnDefinition ="nvarchar(255)")
