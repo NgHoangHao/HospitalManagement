@@ -1,4 +1,4 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.medicalrecord.entity;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -19,6 +19,8 @@ public class Prescription {
 
     @OneToOne
     @JoinColumn(name = "record_id", nullable = false, unique = true)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private MedicalRecord medicalRecord;
 
     @Column(nullable = false, updatable = false)
@@ -27,8 +29,11 @@ public class Prescription {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "prescription", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<PrescriptionDetail> details;
+    @Builder.Default
+    @OneToMany(mappedBy = "prescription", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<PrescriptionDetail> details = new java.util.ArrayList<>();
 
     @PrePersist
     protected void onCreate() {

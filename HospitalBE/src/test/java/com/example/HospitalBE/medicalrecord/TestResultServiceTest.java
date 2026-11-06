@@ -15,16 +15,17 @@ import com.example.HospitalBE.medicalrecord.repository.TestResultRepository;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordService;
 import com.example.HospitalBE.medicalrecord.service.TestResultService;
-import com.example.HospitalBE.model.entity.MedicalRecord;
-import com.example.HospitalBE.model.entity.TestResult;
-import com.example.HospitalBE.model.entity.TestResultHistory;
-import com.example.HospitalBE.model.entity.TestResultItem;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
-import com.example.HospitalBE.model.enums.record.RecordAuditAction;
-import com.example.HospitalBE.model.enums.record.TestResultItemFlag;
-import com.example.HospitalBE.model.enums.record.TestStatus;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.TestResultItemFlag;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.user.entity.User;
+import com.example.HospitalBE.utils.FileStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -75,6 +76,7 @@ class TestResultServiceTest {
     @Mock private TestResultHistoryRepository testResultHistoryRepository;
     @Mock private MedicalRecordService medicalRecordService;
     @Mock private MedicalRecordAccessService accessService;
+    @Mock private FileStorageService fileStorageService;
 
     @Spy private TestResultMapper testResultMapper = Mappers.getMapper(TestResultMapper.class);
 

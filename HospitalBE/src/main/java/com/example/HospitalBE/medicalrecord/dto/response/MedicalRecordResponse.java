@@ -1,7 +1,7 @@
 package com.example.HospitalBE.medicalrecord.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -29,7 +29,6 @@ public class MedicalRecordResponse {
     private String clinicalFindings;
     private String diagnosis;
     private String treatmentPlan;
-    /** Legacy value still returned for compatibility with older records. */
     private String treatment;
     private String notes;
     private MedicalRecordStatus status;
@@ -41,5 +40,9 @@ public class MedicalRecordResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private List<TestResultResponse> testResults = new ArrayList<>();
+    private List<PatientVisitHistoryResponse.ServiceEntry> services = new ArrayList<>();
+    private List<PatientVisitHistoryResponse.PrescriptionEntry> prescriptions = new ArrayList<>();
+    private UUID invoiceId;
+    private String invoiceCode;
     private List<MedicalRecordHistoryResponse> history = new ArrayList<>();
 }

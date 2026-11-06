@@ -8,17 +8,19 @@ import com.example.HospitalBE.medicalrecord.dto.request.CancelRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultCreateRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultItemRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultUpdateRequest;
+import com.example.HospitalBE.medicalrecord.dto.response.ResultResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
 import com.example.HospitalBE.medicalrecord.mapper.TestResultMapper;
 import com.example.HospitalBE.medicalrecord.repository.TestResultHistoryRepository;
 import com.example.HospitalBE.medicalrecord.repository.TestResultRepository;
-import com.example.HospitalBE.model.entity.MedicalRecord;
-import com.example.HospitalBE.model.entity.TestResult;
-import com.example.HospitalBE.model.entity.TestResultHistory;
-import com.example.HospitalBE.model.entity.TestResultItem;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
-import com.example.HospitalBE.model.enums.record.RecordAuditAction;
-import com.example.HospitalBE.model.enums.record.TestStatus;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
+import com.example.HospitalBE.utils.FileStorageService;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -57,6 +59,7 @@ public class TestResultService {
     private final MedicalRecordService medicalRecordService;
     private final MedicalRecordAccessService accessService;
     private final TestResultMapper testResultMapper;
+    private final FileStorageService fileStorageService;
 
     // ------------------------------------------------------------------ create
 
@@ -71,12 +74,18 @@ public class TestResultService {
             throw new AppException(ErrorCode.TEST_RESULT_ITEM_REQUIRED);
         }
 
+        String testResultUrl = null;
+        if (request.getImage() != null && !request.getImage().isEmpty()) {
+            testResultUrl = fileStorageService.saveFile(request.getImage());
+        }
+
         TestResult result = TestResult.builder()
                 .medicalRecord(record)
                 .testType(request.getTestType())
                 .testName(request.getTestName())
                 .testDate(request.getTestDate() != null ? request.getTestDate() : LocalDateTime.now())
                 .interpretation(request.getInterpretation())
+                .testResultUrl(testResultUrl)
                 .status(TestStatus.DRAFT)
                 .performedBy(accessService.currentUserId())
                 .items(new ArrayList<>())
@@ -190,6 +199,19 @@ public class TestResultService {
     @Transactional(readOnly = true)
     public List<TestResultResponse> getMyRecordResults(UUID recordId) {
         return getByRecord(recordId, true);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResultResponse> getResultByMedicalRecordId(UUID medicalRecordId) {
+        MedicalRecord record = medicalRecordService.requireRecord(medicalRecordId);
+        if (accessService.hasAuthority(MedicalRecordAccessService.PATIENT_AUTHORITY)) {
+            accessService.requirePatientAccess(record);
+        } else {
+            accessService.requireReadAccess(record);
+        }
+        return testResultRepository.findAllByRecordWithItems(medicalRecordId).stream()
+                .map(this::toResultResponse)
+                .collect(Collectors.toList());
     }
 
     // ------------------------------------------------------------------ update
@@ -329,6 +351,13 @@ public class TestResultService {
                 result.getItems() == null ? List.of() : result.getItems()));
         response.setHistory(testResultMapper.toHistoryResponseList(
                 testResultHistoryRepository.findByTestResultIdOrderByCreatedAtAsc(result.getTestResultId())));
+        return response;
+    }
+
+    private ResultResponse toResultResponse(TestResult result) {
+        ResultResponse response = testResultMapper.toResultResponse(result);
+        response.setItems(testResultMapper.toItemResponseList(
+                result.getItems() == null ? List.of() : result.getItems()));
         return response;
     }
 

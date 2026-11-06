@@ -1,6 +1,6 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.medicalrecord.entity;
 
-import com.example.HospitalBE.model.enums.record.TestStatus;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import lombok.*;
 import jakarta.persistence.*;
 
@@ -48,6 +48,9 @@ public class TestResult {
 
     @Column(length = 1000)
     private String interpretation;
+
+    @Column(name = "test_result_url", nullable = false)
+    private String testResultUrl;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)

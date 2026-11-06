@@ -1,7 +1,7 @@
 package com.example.HospitalBE.medicalrecord.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.example.HospitalBE.model.enums.record.TestStatus;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -21,7 +21,7 @@ public class TestResultResponse {
     private String unit;
     private String normalRange;
     private String interpretation;
-    /** Derived summary of the items, kept for compatibility with the legacy single-value field. */
+    private String testResultUrl;
     private String result;
     private TestStatus status;
     private UUID performedBy;

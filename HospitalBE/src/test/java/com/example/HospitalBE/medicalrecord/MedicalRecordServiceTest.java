@@ -20,13 +20,13 @@ import com.example.HospitalBE.medicalrecord.repository.TestResultHistoryReposito
 import com.example.HospitalBE.medicalrecord.repository.TestResultRepository;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordService;
-import com.example.HospitalBE.model.entity.MedicalRecord;
-import com.example.HospitalBE.model.entity.MedicalRecordHistory;
-import com.example.HospitalBE.model.entity.TestResult;
-import com.example.HospitalBE.model.entity.TestResultHistory;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
-import com.example.HospitalBE.model.enums.record.RecordAuditAction;
-import com.example.HospitalBE.model.enums.record.TestStatus;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecordHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
@@ -86,6 +86,9 @@ class MedicalRecordServiceTest {
     @Mock private PatientRepository patientRepository;
     @Mock private DoctorRepository doctorRepository;
     @Mock private UserRepository userRepository;
+    @Mock private com.example.HospitalBE.service.repository.ServiceRepository serviceRepository;
+    @Mock private com.example.HospitalBE.invoice.repository.InvoiceRepository invoiceRepository;
+    @Mock private com.example.HospitalBE.invoice.service.InvoiceService invoiceService;
     @Mock private MedicalRecordAccessService accessService;
 
     @Spy private MedicalRecordMapper medicalRecordMapper = Mappers.getMapper(MedicalRecordMapper.class);
@@ -129,6 +132,8 @@ class MedicalRecordServiceTest {
         when(medicalRecordRepository.existsByRecordCode(any())).thenReturn(false);
         when(medicalRecordRepository.countByRecordCodeStartingWith(any())).thenReturn(0L);
         when(userRepository.findById(any())).thenReturn(Optional.empty());
+        when(invoiceRepository.findByAppointmentAppointmentId(any())).thenReturn(Optional.empty());
+        when(invoiceRepository.existsByAppointmentAppointmentId(any())).thenReturn(false);
     }
 
     /**

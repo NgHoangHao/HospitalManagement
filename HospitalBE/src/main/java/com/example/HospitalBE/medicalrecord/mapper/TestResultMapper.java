@@ -1,11 +1,12 @@
 package com.example.HospitalBE.medicalrecord.mapper;
 
+import com.example.HospitalBE.medicalrecord.dto.response.ResultResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultHistoryResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultItemResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
-import com.example.HospitalBE.model.entity.TestResult;
-import com.example.HospitalBE.model.entity.TestResultHistory;
-import com.example.HospitalBE.model.entity.TestResultItem;
+import com.example.HospitalBE.medicalrecord.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -22,6 +23,11 @@ public interface TestResultMapper {
     @Mapping(target = "items", ignore = true)
     @Mapping(target = "history", ignore = true)
     TestResultResponse toResponse(TestResult testResult);
+
+    @Mapping(target = "medicalRecordId", source = "medicalRecord.recordId")
+    @Mapping(target = "recordCode", source = "medicalRecord.recordCode")
+    @Mapping(target = "items", ignore = true)
+    ResultResponse toResultResponse(TestResult testResult);
 
     TestResultItemResponse toItemResponse(TestResultItem item);
 

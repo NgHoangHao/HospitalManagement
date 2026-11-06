@@ -1,6 +1,6 @@
 package com.example.HospitalBE.medicalrecord.repository;
 
-import com.example.HospitalBE.model.entity.TestResultHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

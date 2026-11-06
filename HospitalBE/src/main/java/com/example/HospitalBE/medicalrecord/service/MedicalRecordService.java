@@ -13,6 +13,8 @@ import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordCreateReque
 import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordUpdateRequest;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryResponse;
+import com.example.HospitalBE.medicalrecord.dto.response.RecordResponse;
+import com.example.HospitalBE.medicalrecord.dto.response.PatientVisitHistoryResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
 import com.example.HospitalBE.medicalrecord.mapper.MedicalRecordMapper;
 import com.example.HospitalBE.medicalrecord.mapper.TestResultMapper;
@@ -20,16 +22,31 @@ import com.example.HospitalBE.medicalrecord.repository.MedicalRecordHistoryRepos
 import com.example.HospitalBE.medicalrecord.repository.MedicalRecordRepository;
 import com.example.HospitalBE.medicalrecord.repository.TestResultHistoryRepository;
 import com.example.HospitalBE.medicalrecord.repository.TestResultRepository;
-import com.example.HospitalBE.model.entity.MedicalRecord;
-import com.example.HospitalBE.model.entity.MedicalRecordHistory;
-import com.example.HospitalBE.model.entity.TestResult;
-import com.example.HospitalBE.model.entity.TestResultHistory;
-import com.example.HospitalBE.model.entity.TestResultItem;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
-import com.example.HospitalBE.model.enums.record.RecordAuditAction;
-import com.example.HospitalBE.model.enums.record.TestStatus;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecordHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
+import com.example.HospitalBE.invoice.dto.response.InvoiceResponse;
+import com.example.HospitalBE.invoice.repository.InvoiceRepository;
+import com.example.HospitalBE.invoice.service.InvoiceService;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecordHistory;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecordServiceItem;
+import com.example.HospitalBE.medicalrecord.entity.Prescription;
+import com.example.HospitalBE.medicalrecord.entity.PrescriptionDetail;
+import com.example.HospitalBE.medicalrecord.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
+import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
+import com.example.HospitalBE.service.repository.ServiceRepository;
 import com.example.HospitalBE.user.repository.UserRepository;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
@@ -43,6 +60,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -74,6 +92,9 @@ public class MedicalRecordService {
     private final MedicalRecordAccessService accessService;
     private final MedicalRecordMapper medicalRecordMapper;
     private final TestResultMapper testResultMapper;
+    private final ServiceRepository serviceRepository;
+    private final InvoiceService invoiceService;
+    private final InvoiceRepository invoiceRepository;
 
     // ------------------------------------------------------------------ create
 
@@ -121,6 +142,8 @@ public class MedicalRecordService {
                 .notes(request.getNotes())
                 .status(MedicalRecordStatus.DRAFT)
                 .build();
+
+        applyServices(record, request.getServiceIds());
 
         MedicalRecord saved = medicalRecordRepository.save(record);
         saved.setRecordCode(generateRecordCode(saved));
@@ -257,6 +280,49 @@ public class MedicalRecordService {
         return toResponseWithRelations(record);
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<RecordResponse> getListMedicalRecordByPatient(PageRequest request, UUID patientId) {
+        String statusValue = request.getStatus();
+        MedicalRecordStatus status = null;
+        if (statusValue != null && !statusValue.isBlank() && !"ALL".equalsIgnoreCase(statusValue.trim())) {
+            try {
+                status = MedicalRecordStatus.valueOf(statusValue.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new AppException(ErrorCode.INVALID_RECORD_STATUS);
+            }
+        }
+
+        String keyword = request.getSearch() == null || request.getSearch().isBlank()
+                ? null : request.getSearch().trim().toLowerCase(Locale.ROOT);
+
+        final MedicalRecordStatus statusFilter = status;
+        Specification<MedicalRecord> specification = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.join("patient", JoinType.LEFT).get("userId"), patientId));
+            if (statusFilter != null) {
+                predicates.add(cb.equal(root.get("status"), statusFilter));
+            }
+            if (keyword != null) {
+                Join<Object, Object> doctor = root.join("doctor", JoinType.LEFT);
+                Join<Object, Object> doctorUser = doctor.join("user", JoinType.LEFT);
+                String pattern = "%" + keyword + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("recordCode")), pattern),
+                        cb.like(cb.lower(root.get("diagnosis")), pattern),
+                        cb.like(cb.lower(doctorUser.get("fullName")), pattern)));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort.Direction direction = "ASC".equals(request.getSortDirection())
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(), request.getSize(), Sort.by(direction, "visitDate"));
+        Page<MedicalRecord> page = medicalRecordRepository.findAll(specification, pageable);
+        List<RecordResponse> responses = medicalRecordMapper.toRecordResponseList(page.getContent());
+        return PageResponse.from(page, responses, medicalRecordRepository.countByPatient_UserId(patientId));
+    }
+
     // ------------------------------------------------------------------ update
 
     @Transactional
@@ -285,9 +351,34 @@ public class MedicalRecordService {
         record.setDiagnosis(request.getDiagnosis());
         record.setTreatmentPlan(request.getTreatmentPlan());
         record.setNotes(request.getNotes());
+        if (request.getServiceIds() != null) {
+            applyServices(record, request.getServiceIds());
+        }
     }
 
-    // ------------------------------------------------------- confirm / cancel
+    // ------------------------------------------------- performed services
+
+    private void applyServices(MedicalRecord record, List<UUID> serviceIds) {
+        if (serviceIds == null) {
+            return;
+        }
+        if (record.getServices() == null) {
+            record.setServices(new ArrayList<>());
+        } else {
+            record.getServices().clear();
+        }
+        for (UUID serviceId : serviceIds) {
+            com.example.HospitalBE.service.entity.Service service = serviceRepository.findById(serviceId)
+                    .orElseThrow(() -> new AppException(ErrorCode.SERVICE_NOT_FOUND));
+            record.getServices().add(MedicalRecordServiceItem.builder()
+                    .medicalRecord(record)
+                    .service(service)
+                    .quantity(1)
+                    .unitPrice(service.getPrice() != null ? service.getPrice() : BigDecimal.ZERO)
+                    .build());
+        }
+    }
+
 
     @Transactional
     public MedicalRecordResponse confirm(UUID recordId) {
@@ -305,8 +396,38 @@ public class MedicalRecordService {
         record.setConfirmedBy(accessService.currentUserId());
         MedicalRecord saved = medicalRecordRepository.save(record);
         logAudit(saved, RecordAuditAction.CONFIRM, accessService.currentUserId(), null, before);
+
+        // The visit now has a price: generate its invoice from the recorded services.
+        generateInvoiceIfNeeded(saved);
+
         log.info("Medical record confirmed id={}", recordId);
         return toResponseWithRelations(saved);
+    }
+
+    /**
+     * Creates the invoice for a confirmed visit once, when the record has at least one
+     * service. Idempotent: an existing invoice for the appointment is reused.
+     */
+    private void generateInvoiceIfNeeded(MedicalRecord record) {
+        if (record.getServices() == null || record.getServices().isEmpty()) {
+            return;
+        }
+        List<UUID> serviceIds = record.getServices().stream()
+                .map(s -> s.getService().getServiceId())
+                .toList();
+        try {
+            InvoiceResponse invoice = invoiceService.createForAppointment(
+                    record.getAppointment() != null ? record.getAppointment().getAppointmentId() : null,
+                    record.getPatient().getUserId(),
+                    serviceIds,
+                    "Invoice for medical record " + record.getRecordCode());
+            log.info("Invoice generated for medical record id={}, invoice={}",
+                    record.getRecordId(), invoice.getInvoiceCode());
+        } catch (AppException ex) {
+            // A billing problem must not block signing off the clinical record.
+            log.warn("Invoice could not be generated for medical record id={}: {}",
+                    record.getRecordId(), ex.getErrorCode().getMessage());
+        }
     }
 
     @Transactional
@@ -403,9 +524,100 @@ public class MedicalRecordService {
             resultResponses.add(dto);
         }
         response.setTestResults(resultResponses);
+        response.setServices(toServiceEntries(record));
+        response.setPrescriptions(toPrescriptionEntries(record));
+        if (record.getAppointment() != null) {
+            invoiceRepository.findByAppointmentAppointmentId(record.getAppointment().getAppointmentId())
+                    .ifPresent(invoice -> {
+                        response.setInvoiceId(invoice.getInvoiceId());
+                        response.setInvoiceCode(invoice.getInvoiceCode());
+                    });
+        }
         response.setHistory(medicalRecordMapper.toHistoryResponseList(
                 medicalRecordHistoryRepository.findByRecordIdOrderByCreatedAtAsc(record.getRecordId())));
         return response;
+    }
+
+    private List<PatientVisitHistoryResponse.ServiceEntry> toServiceEntries(MedicalRecord record) {
+        List<PatientVisitHistoryResponse.ServiceEntry> entries = new ArrayList<>();
+        if (record.getServices() == null) {
+            return entries;
+        }
+        for (MedicalRecordServiceItem item : record.getServices()) {
+            PatientVisitHistoryResponse.ServiceEntry entry = new PatientVisitHistoryResponse.ServiceEntry();
+            entry.setServiceId(item.getService() != null ? item.getService().getServiceId() : null);
+            entry.setServiceName(item.getService() != null ? item.getService().getServiceName() : null);
+            entry.setQuantity(item.getQuantity());
+            entry.setUnitPrice(item.getUnitPrice());
+            entries.add(entry);
+        }
+        return entries;
+    }
+
+    private List<PatientVisitHistoryResponse.PrescriptionEntry> toPrescriptionEntries(MedicalRecord record) {
+        List<PatientVisitHistoryResponse.PrescriptionEntry> entries = new ArrayList<>();
+        Prescription prescription = record.getPrescription();
+        if (prescription == null || prescription.getDetails() == null) {
+            return entries;
+        }
+        for (PrescriptionDetail detail : prescription.getDetails()) {
+            PatientVisitHistoryResponse.PrescriptionEntry entry =
+                    new PatientVisitHistoryResponse.PrescriptionEntry();
+            entry.setMedicineName(detail.getMedicineName());
+            entry.setQuantity(detail.getQuantity() != null ? detail.getQuantity() : 0);
+            entry.setInstruction(detail.getInstruction());
+            entries.add(entry);
+        }
+        return entries;
+    }
+
+    // ------------------------------------------------------ patient history
+
+    /**
+     * Past visits of one patient, newest first. Read-only: a doctor may review the history
+     * of a patient they have an appointment with; admins may review any patient.
+     */
+    @Transactional(readOnly = true)
+    public List<PatientVisitHistoryResponse> getPatientHistory(UUID patientId) {
+        UUID currentUserId = accessService.currentUserId();
+        if (!accessService.isAdmin()) {
+            boolean hasAppointment = appointmentRepository.findAll().stream()
+                    .anyMatch(a -> a.getPatient() != null
+                            && patientId.equals(a.getPatient().getUserId())
+                            && a.getSchedule() != null
+                            && a.getSchedule().getDoctor() != null
+                            && currentUserId.equals(a.getSchedule().getDoctor().getUserId()));
+            if (!hasAppointment) {
+                throw new AppException(ErrorCode.RECORD_ACCESS_DENIED);
+            }
+        }
+
+        List<MedicalRecord> records = medicalRecordRepository.findAllByPatientIdWithDetails(patientId);
+        List<PatientVisitHistoryResponse> history = new ArrayList<>();
+        for (MedicalRecord record : records) {
+            if (record.getStatus() == MedicalRecordStatus.CANCELLED) {
+                continue;
+            }
+            PatientVisitHistoryResponse item = new PatientVisitHistoryResponse();
+            item.setRecordId(record.getRecordId());
+            item.setRecordCode(record.getRecordCode());
+            item.setVisitDate(record.getVisitDate());
+            item.setDoctorName(record.getDoctor() != null && record.getDoctor().getUser() != null
+                    ? record.getDoctor().getUser().getFullName() : null);
+            item.setDepartmentName(record.getDoctor() != null && record.getDoctor().getDepartment() != null
+                    ? record.getDoctor().getDepartment().getDepartmentName() : null);
+            item.setStatus(record.getStatus());
+            item.setDiagnosis(record.getDiagnosis());
+            item.setTreatmentPlan(record.getTreatmentPlan());
+            item.setNotes(record.getNotes());
+            item.setTestResultCount(testResultRepository.countByMedicalRecordRecordId(record.getRecordId()));
+            item.setServices(toServiceEntries(record));
+            item.setPrescriptions(toPrescriptionEntries(record));
+            history.add(item);
+        }
+        history.sort(java.util.Comparator.comparing(PatientVisitHistoryResponse::getVisitDate,
+                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        return history;
     }
 
     private String resolveUserName(UUID userId) {

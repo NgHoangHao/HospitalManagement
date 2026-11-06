@@ -1,8 +1,7 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.medicalrecord.entity;
 import lombok.*;
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
-import java.util.List;
+
 import java.util.UUID;
 
 @Entity
@@ -19,6 +18,8 @@ public class PrescriptionDetail {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "prescription_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Prescription prescription;
 
     @Column(name = "medicine_name",columnDefinition ="nvarchar(255)")

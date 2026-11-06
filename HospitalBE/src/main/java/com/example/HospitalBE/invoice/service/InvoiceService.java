@@ -44,6 +44,33 @@ public class InvoiceService {
     private final InvoiceMapper invoiceMapper;
     private final QRCodeService qrCodeService;
 
+    /**
+     * Creates the invoice for a signed visit. Services were already recorded on the
+     * medical record, so the caller passes their ids; the price is snapshotted again
+     * from the service catalogue by {@link InvoiceServiceSupport}.
+     *
+     * <p>Idempotent per appointment: when an invoice already exists for the appointment it
+     * is returned instead of creating a duplicate.</p>
+     */
+    @Transactional
+    public InvoiceResponse createForAppointment(UUID appointmentId, UUID patientId,
+                                                List<UUID> serviceIds, String note) {
+        if (appointmentId != null && invoiceRepository.existsByAppointmentAppointmentId(appointmentId)) {
+            Invoice existing = invoiceRepository.findByAppointmentAppointmentId(appointmentId)
+                    .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
+            log.info("Invoice already exists for appointment {}, returning {}", appointmentId,
+                    existing.getInvoiceCode());
+            return invoiceMapper.toInvoiceResponse(existing);
+        }
+
+        CreateInvoiceRequest request = new CreateInvoiceRequest();
+        request.setPatientId(patientId);
+        request.setAppointmentId(appointmentId);
+        request.setServiceIds(serviceIds);
+        request.setNote(note);
+        return createInvoice(request);
+    }
+
     @Transactional
     public InvoiceResponse createInvoice(CreateInvoiceRequest request) {
         Patient patient = patientRepository.findById(request.getPatientId())
@@ -92,22 +119,17 @@ public class InvoiceService {
                 }
             }
         }
-
         final InvoiceStatus statusFilter = status;
-
         Specification<Invoice> specification = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.join("patient", JoinType.LEFT).get("userId"), patientId));
-
             if (statusFilter != null) {
                 predicates.add(cb.equal(root.get("status"), statusFilter));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
-
         Pageable pageable = org.springframework.data.domain.PageRequest.of(
                 request.getPage(), request.getSize(), Sort.by(Sort.Direction.DESC, "createdAt"));
-
         Page<Invoice> page = invoiceRepository.findAll(specification, pageable);
         List<InvoiceResponse> responses = invoiceMapper.toInvoiceResponseList(page.getContent());
         return PageResponse.from(page, responses, invoiceRepository.countByPatient_UserId(patientId));

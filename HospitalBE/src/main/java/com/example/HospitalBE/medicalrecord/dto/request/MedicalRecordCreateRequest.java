@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -36,6 +37,10 @@ public class MedicalRecordCreateRequest {
 
     @Size(max = 1000, message = "Notes must not exceed 1000 characters")
     private String notes;
+
+    /** Hospital services performed during this visit. */
+    private List<UUID> serviceIds;
+
 
     public boolean hasAppointment() {
         return appointmentId != null;

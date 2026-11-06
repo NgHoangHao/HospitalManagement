@@ -140,6 +140,58 @@ export interface PageResponse<T> {
   totalRecords?: number;
 }
 
+export interface MedicalRecordServiceEntry {
+  serviceId: string | null;
+  serviceName: string | null;
+  quantity: number;
+  unitPrice: number | null;
+}
+
+export interface PrescriptionEntry {
+  medicineName: string;
+  quantity: number;
+  instruction: string | null;
+}
+
+/** Matches com.example.HospitalBE.medicalrecord.dto.request.PrescriptionRequest. */
+export interface PrescriptionPayload {
+  medicalId: string;
+  prescriptionDetail: Array<{
+    medicineName: string;
+    quantity: number;
+    instruction?: string;
+  }>;
+}
+
+/** Matches com.example.HospitalBE.medicalrecord.dto.response.PrescriptionResponse. */
+export interface PrescriptionResult {
+  prescriptionId: string;
+  medicalId: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  prescriptionDetail: Array<{
+    prescriptionDetailId?: string;
+    medicineName: string;
+    quantity: number;
+    instruction: string | null;
+  }>;
+}
+
+export interface PatientVisitHistory {
+  recordId: string;
+  recordCode: string | null;
+  visitDate: string | null;
+  doctorName: string | null;
+  departmentName: string | null;
+  status: MedicalRecordStatus;
+  diagnosis: string | null;
+  treatmentPlan: string | null;
+  notes: string | null;
+  testResultCount: number;
+  services: MedicalRecordServiceEntry[];
+  prescriptions: PrescriptionEntry[];
+}
+
 export interface MedicalRecordCreatePayload {
   appointmentId?: string;
   patientId?: string;
@@ -150,10 +202,12 @@ export interface MedicalRecordCreatePayload {
   diagnosis?: string;
   treatmentPlan?: string;
   notes?: string;
+  serviceIds?: string[];
 }
 
 export interface MedicalRecordUpdatePayload {
   visitDate?: string;
+  serviceIds?: string[];
   symptoms?: string;
   clinicalFindings?: string;
   diagnosis?: string;
