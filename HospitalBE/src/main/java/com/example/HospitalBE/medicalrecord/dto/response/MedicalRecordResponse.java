@@ -29,7 +29,6 @@ public class MedicalRecordResponse {
     private String clinicalFindings;
     private String diagnosis;
     private String treatmentPlan;
-    /** Legacy value still returned for compatibility with older records. */
     private String treatment;
     private String notes;
     private MedicalRecordStatus status;
