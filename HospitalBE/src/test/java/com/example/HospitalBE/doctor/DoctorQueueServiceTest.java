@@ -9,7 +9,7 @@ import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.doctor.repository.DoctorQueueRepository;
 import com.example.HospitalBE.doctor.repository.DoctorRepository;
 import com.example.HospitalBE.doctor.service.DoctorQueueService;
-import com.example.HospitalBE.model.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.user.entity.User;

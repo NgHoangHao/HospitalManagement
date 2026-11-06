@@ -1,7 +1,7 @@
 package com.example.HospitalBE.medicalrecord.repository;
 
-import com.example.HospitalBE.model.entity.MedicalRecord;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;

@@ -1,7 +1,7 @@
 package com.example.HospitalBE.medicalrecord.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.example.HospitalBE.model.enums.record.TestResultItemFlag;
+import com.example.HospitalBE.medicalrecord.enums.TestResultItemFlag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;

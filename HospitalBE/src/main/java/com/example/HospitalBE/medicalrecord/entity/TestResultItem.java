@@ -1,6 +1,6 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.medicalrecord.entity;
 
-import com.example.HospitalBE.model.enums.record.TestResultItemFlag;
+import com.example.HospitalBE.medicalrecord.enums.TestResultItemFlag;
 import lombok.*;
 import jakarta.persistence.*;
 

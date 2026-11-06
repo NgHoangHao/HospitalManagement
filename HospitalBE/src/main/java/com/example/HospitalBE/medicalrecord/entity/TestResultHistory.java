@@ -1,6 +1,6 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.medicalrecord.entity;
 
-import com.example.HospitalBE.model.enums.record.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
 import lombok.*;
 import jakarta.persistence.*;
 

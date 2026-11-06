@@ -1,7 +1,7 @@
 package com.example.HospitalBE.medicalrecord.mapper;
 
-import com.example.HospitalBE.model.entity.MedicalRecord;
-import com.example.HospitalBE.model.entity.MedicalRecordHistory;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecord;
+import com.example.HospitalBE.medicalrecord.entity.MedicalRecordHistory;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordHistoryResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryResponse;
