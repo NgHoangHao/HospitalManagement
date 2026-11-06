@@ -28,6 +28,11 @@ import {
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
 import { resolveImageUrl } from "../booking/utils";
+import {
+  MedicalRecordStatus,
+  TestResultItemFlag,
+  TestStatus,
+} from "@/features/medical-record/types";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -115,6 +120,66 @@ export interface PatientInvoiceDTO {
   details: PatientInvoiceDetailDTO[];
 }
 
+export interface PatientRecordDTO {
+  recordId: string;
+  recordCode: string | null;
+  doctorName: string | null;
+  departmentName: string | null;
+  appointmentId: string | null;
+  visitDate: string | null;
+  symptoms: string | null;
+  clinicalFindings: string | null;
+  diagnosis: string | null;
+  treatmentPlan: string | null;
+  treatment: string | null;
+  notes: string | null;
+  status: MedicalRecordStatus;
+}
+
+export interface ResultItemDTO {
+  itemId: string;
+  name: string;
+  value: string | null;
+  unit: string | null;
+  referenceRange: string | null;
+  flag: TestResultItemFlag | null;
+  displayOrder: number | null;
+}
+
+export interface ResultResponseDTO {
+  testResultId: string;
+  medicalRecordId: string;
+  recordCode: string | null;
+  testType: string | null;
+  testName: string;
+  testDate: string | null;
+  unit: string | null;
+  normalRange: string | null;
+  interpretation: string | null;
+  testResultUrl: string | null;
+  result: string | null;
+  status: TestStatus;
+  items: ResultItemDTO[];
+}
+
+export interface PrescriptionDetailDTO {
+  prescriptionDetailId: string;
+  medicineName: string;
+  quantity: number | null;
+  instruction: string | null;
+}
+
+export interface PrescriptionResponseDTO {
+  prescriptionId: string;
+  medicalId: string;
+  medicineName?: string | null;
+  quantity?: number | null;
+  instruction?: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  prescriptionDetail?: PrescriptionDetailDTO[];
+}
+
 export interface PageResponse<T> {
   data: T[];
   page: number;
@@ -135,6 +200,7 @@ export interface PageRequestParams {
 
 export type AppointmentPageRequest = PageRequestParams;
 export type InvoicePageRequest = PageRequestParams;
+export type MedicalRecordPageRequest = PageRequestParams;
 
 function formatFloor(floor: string | null | undefined): string {
   if (!floor || !String(floor).trim()) return "";
@@ -537,6 +603,61 @@ export const patientService = {
   async payInvoice(invoiceId: string): Promise<boolean> {
     void invoiceId;
     return true;
+  },
+
+  async getMedicalRecordsPage(
+    request: MedicalRecordPageRequest = {}
+  ): Promise<PageResponse<PatientRecordDTO>> {
+    const page = request.page ?? 1;
+    const size = request.size ?? 10;
+    const payload: Record<string, unknown> = {
+      page,
+      size,
+      sortDirection: request.sortDirection ?? "DESC",
+    };
+
+    if (request.search && request.search.trim()) {
+      payload.search = request.search.trim();
+    }
+
+    if (request.filter && Object.keys(request.filter).length > 0) {
+      payload.filter = request.filter;
+    }
+
+    const res = await api.post<
+      ApiResponse<PageResponse<PatientRecordDTO>>
+    >("/medical-records/page-by-patient", payload);
+
+    const pageData = res.data.data;
+    const dtoList = pageData?.data || [];
+
+    return {
+      data: dtoList,
+      page: pageData?.page ?? page,
+      size: pageData?.size ?? size,
+      totalElements: pageData?.totalElements ?? dtoList.length,
+      totalPages: pageData?.totalPages ?? 1,
+      isLast: pageData?.isLast ?? true,
+      totalRecords: pageData?.totalRecords,
+    };
+  },
+
+  async getTestResultsByMedicalRecord(
+    medicalRecordId: string
+  ): Promise<ResultResponseDTO[]> {
+    const res = await api.get<ApiResponse<ResultResponseDTO[]>>(
+      `/test-results/medical-record/${encodeURIComponent(medicalRecordId)}`
+    );
+    return res.data.data || [];
+  },
+
+  async getPrescriptionByMedicalRecord(
+    medicalId: string
+  ): Promise<PrescriptionResponseDTO | null> {
+    const res = await api.get<ApiResponse<PrescriptionResponseDTO>>(
+      `/prescriptions/record/${encodeURIComponent(medicalId)}`
+    );
+    return res.data.data || null;
   },
 
   async getMedicalRecords(): Promise<MedicalRecord[]> {

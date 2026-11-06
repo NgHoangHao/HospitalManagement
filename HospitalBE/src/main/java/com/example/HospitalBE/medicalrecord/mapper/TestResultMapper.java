@@ -1,5 +1,6 @@
 package com.example.HospitalBE.medicalrecord.mapper;
 
+import com.example.HospitalBE.medicalrecord.dto.response.ResultResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultHistoryResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultItemResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
@@ -22,6 +23,11 @@ public interface TestResultMapper {
     @Mapping(target = "items", ignore = true)
     @Mapping(target = "history", ignore = true)
     TestResultResponse toResponse(TestResult testResult);
+
+    @Mapping(target = "medicalRecordId", source = "medicalRecord.recordId")
+    @Mapping(target = "recordCode", source = "medicalRecord.recordCode")
+    @Mapping(target = "items", ignore = true)
+    ResultResponse toResultResponse(TestResult testResult);
 
     TestResultItemResponse toItemResponse(TestResultItem item);
 

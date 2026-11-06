@@ -8,6 +8,7 @@ import com.example.HospitalBE.medicalrecord.dto.request.CancelRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultCreateRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultItemRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultUpdateRequest;
+import com.example.HospitalBE.medicalrecord.dto.response.ResultResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
 import com.example.HospitalBE.medicalrecord.mapper.TestResultMapper;
 import com.example.HospitalBE.medicalrecord.repository.TestResultHistoryRepository;
@@ -200,6 +201,19 @@ public class TestResultService {
         return getByRecord(recordId, true);
     }
 
+    @Transactional(readOnly = true)
+    public List<ResultResponse> getResultByMedicalRecordId(UUID medicalRecordId) {
+        MedicalRecord record = medicalRecordService.requireRecord(medicalRecordId);
+        if (accessService.hasAuthority(MedicalRecordAccessService.PATIENT_AUTHORITY)) {
+            accessService.requirePatientAccess(record);
+        } else {
+            accessService.requireReadAccess(record);
+        }
+        return testResultRepository.findAllByRecordWithItems(medicalRecordId).stream()
+                .map(this::toResultResponse)
+                .collect(Collectors.toList());
+    }
+
     // ------------------------------------------------------------------ update
 
     @Transactional
@@ -337,6 +351,13 @@ public class TestResultService {
                 result.getItems() == null ? List.of() : result.getItems()));
         response.setHistory(testResultMapper.toHistoryResponseList(
                 testResultHistoryRepository.findByTestResultIdOrderByCreatedAtAsc(result.getTestResultId())));
+        return response;
+    }
+
+    private ResultResponse toResultResponse(TestResult result) {
+        ResultResponse response = testResultMapper.toResultResponse(result);
+        response.setItems(testResultMapper.toItemResponseList(
+                result.getItems() == null ? List.of() : result.getItems()));
         return response;
     }
 

@@ -70,4 +70,6 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
     List<Object[]> countGroupedByStatus();
 
     long countByStatus(MedicalRecordStatus status);
+
+    long countByPatient_UserId(UUID patientId);
 }

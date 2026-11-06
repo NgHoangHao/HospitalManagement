@@ -101,7 +101,12 @@ public enum ErrorCode {
     TEST_RESULT_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "Test result is already cancelled"),
     TEST_RESULT_ITEM_REQUIRED(HttpStatus.BAD_REQUEST, "At least one test result item is required"),
     INVALID_TEST_STATUS(HttpStatus.BAD_REQUEST, "Invalid test result status"),
-    PATIENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Patient not found");
+    PATIENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Patient not found"),
+
+    // Prescription
+    PRESCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "Prescription not found"),
+    PRESCRIPTION_ALREADY_EXISTS(HttpStatus.BAD_REQUEST, "A prescription already exists for this medical record"),
+    PRESCRIPTION_DETAIL_REQUIRED(HttpStatus.BAD_REQUEST, "At least one prescription detail is required");
 
 
     private final HttpStatus status;

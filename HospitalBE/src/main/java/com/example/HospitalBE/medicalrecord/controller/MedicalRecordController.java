@@ -8,11 +8,14 @@ import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordCreateReque
 import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordUpdateRequest;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryResponse;
+import com.example.HospitalBE.medicalrecord.dto.response.RecordResponse;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
@@ -83,5 +86,16 @@ public class MedicalRecordController {
     public ApiResponse<MedicalRecordResponse> getMyRecord(@PathVariable UUID id) {
         return ApiResponse.success(HttpStatus.OK.value(), "Medical record fetched successfully",
                 medicalRecordService.getMyRecord(id));
+    }
+
+    @PreAuthorize("hasRole('PATIENT')")
+    @PostMapping("/page-by-patient")
+    public ApiResponse<PageResponse<RecordResponse>> getListMedicalRecordByPatient(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody PageRequest request
+    ) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        PageResponse<RecordResponse> responses = medicalRecordService.getListMedicalRecordByPatient(request, patientId);
+        return ApiResponse.success(HttpStatus.OK.value(), "Get list medical record successfully", responses);
     }
 }

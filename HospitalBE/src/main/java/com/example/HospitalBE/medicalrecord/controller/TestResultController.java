@@ -7,6 +7,7 @@ import com.example.HospitalBE.medicalrecord.dto.request.CancelRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultCreateRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultItemRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.TestResultUpdateRequest;
+import com.example.HospitalBE.medicalrecord.dto.response.ResultResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
 import com.example.HospitalBE.medicalrecord.service.TestResultService;
 import com.example.HospitalBE.utils.WebDataBinderUtil;
@@ -68,6 +69,13 @@ public class TestResultController {
     public ApiResponse<List<TestResultResponse>> getMyRecordResults(@PathVariable UUID recordId) {
         return ApiResponse.success(HttpStatus.OK.value(), "Test results fetched successfully",
                 testResultService.getMyRecordResults(recordId));
+    }
+
+    @PreAuthorize("hasAnyRole('DOCTOR','ADMIN','PATIENT')")
+    @GetMapping("/medical-record/{medicalRecordId}")
+    public ApiResponse<List<ResultResponse>> getResultByMedicalRecordId(@PathVariable UUID medicalRecordId) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Test results fetched successfully",
+                testResultService.getResultByMedicalRecordId(medicalRecordId));
     }
 
     @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")

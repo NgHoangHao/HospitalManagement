@@ -36,7 +36,8 @@ public interface TestResultRepository extends JpaRepository<TestResult, UUID>,
     Optional<TestResult> findDetailById(@Param("testResultId") UUID testResultId);
 
     @Query("""
-        SELECT t FROM TestResult t
+        SELECT DISTINCT t FROM TestResult t
+        LEFT JOIN FETCH t.medicalRecord r
         LEFT JOIN FETCH t.items
         WHERE t.medicalRecord.recordId = :recordId
         ORDER BY t.testDate DESC
