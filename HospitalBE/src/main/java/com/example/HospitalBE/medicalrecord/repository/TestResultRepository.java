@@ -1,6 +1,7 @@
 package com.example.HospitalBE.medicalrecord.repository;
 
-import com.example.HospitalBE.model.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.entity.TestResult;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -20,7 +21,7 @@ public interface TestResultRepository extends JpaRepository<TestResult, UUID>,
     long countByMedicalRecordRecordId(UUID recordId);
 
     boolean existsByMedicalRecordRecordIdAndStatusNot(UUID recordId,
-                                                     com.example.HospitalBE.model.enums.record.TestStatus status);
+                                                     TestStatus status);
 
     @Query("""
         SELECT t FROM TestResult t

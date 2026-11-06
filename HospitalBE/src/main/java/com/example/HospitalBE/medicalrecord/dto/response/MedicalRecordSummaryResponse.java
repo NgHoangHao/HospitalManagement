@@ -1,11 +1,10 @@
 package com.example.HospitalBE.medicalrecord.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Data
