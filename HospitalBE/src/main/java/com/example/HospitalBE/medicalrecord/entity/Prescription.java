@@ -1,4 +1,4 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.medicalrecord.entity;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

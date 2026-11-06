@@ -1,8 +1,7 @@
-package com.example.HospitalBE.model.entity;
+package com.example.HospitalBE.medicalrecord.entity;
 import lombok.*;
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
-import java.util.List;
+
 import java.util.UUID;
 
 @Entity

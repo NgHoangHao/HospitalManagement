@@ -13,8 +13,8 @@ import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryRes
 import com.example.HospitalBE.medicalrecord.dto.response.TestResultResponse;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordService;
 import com.example.HospitalBE.medicalrecord.service.TestResultService;
-import com.example.HospitalBE.model.enums.record.MedicalRecordStatus;
-import com.example.HospitalBE.model.enums.record.TestStatus;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
+import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

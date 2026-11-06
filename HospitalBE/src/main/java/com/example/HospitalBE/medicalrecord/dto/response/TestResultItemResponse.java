@@ -1,7 +1,7 @@
 package com.example.HospitalBE.medicalrecord.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.example.HospitalBE.model.enums.record.TestResultItemFlag;
+import com.example.HospitalBE.medicalrecord.enums.TestResultItemFlag;
 import lombok.Data;
 
 import java.util.UUID;
