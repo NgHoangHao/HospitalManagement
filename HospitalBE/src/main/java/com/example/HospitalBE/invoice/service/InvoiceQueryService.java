@@ -1,6 +1,7 @@
 package com.example.HospitalBE.invoice.service;
 
 import com.example.HospitalBE.appointment.entity.Appointment;
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
@@ -57,6 +58,7 @@ public class InvoiceQueryService {
     private final AppointmentRepository appointmentRepository;
     private final InvoiceMapper invoiceMapper;
     private final InvoiceServiceSupport invoiceServiceSupport;
+    private final com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService accessService;
 
     // -------------------------------------------------------------------- read
 
@@ -281,9 +283,64 @@ public class InvoiceQueryService {
                 ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL);
         Invoice saved = invoiceRepository.save(invoice);
 
+        // Cash collected at the counter also closes the visit, in case the patient left
+        // without confirming it. Closing is idempotent, so an already closed visit is fine.
+        if (method == PaymentMethod.CASH && saved.getStatus() == InvoiceStatus.PAID) {
+            closeVisitAfterCashPayment(saved);
+        }
+
         log.info("Manual payment recorded invoiceId={}, amount={}, method={}, status={}",
                 invoiceId, request.getAmount(), method, saved.getStatus());
         return toDetail(saved);
+    }
+
+    /**
+     * The patient picks how to pay after closing the visit:
+     * <ul>
+     *   <li>{@code BANK_TRANSFER} keeps the invoice PENDING so the QR code can be paid;</li>
+     *   <li>{@code CASH} moves it to AWAITING_CASH so the cashier collects it.</li>
+     * </ul>
+     * The choice may be changed while the invoice is still unpaid.
+     */
+    @Transactional
+    public InvoiceDetailViewResponse choosePaymentMethod(UUID invoiceId, String method) {
+        Invoice invoice = invoiceRepository.findDetailById(invoiceId)
+                .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
+
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_PAID);
+        }
+        if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_CANCELLED);
+        }
+
+        PaymentMethod chosen;
+        try {
+            chosen = PaymentMethod.valueOf(String.valueOf(method).trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new AppException(ErrorCode.INVOICE_PAYMENT_METHOD_INVALID);
+        }
+
+        invoice.setPreferredPaymentMethod(chosen.name());
+        invoice.setStatus(chosen == PaymentMethod.CASH
+                ? InvoiceStatus.AWAITING_CASH
+                : InvoiceStatus.PENDING);
+        Invoice saved = invoiceRepository.save(invoice);
+        log.info("Invoice {} payment method set to {}, status={}",
+                invoiceId, chosen, saved.getStatus());
+        return toDetail(saved);
+    }
+
+    private void closeVisitAfterCashPayment(Invoice invoice) {
+        var appointment = invoice.getAppointment();
+        if (appointment == null || appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            return;
+        }
+        appointment.setStatus(AppointmentStatus.CLOSED);
+        appointment.setPatientConfirmedAt(LocalDateTime.now());
+        appointment.setConfirmedBy(accessService.currentUserId());
+        appointmentRepository.save(appointment);
+        log.info("Visit closed by cash payment, appointmentId={}", appointment.getAppointmentId());
     }
 
     // ---------------------------------------------------------------- helpers
@@ -314,6 +371,7 @@ public class InvoiceQueryService {
         item.setGrandTotal(invoice.getGrandTotal());
         item.setPaidAmount(invoiceRepository.sumSuccessfulPaymentsForInvoice(invoice.getInvoiceId()));
         item.setStatus(invoice.getStatus());
+        item.setPreferredPaymentMethod(invoice.getPreferredPaymentMethod());
         item.setServiceCount(invoice.getDetails() != null ? invoice.getDetails().size() : 0);
         item.setCreatedAt(invoice.getCreatedAt());
         item.setUpdatedAt(invoice.getUpdatedAt());
@@ -340,6 +398,7 @@ public class InvoiceQueryService {
         detail.setPaidAmount(paid);
         detail.setRemainingAmount(nullSafe(invoice.getGrandTotal()).subtract(paid));
         detail.setStatus(invoice.getStatus());
+        detail.setPreferredPaymentMethod(invoice.getPreferredPaymentMethod());
         detail.setCreatedAt(invoice.getCreatedAt());
         detail.setUpdatedAt(invoice.getUpdatedAt());
         detail.setDetails(invoiceMapper.toInvoiceDetailResponseList(

@@ -24,6 +24,7 @@ public class InvoiceSummaryResponse {
     private BigDecimal grandTotal;
     private BigDecimal paidAmount;
     private InvoiceStatus status;
+    private String preferredPaymentMethod;
     private int serviceCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

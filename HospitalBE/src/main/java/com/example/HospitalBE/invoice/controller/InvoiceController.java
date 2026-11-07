@@ -78,6 +78,19 @@ public class InvoiceController {
     }
 
     /**
+     * The patient picks how to pay after closing the visit: BANK_TRANSFER keeps the
+     * invoice payable by QR, CASH moves it to the cashier's collection list.
+     */
+    @PreAuthorize("hasRole('PATIENT')")
+    @PostMapping("/{invoiceId}/payment-method")
+    public ApiResponse<InvoiceDetailViewResponse> choosePaymentMethod(
+            @PathVariable UUID invoiceId,
+            @RequestBody java.util.Map<String, String> body) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Payment method selected successfully",
+                invoiceQueryService.choosePaymentMethod(invoiceId, body.get("method")));
+    }
+
+    /**
      * Records a manual payment at the counter. Cashier confirms; admin may do it as well.
      */
     @PreAuthorize("hasRole('CASHIER')")

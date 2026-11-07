@@ -202,7 +202,9 @@ function InvoiceDetailContent({
   const details = invoice.details ?? [];
   const payments = invoice.payments ?? [];
   const remaining = invoice.remainingAmount ?? 0;
-  const canCloseVisit = Boolean(invoice.appointmentId) && !appointmentClosed;
+  // The cashier only acts once the patient chose to pay at the counter.
+  const awaitingCash = invoice.status === "AWAITING_CASH";
+  const canCloseVisit = awaitingCash && Boolean(invoice.appointmentId) && !appointmentClosed;
 
   return (
     <>
@@ -343,7 +345,7 @@ function InvoiceDetailContent({
         </section>
 
         <section className="space-y-4 lg:col-span-5">
-          {payable && (
+          {(payable || awaitingCash) && (
             <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-foreground">Record a manual payment</h2>
@@ -423,22 +425,14 @@ function InvoiceDetailContent({
               </button>
 
               {canCloseVisit && (
-                <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    The patient normally closes the visit before paying. If they left without
-                    doing it, close it here on their behalf.
+                <div className="space-y-1.5 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                  <p className="text-[11px] font-semibold text-foreground">
+                    The patient chose to pay cash at the counter.
                   </p>
-                  <button
-                    onClick={() => {
-                      onAppointmentClosed();
-                      void onConfirmClosure();
-                    }}
-                    disabled={closing}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-60"
-                  >
-                    {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Confirm visit closure (on behalf of patient)
-                  </button>
+                  <p className="text-[11px] text-muted-foreground">
+                    Recording the cash payment also closes the visit (the patient may not have
+                    confirmed it themselves).
+                  </p>
                 </div>
               )}
             </div>

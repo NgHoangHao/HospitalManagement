@@ -48,6 +48,7 @@ public enum ErrorCode {
     INVOICE_PAYMENT_EXCEEDS_TOTAL(HttpStatus.BAD_REQUEST, "Payment amount exceeds the remaining balance"),
     INVOICE_PAYMENT_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero"),
     INVOICE_HAS_PAYMENTS(HttpStatus.BAD_REQUEST, "Invoice already has recorded payments"),
+    INVOICE_PAYMENT_METHOD_INVALID(HttpStatus.BAD_REQUEST, "Payment method must be CASH or BANK_TRANSFER"),
 
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),

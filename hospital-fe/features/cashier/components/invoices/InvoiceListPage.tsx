@@ -16,6 +16,7 @@ const STATUS_TO_SERVER: Record<InvoiceStatus, string> = {
   Refunded: "REFUNDED",
   Failed: "FAILED",
   Overdue: "PENDING",
+  "Awaiting cash": "AWAITING_CASH",
 };
 
 export function InvoiceListPage() {

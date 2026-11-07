@@ -55,6 +55,7 @@ class InvoiceQueryServiceTest {
     @Mock private PaymentRepository paymentRepository;
     @Mock private com.example.HospitalBE.appointment.repository.AppointmentRepository appointmentRepository;
     @Mock private InvoiceServiceSupport invoiceServiceSupport;
+    @Mock private com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService accessService;
 
     @Spy private InvoiceMapper invoiceMapper = Mappers.getMapper(InvoiceMapper.class);
 
@@ -285,6 +286,84 @@ class InvoiceQueryServiceTest {
             AppException ex = assertThrows(AppException.class, () -> invoiceQueryService.recordPayment(
                     INVOICE_ID, request("10.00", RecordPaymentRequest.PaymentMethodInput.CASH)));
             assertEquals(ErrorCode.INVOICE_ALREADY_PAID, ex.getErrorCode());
+        }
+    }
+
+    // ============================================================ PAYMENT METHOD
+
+    @org.junit.jupiter.api.Nested
+    @DisplayName("Payment method choice")
+    class PaymentMethodChoice {
+
+        @Test
+        void cashMovesInvoiceToAwaitingCash() {
+            var result = invoiceQueryService.choosePaymentMethod(INVOICE_ID, "CASH");
+
+            assertEquals(InvoiceStatus.AWAITING_CASH, result.getStatus());
+            assertEquals("CASH", result.getPreferredPaymentMethod());
+        }
+
+        @Test
+        void bankTransferKeepsInvoicePending() {
+            var result = invoiceQueryService.choosePaymentMethod(INVOICE_ID, "bank_transfer");
+
+            assertEquals(InvoiceStatus.PENDING, result.getStatus());
+            assertEquals("BANK_TRANSFER", result.getPreferredPaymentMethod());
+        }
+
+        @Test
+        void unknownMethodRejected() {
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.choosePaymentMethod(INVOICE_ID, "BITCOIN"));
+            assertEquals(ErrorCode.INVOICE_PAYMENT_METHOD_INVALID, ex.getErrorCode());
+        }
+
+        @Test
+        void paidInvoiceCannotChangeMethod() {
+            invoice.setStatus(InvoiceStatus.PAID);
+
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.choosePaymentMethod(INVOICE_ID, "CASH"));
+            assertEquals(ErrorCode.INVOICE_ALREADY_PAID, ex.getErrorCode());
+        }
+
+        private RecordPaymentRequest payRequest(String amount, RecordPaymentRequest.PaymentMethodInput method) {
+            RecordPaymentRequest r = new RecordPaymentRequest();
+            r.setAmount(new BigDecimal(amount));
+            r.setPaymentMethod(method);
+            return r;
+        }
+
+        @Test
+        void cashPaymentClosesTheVisit() {
+            var appointment = com.example.HospitalBE.appointment.entity.Appointment.builder()
+                    .appointmentId(UUID.randomUUID())
+                    .status(com.example.HospitalBE.appointment.enums.AppointmentStatus.COMPLETED)
+                    .build();
+            invoice.setAppointment(appointment);
+            when(accessService.currentUserId()).thenReturn(UUID.randomUUID());
+
+            invoiceQueryService.recordPayment(INVOICE_ID,
+                    payRequest("300.00", RecordPaymentRequest.PaymentMethodInput.CASH));
+
+            assertEquals(com.example.HospitalBE.appointment.enums.AppointmentStatus.CLOSED,
+                    appointment.getStatus());
+            assertNotNull(appointment.getPatientConfirmedAt());
+        }
+
+        @Test
+        void bankTransferPaymentDoesNotCloseTheVisit() {
+            var appointment = com.example.HospitalBE.appointment.entity.Appointment.builder()
+                    .appointmentId(UUID.randomUUID())
+                    .status(com.example.HospitalBE.appointment.enums.AppointmentStatus.COMPLETED)
+                    .build();
+            invoice.setAppointment(appointment);
+
+            invoiceQueryService.recordPayment(INVOICE_ID,
+                    payRequest("300.00", RecordPaymentRequest.PaymentMethodInput.BANK_TRANSFER));
+
+            assertEquals(com.example.HospitalBE.appointment.enums.AppointmentStatus.COMPLETED,
+                    appointment.getStatus());
         }
     }
 }

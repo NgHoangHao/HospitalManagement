@@ -107,12 +107,14 @@ export interface PatientInvoiceDTO {
   invoiceCode: string | null;
   patientId: string | null;
   appointmentId: string | null;
+  preferredPaymentMethod: "CASH" | "BANK_TRANSFER" | null;
   totalAmount: number;
   discountAmount: number;
   vat: number;
   grandTotal: number;
   status:
     | "PENDING"
+    | "AWAITING_CASH"
     | "PAID"
     | "PARTIAL"
     | "REFUNDED"
@@ -443,6 +445,20 @@ export const patientService = {
       `/appointments/${encodeURIComponent(appointmentId)}/confirm-closure`
     );
     return res.data.data;
+  },
+
+  /**
+   * The patient picks how to pay after closing the visit: BANK_TRANSFER keeps the
+   * invoice payable by QR, CASH moves it to the cashier's collection list.
+   */
+  async choosePaymentMethod(
+    invoiceId: string,
+    method: "CASH" | "BANK_TRANSFER"
+  ): Promise<void> {
+    await api.post(
+      `/invoices/${encodeURIComponent(invoiceId)}/payment-method`,
+      { method }
+    );
   },
 
   async getInvoicesPage(

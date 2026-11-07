@@ -53,6 +53,10 @@ public class Invoice {
     @Enumerated(EnumType.STRING)
     private InvoiceStatus status;
 
+    /** Method the patient picked after closing the visit: CASH or BANK_TRANSFER. */
+    @Column(name = "preferred_payment_method", length = 20)
+    private String preferredPaymentMethod;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

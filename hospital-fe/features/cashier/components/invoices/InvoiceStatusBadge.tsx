@@ -17,6 +17,7 @@ const STYLES: Record<
     Partial: 'bg-sky-100/80 text-sky-600',
     Pending: 'bg-amber-100/80 text-amber-600',
     Overdue: 'bg-rose-100/80 text-rose-600',
+  'Awaiting cash': 'bg-amber-100/80 text-amber-700',
     Unpaid: 'bg-rose-100/80 text-rose-600',
     Cancelled: 'bg-gray-100 text-gray-500',
     Refunded: 'bg-violet-100/80 text-violet-600',

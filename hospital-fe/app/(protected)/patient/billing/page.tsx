@@ -65,6 +65,7 @@ export default function BillingListPage() {
   /** Appointment ids closed during this page visit (COMPLETED -> CLOSED). */
   const [closedAppointments, setClosedAppointments] = useState<Set<string>>(new Set());
   const [closingId, setClosingId] = useState<string | null>(null);
+  const [choosingMethodId, setChoosingMethodId] = useState<string | null>(null);
   const [appointmentStatus, setAppointmentStatus] = useState<Record<string, string>>({});
 
   const fetchInvoices = useCallback(
@@ -171,6 +172,39 @@ export default function BillingListPage() {
       );
     } finally {
       setClosingId(null);
+    }
+  };
+
+  /**
+   * After the visit is closed the patient picks how to pay.
+   * CASH moves the invoice to the cashier's collection list, BANK_TRANSFER keeps the QR flow.
+   */
+  const handleChooseMethod = async (
+    inv: PatientInvoiceDTO,
+    method: "CASH" | "BANK_TRANSFER"
+  ) => {
+    setChoosingMethodId(inv.invoiceId);
+    try {
+      await patientService.choosePaymentMethod(inv.invoiceId, method);
+      setInvoices((prev) =>
+        prev.map((item) =>
+          item.invoiceId === inv.invoiceId
+            ? {
+                ...item,
+                preferredPaymentMethod: method,
+                status: method === "CASH" ? "AWAITING_CASH" : "PENDING",
+              }
+            : item
+        )
+      );
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Could not save the payment method. Please try again."
+      );
+    } finally {
+      setChoosingMethodId(null);
     }
   };
 
@@ -390,6 +424,46 @@ export default function BillingListPage() {
                       return (
                         <span className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-[11px] font-semibold">
                           Waiting for the doctor to finish the visit
+                        </span>
+                      );
+                    }
+
+                    // The visit is closed: the patient now picks how to pay.
+                    if (alreadyClosed && !inv.preferredPaymentMethod) {
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={choosingMethodId === inv.invoiceId}
+                            onClick={() => handleChooseMethod(inv, "BANK_TRANSFER")}
+                            className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5"
+                          >
+                            {choosingMethodId === inv.invoiceId ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <QrCode className="w-3.5 h-3.5" />
+                            )}
+                            <span>Pay online (QR)</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={choosingMethodId === inv.invoiceId}
+                            onClick={() => handleChooseMethod(inv, "CASH")}
+                            className="px-3 py-2 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 disabled:opacity-60 text-teal-700 text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <Receipt className="w-3.5 h-3.5" />
+                            <span>Pay cash at the counter</span>
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    // Cash chosen: the cashier collects it, the patient has nothing to do.
+                    if (inv.preferredPaymentMethod === "CASH" || inv.status === "AWAITING_CASH") {
+                      return (
+                        <span className="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-[11px] font-semibold">
+                          Please pay at the cashier counter
+                          {inv.invoiceCode ? ` (${inv.invoiceCode})` : ""}
                         </span>
                       );
                     }

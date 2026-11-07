@@ -5,7 +5,8 @@ export type InvoiceStatus =
     | 'Cancelled'
     | 'Refunded'
     | 'Failed'
-    | 'Overdue';
+    | 'Overdue'
+    | 'Awaiting cash';
 
 export type PaymentStatus =
     | 'Paid'
@@ -28,6 +29,7 @@ export interface Invoice {
 /** Raw server status values (InvoiceStatus enum). */
 export type ServerInvoiceStatus =
     | 'PENDING'
+    | 'AWAITING_CASH'
     | 'PAID'
     | 'PARTIAL'
     | 'REFUNDED'
@@ -99,6 +101,7 @@ export interface InvoiceStatsDTO {
 
 export const SERVER_STATUS_LABEL: Record<ServerInvoiceStatus, InvoiceStatus> = {
     PENDING: 'Pending',
+    AWAITING_CASH: 'Awaiting cash',
     PAID: 'Paid',
     PARTIAL: 'Partial',
     REFUNDED: 'Refunded',
