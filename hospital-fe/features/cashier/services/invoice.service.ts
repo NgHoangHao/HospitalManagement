@@ -56,7 +56,7 @@ function toInvoice(dto: InvoiceSummaryDTO): Invoice {
     return {
         id: dto.invoiceId,
         invoiceCode: dto.invoiceCode,
-        date: valid ? created.toISOString().slice(0, 10) : '',
+        date: valid ? created.toISOString() : '',
         patientId: dto.patientId,
         patient: dto.patientName ?? 'Unknown patient',
         department: '',
@@ -112,22 +112,11 @@ export const invoiceService = {
         }
     },
 
-    async create(payload: {
-        patientId: string;
-        appointmentId?: string;
-        serviceIds: string[];
-        discountAmount?: number;
-        vat?: number;
-        note?: string;
-    }): Promise<InvoiceDetailDTO> {
-        try {
-            const res = await api.post<ApiResponse<InvoiceDetailDTO>>('/invoices', payload);
-            return res.data.data;
-        } catch (error) {
-            throw new Error(extractApiError(error, 'Failed to create the invoice'));
-        }
-    },
-
+    /**
+     * Invoices are created by the backend when a doctor confirms a medical
+     * record (MedicalRecordService), so the cashier only reads, pays and
+     * cancels them.
+     */
     async recordPayment(invoiceId: string, payload: RecordPaymentPayload): Promise<InvoiceDetailDTO> {
         try {
             const res = await api.post<ApiResponse<InvoiceDetailDTO>>(

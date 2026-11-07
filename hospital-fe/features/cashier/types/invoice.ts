@@ -76,6 +76,7 @@ export interface InvoiceDetailDTO extends Omit<InvoiceSummaryDTO, 'serviceCount'
     patientPhone: string | null;
     patientGender: string | null;
     remainingAmount: number | null;
+    note: string | null;
     details: InvoiceLineDTO[];
     payments: InvoicePaymentDTO[];
 }
@@ -108,4 +109,30 @@ export const SERVER_STATUS_LABEL: Record<ServerInvoiceStatus, InvoiceStatus> = {
 export function formatCurrency(value: number | null | undefined): string {
     const amount = value ?? 0;
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+}
+
+/** Formats an ISO date from the API as dd/MM/yyyy. Returns '-' for missing values. */
+export function formatInvoiceDate(value: string | null | undefined): string {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return date.toLocaleDateString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    });
+}
+
+/** Formats an ISO timestamp from the API as dd/MM/yyyy HH:mm. */
+export function formatInvoiceDateTime(value: string | null | undefined): string {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return date.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 }

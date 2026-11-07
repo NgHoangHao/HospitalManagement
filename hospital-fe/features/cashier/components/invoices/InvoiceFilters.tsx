@@ -2,14 +2,10 @@
 
 import {
     Search,
-    SlidersHorizontal,
-    Plus,
-    ChevronDown,
 } from 'lucide-react';
 
 import {
     InvoiceStatus,
-    PaymentStatus,
 } from '@/features/cashier/types/invoice';
 
 interface InvoiceFiltersProps {
@@ -20,9 +16,9 @@ interface InvoiceFiltersProps {
         | InvoiceStatus
         | 'All Status';
 
-    paymentStatus:
-        | PaymentStatus
-        | 'All';
+    fromDate: string;
+
+    toDate: string;
 
     onSearchChange: (
         value: string
@@ -34,23 +30,24 @@ interface InvoiceFiltersProps {
             | 'All Status'
     ) => void;
 
-    onPaymentStatusChange: (
-        value:
-            | PaymentStatus
-            | 'All'
+    onFromDateChange: (
+        value: string
     ) => void;
 
-    onGenerateInvoice: () => void;
+    onToDateChange: (
+        value: string
+    ) => void;
 }
 
 export function InvoiceFilters({
     search,
     status,
-    paymentStatus,
+    fromDate,
+    toDate,
     onSearchChange,
     onStatusChange,
-    onPaymentStatusChange,
-    onGenerateInvoice,
+    onFromDateChange,
+    onToDateChange,
 }: InvoiceFiltersProps) {
 
     return (
@@ -59,23 +56,45 @@ export function InvoiceFilters({
             {/* Left Controls */}
             <div className="flex flex-wrap items-center gap-4">
 
-                {/* Date Range */}
+                {/* From date */}
                 <div className="flex flex-col gap-2">
 
                     <span className="text-[13px] font-semibold text-gray-400">
-                        Date Range
+                        From
                     </span>
 
-                    <button className="flex items-center justify-between gap-3 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] font-medium text-gray-700 min-w-[240px] shadow-sm">
+                    <input
+                        type="date"
+                        value={fromDate}
+                        max={toDate || undefined}
+                        onChange={(event) =>
+                            onFromDateChange(
+                                event.target.value
+                            )
+                        }
+                        className="px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] font-medium text-gray-700 shadow-sm outline-none"
+                    />
 
-                        May 01, 2025 – May 31, 2025
+                </div>
 
-                        <ChevronDown
-                            size={16}
-                            className="text-gray-400"
-                        />
+                {/* To date */}
+                <div className="flex flex-col gap-2">
 
-                    </button>
+                    <span className="text-[13px] font-semibold text-gray-400">
+                        To
+                    </span>
+
+                    <input
+                        type="date"
+                        value={toDate}
+                        min={fromDate || undefined}
+                        onChange={(event) =>
+                            onToDateChange(
+                                event.target.value
+                            )
+                        }
+                        className="px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] font-medium text-gray-700 shadow-sm outline-none"
+                    />
 
                 </div>
 
@@ -112,43 +131,19 @@ export function InvoiceFilters({
                         </option>
 
                         <option>
-                            Overdue
-                        </option>
-
-                    </select>
-
-                </div>
-
-
-                {/* Payment Status */}
-                <div className="flex flex-col gap-2">
-
-                    <span className="text-[13px] font-semibold text-gray-400">
-                        Payment Status
-                    </span>
-
-                    <select
-                        value={paymentStatus}
-                        onChange={(event) =>
-                            onPaymentStatusChange(
-                                event.target.value as
-                                    | PaymentStatus
-                                    | 'All'
-                            )
-                        }
-                        className="px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] font-medium text-gray-700 min-w-[120px] shadow-sm outline-none"
-                    >
-
-                        <option>
-                            All
+                            Partial
                         </option>
 
                         <option>
-                            Paid
+                            Cancelled
                         </option>
 
                         <option>
-                            Unpaid
+                            Refunded
+                        </option>
+
+                        <option>
+                            Failed
                         </option>
 
                     </select>
@@ -184,30 +179,10 @@ export function InvoiceFilters({
                 </div>
 
 
-                {/* Filters */}
-                <button className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
-
-                    <SlidersHorizontal
-                        size={16}
-                        className="text-gray-500"
-                    />
-
-                    Filters
-
-                </button>
-
-
-                {/* Generate Invoice */}
-                <button
-                    onClick={onGenerateInvoice}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-[14px] font-medium transition-colors shadow-sm"
-                >
-
-                    <Plus size={18} />
-
-                    Generate Invoice
-
-                </button>
+                {/* Invoices are generated by the backend when a visit is confirmed. */}
+                <span className="rounded-lg bg-teal-50 px-3 py-2 text-[12px] font-medium text-teal-700">
+                    Invoices are generated automatically when a doctor confirms a visit
+                </span>
 
             </div>
 
