@@ -62,6 +62,10 @@ export default function BillingListPage() {
   const [serviceInvoice, setServiceInvoice] =
     useState<PatientInvoiceDTO | null>(null);
   const [qrLoadingId, setQrLoadingId] = useState<string | null>(null);
+  /** Appointment ids closed during this page visit (COMPLETED -> CLOSED). */
+  const [closedAppointments, setClosedAppointments] = useState<Set<string>>(new Set());
+  const [closingId, setClosingId] = useState<string | null>(null);
+  const [appointmentStatus, setAppointmentStatus] = useState<Record<string, string>>({});
 
   const fetchInvoices = useCallback(
     async (targetPage: number, tab: StatusTab) => {
@@ -84,6 +88,27 @@ export default function BillingListPage() {
         setInvoices(res.data);
         setTotalPages(Math.max(1, res.totalPages || 1));
         setTotalElements(res.totalElements || 0);
+
+        // Load each invoice's visit status so the page knows whether the patient
+        // still has to close the visit before paying.
+        const ids = Array.from(
+          new Set(
+            res.data
+              .map((inv) => inv.appointmentId)
+              .filter((id): id is string => Boolean(id))
+          )
+        );
+        const statuses = await Promise.all(
+          ids.map(async (id) => {
+            try {
+              const dto = await patientService.getAppointmentDetailDto(id);
+              return [id, dto.status] as const;
+            } catch {
+              return [id, ""] as const;
+            }
+          })
+        );
+        setAppointmentStatus(Object.fromEntries(statuses));
       } catch (error) {
         console.error("Failed to fetch invoices:", error);
         setInvoices([]);
@@ -122,6 +147,30 @@ export default function BillingListPage() {
       alert("Could not generate QR code for this invoice. Please try again.");
     } finally {
       setQrLoadingId(null);
+    }
+  };
+
+  /**
+   * Closing the visit is the patient's own step after the doctor signed it:
+   * COMPLETED -> CLOSED. Only then may a payment method be chosen.
+   */
+  const handleConfirmClosure = async (inv: PatientInvoiceDTO) => {
+    if (!inv.appointmentId) {
+      alert("This invoice is not linked to a visit, so there is nothing to confirm.");
+      return;
+    }
+    setClosingId(inv.invoiceId);
+    try {
+      await patientService.confirmVisitClosure(inv.appointmentId);
+      setClosedAppointments((prev) => new Set(prev).add(inv.appointmentId as string));
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Could not confirm the visit. Please try again."
+      );
+    } finally {
+      setClosingId(null);
     }
   };
 
@@ -309,21 +358,58 @@ export default function BillingListPage() {
                     <span>View Service</span>
                   </button>
 
-                  {unpaid && (
-                    <button
-                      type="button"
-                      disabled={isGeneratingQr}
-                      onClick={() => handlePayQrCode(inv)}
-                      className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm shadow-amber-600/20 flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      {isGeneratingQr ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <QrCode className="w-3.5 h-3.5" />
-                      )}
-                      <span>Pay QRCode</span>
-                    </button>
-                  )}
+                  {unpaid && (() => {
+                    const apptId = inv.appointmentId;
+                    const status = apptId
+                      ? appointmentStatus[apptId] ?? ""
+                      : "";
+                    const alreadyClosed =
+                      Boolean(apptId && closedAppointments.has(apptId)) ||
+                      status === "CLOSED";
+                    const awaitingClosure = status === "COMPLETED" && !alreadyClosed;
+
+                    if (awaitingClosure) {
+                      return (
+                        <button
+                          type="button"
+                          disabled={closingId === inv.invoiceId}
+                          onClick={() => handleConfirmClosure(inv)}
+                          className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm shadow-teal-600/20 flex items-center justify-center gap-1.5 transition-all"
+                        >
+                          {closingId === inv.invoiceId ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>Confirm Visit Completed</span>
+                        </button>
+                      );
+                    }
+
+                    if (!alreadyClosed && status && status !== "CLOSED") {
+                      return (
+                        <span className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-[11px] font-semibold">
+                          Waiting for the doctor to finish the visit
+                        </span>
+                      );
+                    }
+
+                    return (
+                      <button
+                        type="button"
+                        disabled={isGeneratingQr}
+                        onClick={() => handlePayQrCode(inv)}
+                        className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm shadow-amber-600/20 flex items-center justify-center gap-1.5 transition-all"
+                      >
+                        {isGeneratingQr ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <QrCode className="w-3.5 h-3.5" />
+                        )}
+                        <span>Pay QRCode</span>
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             );

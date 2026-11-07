@@ -40,6 +40,8 @@ public class AppointmentDetailResponse {
     private String queueNumber;
 
     private AppointmentStatus status;
+    private java.time.LocalDateTime patientConfirmedAt;
+    private java.util.UUID confirmedBy;
 
     private Long consultationFee;
 

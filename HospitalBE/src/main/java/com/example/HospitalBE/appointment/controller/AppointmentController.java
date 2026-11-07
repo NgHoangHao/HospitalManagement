@@ -145,5 +145,24 @@ public class AppointmentController {
         return ApiResponse.success(200, "Get appointment detail successfully", response);
     }
 
+    /**
+     * Closes a visit the doctor already completed. The patient closes their own visit;
+     * a cashier may close it for them. CLOSED is final and is recorded with its actor.
+     */
+    @PostMapping("/{appointmentId}/confirm-closure")
+    @PreAuthorize("hasAnyRole('PATIENT','CASHIER')")
+    public ApiResponse<AppointmentDetailResponse> confirmClosure(
+            @PathVariable UUID appointmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+            org.springframework.security.core.Authentication authentication
+    ) {
+        UUID actorId = UUID.fromString(jwt.getClaimAsString("userId"));
+        boolean isCashier = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_CASHIER".equals(a.getAuthority()));
+        AppointmentDetailResponse response = appointmentService.confirmClosure(appointmentId, actorId, isCashier);
+        return ApiResponse.success(200, "Visit closed successfully", response);
+    }
+
 }
 

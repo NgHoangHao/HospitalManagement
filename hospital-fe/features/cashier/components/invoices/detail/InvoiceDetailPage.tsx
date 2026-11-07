@@ -11,6 +11,7 @@ import {
 } from "@/features/cashier/types/invoice";
 import { InvoiceStatusBadge } from "@/features/cashier/components/invoices/InvoiceStatusBadge";
 import { CashierPageShell } from "@/features/cashier/components/layout/CashierPageShell";
+import { appointmentClosureService } from "@/features/cashier/services/appointmentClosure.service";
 
 const METHODS = [
   { value: "CASH", label: "Cash" },
@@ -45,6 +46,9 @@ export function InvoiceDetailPage({ invoiceId }: InvoiceDetailPageProps) {
   const [feedback, setFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(
     null
   );
+  const [closing, setClosing] = useState(false);
+  /** Set once the cashier closes the visit, so the button disappears immediately. */
+  const [appointmentClosed, setAppointmentClosed] = useState(false);
 
   const pay = async () => {
     const value = Number(amount);
@@ -81,6 +85,27 @@ export function InvoiceDetailPage({ invoiceId }: InvoiceDetailPageProps) {
         kind: "error",
         text: err instanceof Error ? err.message : "Failed to cancel the invoice",
       });
+    }
+  };
+
+  /** Cashier closes the visit when the patient did not do it themselves. */
+  const confirmClosure = async () => {
+    if (!invoice?.appointmentId) return;
+    setClosing(true);
+    try {
+      await appointmentClosureService.confirmClosureForPatient(invoice.appointmentId);
+      setAppointmentClosed(true);
+      setFeedback({
+        kind: "ok",
+        text: "Visit closed on behalf of the patient. Payment can now be recorded.",
+      });
+    } catch (err) {
+      setFeedback({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Failed to close the visit",
+      });
+    } finally {
+      setClosing(false);
     }
   };
 
@@ -121,6 +146,10 @@ export function InvoiceDetailPage({ invoiceId }: InvoiceDetailPageProps) {
             onRefresh={refresh}
             onPay={pay}
             onCancel={cancelInvoice}
+            onConfirmClosure={confirmClosure}
+            closing={closing}
+            appointmentClosed={appointmentClosed}
+            onAppointmentClosed={() => setAppointmentClosed(true)}
           />
         )}
       </div>
@@ -143,6 +172,10 @@ type InvoiceDetailContentProps = {
   onRefresh: () => Promise<void>;
   onPay: () => Promise<void>;
   onCancel: () => Promise<void>;
+  onConfirmClosure: () => Promise<void>;
+  closing: boolean;
+  appointmentClosed: boolean;
+  onAppointmentClosed: () => void;
 };
 
 function InvoiceDetailContent({
@@ -160,11 +193,16 @@ function InvoiceDetailContent({
   onRefresh,
   onPay,
   onCancel,
+  onConfirmClosure,
+  closing,
+  appointmentClosed,
+  onAppointmentClosed,
 }: InvoiceDetailContentProps) {
   const payable = invoice.status === "PENDING" || invoice.status === "PARTIAL";
   const details = invoice.details ?? [];
   const payments = invoice.payments ?? [];
   const remaining = invoice.remainingAmount ?? 0;
+  const canCloseVisit = Boolean(invoice.appointmentId) && !appointmentClosed;
 
   return (
     <>
@@ -383,6 +421,26 @@ function InvoiceDetailContent({
               >
                 Cancel invoice
               </button>
+
+              {canCloseVisit && (
+                <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    The patient normally closes the visit before paying. If they left without
+                    doing it, close it here on their behalf.
+                  </p>
+                  <button
+                    onClick={() => {
+                      onAppointmentClosed();
+                      void onConfirmClosure();
+                    }}
+                    disabled={closing}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-60"
+                  >
+                    {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Confirm visit closure (on behalf of patient)
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

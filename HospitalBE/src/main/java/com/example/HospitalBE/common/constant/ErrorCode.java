@@ -33,6 +33,8 @@ public enum ErrorCode {
     DOCTOR_DONT_HAVE_AUTHORIZED_FOR_THIS_ROOM(HttpStatus.BAD_REQUEST, "Doctors are not allowed to have schedule this room."),
     CANNOT_CANCEL_SCHEDULE(HttpStatus.BAD_REQUEST, "Schedule cannot be cancelled because it has been published"),
     APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Appointment not found"),
+    APPOINTMENT_NOT_COMPLETED(HttpStatus.BAD_REQUEST, "Only a completed visit can be closed"),
+    APPOINTMENT_ALREADY_CLOSED(HttpStatus.BAD_REQUEST, "This visit is already closed"),
     DOCTOR_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor active not found"),
     SLOT_NOT_FOUND(HttpStatus.NOT_FOUND, "Slot not found"),
     SLOT_ALREADY_LOCKED(HttpStatus.CONFLICT, "Slot is currently locked by another user"),

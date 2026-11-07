@@ -50,7 +50,9 @@ export interface AppointmentResponseDTO {
   roomNumber: string | null;
   floor: string | null;
   queueNumber: string | number | null;
-  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | string;
+  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | "CLOSED" | string;
+  patientConfirmedAt: string | null;
+  confirmedBy: string | null;
   reason: string | null;
   timeSlot: string | null;
   startTime: string | null;
@@ -70,7 +72,9 @@ export interface AppointmentDetailResponseDTO {
   roomNumber: string | null;
   floor: string | null;
   queueNumber: string | number | null;
-  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | string;
+  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | "CLOSED" | string;
+  patientConfirmedAt: string | null;
+  confirmedBy: string | null;
   consultationFee: number | null;
   reason: string | null;
   timeSlot: string | null;
@@ -102,6 +106,7 @@ export interface PatientInvoiceDTO {
   invoiceId: string;
   invoiceCode: string | null;
   patientId: string | null;
+  appointmentId: string | null;
   totalAmount: number;
   discountAmount: number;
   vat: number;
@@ -419,6 +424,25 @@ export const patientService = {
       `/appointments/detail/${encodeURIComponent(id)}`
     );
     return mapAppointmentDto(res.data.data);
+  },
+
+  /** Raw appointment, including status and closure fields. */
+  async getAppointmentDetailDto(id: string): Promise<AppointmentDetailResponseDTO> {
+    const res = await api.get<ApiResponse<AppointmentDetailResponseDTO>>(
+      `/appointments/detail/${encodeURIComponent(id)}`
+    );
+    return res.data.data;
+  },
+
+  /**
+   * Closes a visit the doctor already completed. CLOSED is final and unlocks the
+   * payment method step; a cashier may close it on the patient's behalf.
+   */
+  async confirmVisitClosure(appointmentId: string): Promise<AppointmentDetailResponseDTO> {
+    const res = await api.post<ApiResponse<AppointmentDetailResponseDTO>>(
+      `/appointments/${encodeURIComponent(appointmentId)}/confirm-closure`
+    );
+    return res.data.data;
   },
 
   async getInvoicesPage(

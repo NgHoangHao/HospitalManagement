@@ -971,9 +971,44 @@ public class AppointmentService {
         return AppointmentStatus.BOOKED.equals(resolveSlotStatus(slotData));
     }
 
+    /**
+     * Closes a visit that the doctor already completed.
+     *
+     * <p>Closing is the final state: after it, nobody can close the visit again and the
+     * patient may pick a payment method. The actor is recorded so it is always known
+     * whether the patient closed it or a cashier did it on their behalf.</p>
+     */
+    @Transactional
+    public AppointmentDetailResponse confirmClosure(UUID appointmentId, UUID actorUserId, boolean isCashier) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
+
+        if (appointment.getStatus() == AppointmentStatus.CLOSED) {
+            throw new AppException(ErrorCode.APPOINTMENT_ALREADY_CLOSED);
+        }
+        if (appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            throw new AppException(ErrorCode.APPOINTMENT_NOT_COMPLETED);
+        }
+
+        // A patient may only close their own visit.
+        if (!isCashier) {
+            UUID ownerId = appointment.getPatient() != null ? appointment.getPatient().getUserId() : null;
+            if (!actorUserId.equals(ownerId)) {
+                throw new AppException(ErrorCode.RECORD_ACCESS_DENIED);
+            }
+        }
+
+        appointment.setStatus(AppointmentStatus.CLOSED);
+        appointment.setPatientConfirmedAt(LocalDateTime.now());
+        appointment.setConfirmedBy(actorUserId);
+        Appointment saved = appointmentRepository.save(appointment);
+        log.info("Visit closed id={}, by {} ({})", appointmentId, actorUserId,
+                isCashier ? "cashier" : "patient");
+        return appointmentMapper.toAppointmentDetailResponse(saved);
+    }
+
     @Deprecated
-    public List<AppointmentSlot> getSlotsByRoom(UUID roomId) {
-        Set<String> ids = redis.opsForZSet().range(ROOM_ZSET + roomId, 0, -1);
+    public List<AppointmentSlot> getSlotsByRoom(UUID roomId) {        Set<String> ids = redis.opsForZSet().range(ROOM_ZSET + roomId, 0, -1);
         if (ids == null) return List.of();
         return ids.stream().map(id -> {
             Map<Object, Object> h = redis.opsForHash().entries(SLOT_HASH + id);

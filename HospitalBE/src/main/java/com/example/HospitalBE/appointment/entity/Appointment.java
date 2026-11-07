@@ -54,6 +54,17 @@ public class Appointment {
     @Column(nullable = false)
     private Integer queueNumber;
 
+    /**
+     * Set when the visit is closed after the doctor signed it. CLOSED is the final
+     * state; the patient (or a cashier acting for them) is the one who confirms it.
+     */
+    @Column(name = "patient_confirmed_at")
+    private LocalDateTime patientConfirmedAt;
+
+    /** User id of whoever closed the visit (patient or cashier). */
+    @Column(name = "confirmed_by")
+    private UUID confirmedBy;
+
     @OneToOne(mappedBy = "appointment", cascade = CascadeType.ALL)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
