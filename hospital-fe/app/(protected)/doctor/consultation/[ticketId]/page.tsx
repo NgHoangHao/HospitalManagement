@@ -117,6 +117,9 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   const [recordError, setRecordError] = useState<string | null>(null);
   const [savedRecordCode, setSavedRecordCode] = useState<string | null>(null);
   const [existingRecordCode, setExistingRecordCode] = useState<string | null>(null);
+  /** Record created by "Save Draft" during this page visit, so the next save updates it. */
+  const [existingRecordId, setExistingRecordId] = useState<string | null>(null);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
 
   // Billable services and the patient's previous visits (history + services + prescriptions).
   const loadPatientContext = async (patientId: string) => {
@@ -243,11 +246,60 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     setPrescriptions((prev) => prev.filter((p) => p.id !== id));
   };
 
+  // Shared payload builder so "Save Draft" and "Sign & Complete" store identical data.
+  const buildRecordPayload = () => {
+    const orderedLabs = mockLabTests.filter((l) => selectedLabIds.includes(l.id));
+
+    const vitalsSummary = [
+      vitals.systolicBp && vitals.diastolicBp
+        ? `BP ${vitals.systolicBp}/${vitals.diastolicBp} mmHg`
+        : null,
+      vitals.heartRate ? `HR ${vitals.heartRate} bpm` : null,
+      vitals.respiratoryRate ? `RR ${vitals.respiratoryRate}/min` : null,
+      vitals.temperature ? `Temp ${vitals.temperature}C` : null,
+      vitals.spO2 ? `SpO2 ${vitals.spO2}%` : null,
+      vitals.bmi ? `BMI ${vitals.bmi}` : null,
+    ]
+      .filter(Boolean)
+      .join('; ');
+
+    const diagnosisSummary = [primaryDiagnosis?.code, primaryDiagnosis?.description]
+      .filter(Boolean)
+      .join(' - ');
+
+    return {
+      orderedLabs,
+      payload: {
+        visitDate: new Date().toISOString(),
+        serviceIds: selectedServiceIds.length > 0 ? selectedServiceIds : undefined,
+        symptoms: [chiefComplaint, symptomsHistory].filter(Boolean).join('\n\n') || undefined,
+        clinicalFindings: [physicalExam, vitalsSummary].filter(Boolean).join('\n\n') || undefined,
+        diagnosis:
+          [diagnosisSummary, ...secondaryDiagnoses.map((d) => `${d.code} - ${d.description}`)]
+            .filter(Boolean)
+            .join('; ') || undefined,
+        treatmentPlan:
+          [
+            prescriptions.length > 0
+              ? `Prescriptions: ${prescriptions.map((p) => p.name).join(', ')}`
+              : null,
+            orderedLabs.length > 0
+              ? `Lab orders: ${orderedLabs.map((l) => l.name).join(', ')}`
+              : null,
+            followUpDate ? `Follow-up: ${followUpDate}` : null,
+          ]
+            .filter(Boolean)
+            .join('\n') || undefined,
+        notes: doctorNotes || undefined,
+      },
+    };
+  };
+
   // Complete Session: the medical record is persisted first, then the visit is signed off.
   const handleCompleteConsultation = async () => {
     if (!patient) return;
 
-    const orderedLabs = mockLabTests.filter((l) => selectedLabIds.includes(l.id));
+    const { orderedLabs, payload } = buildRecordPayload();
 
     const session: ConsultationSession = {
       sessionId: `SES-${Date.now()}`,
@@ -271,49 +323,12 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
       status: 'completed',
     };
 
-    const vitalsSummary = [
-      vitals.systolicBp && vitals.diastolicBp
-        ? `BP ${vitals.systolicBp}/${vitals.diastolicBp} mmHg`
-        : null,
-      vitals.heartRate ? `HR ${vitals.heartRate} bpm` : null,
-      vitals.respiratoryRate ? `RR ${vitals.respiratoryRate}/min` : null,
-      vitals.temperature ? `Temp ${vitals.temperature}C` : null,
-      vitals.spO2 ? `SpO2 ${vitals.spO2}%` : null,
-      vitals.bmi ? `BMI ${vitals.bmi}` : null,
-    ]
-      .filter(Boolean)
-      .join('; ');
-
-    const diagnosisSummary = [primaryDiagnosis?.code, primaryDiagnosis?.description]
-      .filter(Boolean)
-      .join(' - ');
-
     setRecordError(null);
     setSavingRecord(true);
     try {
       const record = await medicalRecordService.create({
         appointmentId: patient.ticketId,
-        visitDate: new Date().toISOString(),
-        serviceIds: selectedServiceIds.length > 0 ? selectedServiceIds : undefined,
-        symptoms: [chiefComplaint, symptomsHistory].filter(Boolean).join('\n\n') || undefined,
-        clinicalFindings: [physicalExam, vitalsSummary].filter(Boolean).join('\n\n') || undefined,
-        diagnosis:
-          [diagnosisSummary, ...secondaryDiagnoses.map((d) => `${d.code} - ${d.description}`)]
-            .filter(Boolean)
-            .join('; ') || undefined,
-        treatmentPlan:
-          [
-            prescriptions.length > 0
-              ? `Prescriptions: ${prescriptions.map((p) => p.name).join(', ')}`
-              : null,
-            orderedLabs.length > 0
-              ? `Lab orders: ${orderedLabs.map((l) => l.name).join(', ')}`
-              : null,
-            followUpDate ? `Follow-up: ${followUpDate}` : null,
-          ]
-            .filter(Boolean)
-            .join('\n') || undefined,
-        notes: doctorNotes || undefined,
+        ...payload,
       });
 
       // Prescriptions go through the dedicated prescription API (owned by the medical
@@ -342,27 +357,32 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
       // Signing the visit also confirms the record, so the doctor does not have to open
       // Medical Records and confirm it a second time.
+      // This step also generates the invoice, so a failure must stop the flow: closing the
+      // appointment without a signed record would leave a finished visit without billing.
       let signedRecord = record;
       try {
         signedRecord = await medicalRecordService.confirm(record.recordId);
       } catch (error) {
         setRecordError(
-          `Medical record saved as a draft, but it could not be confirmed: ${
+          `Sign failed, the visit was NOT closed: ${
             error instanceof Error ? error.message : "unknown error"
-          }`
+          }. The record is still a draft; fix the problem and press Sign again.`
         );
+        setSavingRecord(false);
+        return;
       }
 
       doctorService.saveConsultationSession(session);
 
-      // B: move the appointment to COMPLETED so the queue reflects the finished visit.
+      // Last step: move the appointment to COMPLETED so it leaves the queue. The record and
+      // its invoice already exist, so a failure here is only a warning; pressing again is safe.
       try {
         await doctorQueueService.completeAppointment(patient.ticketId);
       } catch (error) {
         setRecordError(
-          `Medical record saved, but the appointment status could not be updated: ${
+          `Record signed and invoice created, but the queue could not be updated: ${
             error instanceof Error ? error.message : "unknown error"
-          }`
+          }. Press Sign & Complete again to retry.`
         );
       }
 
@@ -371,8 +391,42 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     } catch (error) {
       setRecordError(
         error instanceof Error
-          ? error.message
-          : 'Failed to save the medical record. The visit was not signed off.'
+          ? `Could not save the medical record: ${error.message}. Nothing was signed.`
+          : 'Could not save the medical record. Nothing was signed.'
+      );
+    } finally {
+      setSavingRecord(false);
+    }
+  };
+
+  /**
+   * Save Draft: stores the record with status DRAFT so the doctor can leave the page,
+   * look at lab results and come back. The appointment stays BOOKED in the queue and no
+   * invoice is created, because nothing has been signed yet.
+   */
+  const handleSaveDraft = async () => {
+    if (!patient) return;
+
+    setRecordError(null);
+    setSavingRecord(true);
+    try {
+      const { payload } = buildRecordPayload();
+
+      if (existingRecordId) {
+        await medicalRecordService.update(existingRecordId, payload);
+      } else {
+        const created = await medicalRecordService.create({
+          appointmentId: patient.ticketId,
+          ...payload,
+        });
+        setExistingRecordId(created.recordId);
+        setExistingRecordCode(created.recordCode ?? null);
+      }
+
+      setDraftSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    } catch (error) {
+      setRecordError(
+        `Could not save the draft: ${error instanceof Error ? error.message : "unknown error"}`
       );
     } finally {
       setSavingRecord(false);
@@ -432,6 +486,14 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         {/* Action Controls */}
         <div className="flex items-center gap-2.5">
           <button
+            onClick={handleSaveDraft}
+            disabled={savingRecord || isCompleted}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold text-xs hover:bg-muted transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <Save className="w-4 h-4" />
+            <span>Save Draft</span>
+          </button>
+          <button
             onClick={handleCompleteConsultation}
             disabled={savingRecord || isCompleted}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-900/30 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
@@ -441,6 +503,14 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
           </button>
         </div>
       </div>
+
+      {draftSavedAt && !isCompleted && (
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-medium text-sky-800">
+          Draft saved at {draftSavedAt}. The appointment stays in the queue and no invoice has
+          been created yet — press <strong>Sign &amp; Complete Visit</strong> when the visit is
+          finished.
+        </div>
+      )}
 
       {recordError && (
         <div className="p-4 rounded-2xl border border-destructive/30 bg-destructive/5 text-xs font-semibold text-destructive">
