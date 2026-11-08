@@ -6,7 +6,7 @@ import {
   BookingDoctor,
   BookSlotResult,
   SlotsByDate,
-} from "./types";
+} from "../types/booking";
 
 // Backend base URL already contains /api/v1
 export const bookingService = {

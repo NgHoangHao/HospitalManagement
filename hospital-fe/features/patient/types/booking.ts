@@ -1,3 +1,57 @@
+export interface Department {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  iconName: string;
+  floor: string;
+  activeDoctorsCount: number;
+}
+
+export interface Doctor {
+  id: string;
+  name: string;
+  title: string; // Ths.BS, BSCKII, GS.TS
+  departmentId: string;
+  departmentName: string;
+  avatar: string;
+  experienceYears: number;
+  rating: number;
+  reviewCount: number;
+  roomNumber: string;
+  consultationFee: number;
+  bio: string;
+  availableDays: string[];
+}
+
+export interface MedicalService {
+  id: string;
+  name: string;
+  code: string;
+  departmentId: string;
+  price: number;
+  durationMinutes: number;
+  description: string;
+  isPopular?: boolean;
+}
+
+export interface TimeSlot {
+  id: string;
+  time: string; // e.g. "08:00 - 08:30"
+  period: "MORNING" | "AFTERNOON";
+  isAvailable: boolean;
+}
+
+export interface BookingFormState {
+  departmentId: string;
+  serviceId: string;
+  doctorId: string;
+  date: string;
+  timeSlot: string;
+  roomNumber: string;
+  symptoms: string;
+}
+
 export interface BookingDepartment {
   departmentId: string;
   departmentName: string;

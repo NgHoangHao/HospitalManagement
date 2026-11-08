@@ -25,12 +25,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { patientService } from "@/features/patient/services/patientService";
+import { notificationService } from "@/features/patient/services/notification.service";
 import { NotificationItem } from "@/features/patient/types";
-import { useBookingStore } from "@/features/patient/booking/store";
+import { useBookingStore } from "@/features/patient/hooks/useBookingStore";
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
-import { resolveImageUrl } from "@/features/patient/booking/utils";
+import { resolveImageUrl } from "@/features/patient/data/booking";
 
 interface PatientMeHeader {
   userId: string;
@@ -57,7 +57,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
       .get<ApiResponse<PatientMeHeader>>("/user/getme")
       .then((res) => setProfile(res.data.data))
       .catch(() => {});
-    patientService.getNotifications().then(setNotifications);
+    notificationService.getNotifications().then(setNotifications);
 
     const onProfileUpdated = (e: Event) => {
       const detail = (e as CustomEvent<PatientMeHeader>).detail;
