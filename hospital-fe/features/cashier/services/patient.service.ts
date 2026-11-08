@@ -10,6 +10,5 @@ export {
   getPatients,
   getPatientsPage,
   mapPatientResponse,
-  resolveAvatar,
   savePatientsToCache,
 } from "@/features/admin/services/patient.service";

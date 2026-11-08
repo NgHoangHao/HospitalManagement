@@ -28,6 +28,7 @@ import {
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
 import { resolveImageUrl } from "../booking/utils";
+import { DEFAULT_DOCTOR_AVATAR } from "@/lib/avatar";
 import {
   MedicalRecordStatus,
   TestResultItemFlag,
@@ -35,9 +36,6 @@ import {
 } from "@/features/medical-record/types";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const DEFAULT_DOCTOR_AVATAR =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ccircle cx='64' cy='64' r='64' fill='%23CCFBF1'/%3E%3Ccircle cx='64' cy='52' r='24' fill='%230D9488'/%3E%3Cpath d='M24 108c0-22.091 17.909-40 40-40s40 17.909 40 40z' fill='%230D9488'/%3E%3C/svg%3E";
 
 export interface AppointmentResponseDTO {
   appointmentId: string;

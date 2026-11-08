@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Building2, ImagePlus, Loader2, X } from "lucide-react";
 import { Department, DepartmentRequest } from "@/features/admin/types/department";
 import { cn } from "@/lib/utils";
+import { resolveAvatar } from "@/lib/avatar";
 
 interface DepartmentFormModalProps {
   open: boolean;
@@ -54,15 +55,12 @@ export function DepartmentFormModal({
           status: department.status,
           imageUrl: null,
         });
-        setImagePreview(department.imageUrl ?? null);
+        setImagePreview(resolveAvatar(department.imageUrl) || null);
       } else {
         setForm(DEFAULT_FORM);
         setImagePreview(null);
       }
       setErrors({});
-    }
-    if (department?.imageUrl) {
-      setImagePreview("http://localhost:8080" + department?.imageUrl);
     }
   }, [open, department]);
 

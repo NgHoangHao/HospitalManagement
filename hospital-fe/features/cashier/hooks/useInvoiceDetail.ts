@@ -9,7 +9,7 @@ import { invoiceService } from '@/features/cashier/services/invoice.service';
  * so no mock data is involved.
  */
 /** Reference to the payment payload type without re-deriving it inside the callback. */
-type PaymentPayload = Parameters<typeof invoiceService.recordPayment>[1];
+type PaymentPayload = Parameters<typeof invoiceService.confirmCashPayment>[1];
 
 export const useInvoiceDetail = (invoiceId: string) => {
     const [invoice, setInvoice] = useState<InvoiceDetailDTO | null>(null);
@@ -40,16 +40,17 @@ export const useInvoiceDetail = (invoiceId: string) => {
         void load();
     }, [load]);
 
-    const recordPayment = useCallback(
+    const confirmCashPayment = useCallback(
         async (payload: PaymentPayload) => {
             setSaving(true);
             setError(null);
             try {
-                const updated = await invoiceService.recordPayment(invoiceId, payload);
+                const updated = await invoiceService.confirmCashPayment(invoiceId, payload);
                 setInvoice(updated);
                 return updated;
             } catch (err) {
-                const message = err instanceof Error ? err.message : 'Failed to record the payment';
+                const message =
+                    err instanceof Error ? err.message : 'Failed to confirm the cash payment';
                 setError(message);
                 throw new Error(message);
             } finally {
@@ -78,5 +79,5 @@ export const useInvoiceDetail = (invoiceId: string) => {
         [invoiceId]
     );
 
-    return { invoice, loading, error, saving, refresh: load, recordPayment, cancel };
+    return { invoice, loading, error, saving, refresh: load, confirmCashPayment, cancel };
 };
