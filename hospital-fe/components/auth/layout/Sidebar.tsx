@@ -15,6 +15,7 @@ import {
   LogOut,
   Star,
   ChevronRight,
+  UserRound,
 } from "lucide-react";
 import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ const navigation = [
   { name: "Rooms", href: "/admin/room-management", icon: MdMeetingRoom },
   { name: "Schedules", href: "/admin/schedule-management", icon: CalendarDays },
   { name: "Payment", href: "/admin/payment-management", icon: CreditCard },
+  { name: "Profile", href: "/admin/profile", icon: UserRound },
 ];
 
 interface SidebarProps {

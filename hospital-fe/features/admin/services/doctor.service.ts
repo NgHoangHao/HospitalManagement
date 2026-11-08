@@ -1,6 +1,7 @@
 import { DoctorListItem, DoctorDetail, DoctorResponse, DoctorAvailabilityStatus, DoctorCreateInput, DoctorUpdateInput, DoctorGender } from "@/features/admin/types/doctor";
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
+import { resolveAvatar } from "@/lib/avatar";
 
 
 // ── Helper functions ──────────────────────────────────────────────────────────
@@ -9,58 +10,6 @@ import { ApiResponse } from "@/components/types/ApiResponse";
 function normalizeString(val: string | null | undefined, fallback: string): string {
   const trimmed = (val ?? "").trim();
   return trimmed.length > 0 ? trimmed : fallback;
-}
-
-/**
- * Resolves an avatar value to a URL that is allowed by next.config.ts remotePatterns,
- * or returns "" so that DoctorCard falls back to initials.
- *
- * Allowed patterns (from next.config.ts):
- *   http://localhost:8080/uploads/**
- *   https://images.unsplash.com  (any path, standard port 443 only)
- *
- * Relative paths are accepted only when they start with /uploads/.
- * Absolute URLs with credentials, wrong hostname, wrong port, or paths
- * outside /uploads/ are rejected.
- */
-const ALLOWED_HTTPS_HOSTS = new Set(["images.unsplash.com"]);
-
-function resolveAvatar(avatar: string | null | undefined): string {
-  if (!avatar || avatar.trim() === "") return "";
-
-  // Relative path: only /uploads/... is within the configured remotePattern
-  if (avatar.startsWith("/")) {
-    if (!avatar.startsWith("/uploads/")) return "";
-    return `http://localhost:8080${avatar}`;
-  }
-
-  // Absolute URL — parse and validate against remotePatterns
-  let url: URL;
-  try {
-    url = new URL(avatar);
-  } catch {
-    return ""; // Unparseable string
-  }
-
-  // Reject URLs carrying credentials
-  if (url.username || url.password) return "";
-
-  // http://localhost:8080/uploads/**
-  if (
-    url.protocol === "http:" &&
-    url.hostname === "localhost" &&
-    url.port === "8080" &&
-    url.pathname.startsWith("/uploads/")
-  ) return avatar;
-
-  // https://images.unsplash.com (no custom port; any pathname is allowed)
-  if (
-    url.protocol === "https:" &&
-    !url.port &&
-    ALLOWED_HTTPS_HOSTS.has(url.hostname)
-  ) return avatar;
-
-  return ""; // All other cases → initials fallback in DoctorCard
 }
 
 function mapStatus(status: string): DoctorAvailabilityStatus {

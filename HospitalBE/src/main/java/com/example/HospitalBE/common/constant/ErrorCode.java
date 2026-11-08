@@ -49,6 +49,9 @@ public enum ErrorCode {
     INVOICE_PAYMENT_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero"),
     INVOICE_HAS_PAYMENTS(HttpStatus.BAD_REQUEST, "Invoice already has recorded payments"),
     INVOICE_PAYMENT_METHOD_INVALID(HttpStatus.BAD_REQUEST, "Payment method must be CASH or BANK_TRANSFER"),
+    INVOICE_NOT_AWAITING_CASH(HttpStatus.BAD_REQUEST, "Invoice is not awaiting a cash payment"),
+    INVOICE_PAYMENT_METHOD_NOT_CASH(HttpStatus.BAD_REQUEST,
+            "Cashier can only confirm a cash payment for this invoice"),
 
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),

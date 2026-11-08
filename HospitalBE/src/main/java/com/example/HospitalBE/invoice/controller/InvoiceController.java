@@ -69,11 +69,16 @@ public class InvoiceController {
                 invoiceQueryService.getById(invoiceId));
     }
 
+    /**
+     * Confirms the cash payment a patient hands over at the counter. Only invoices
+     * whose preferred method is CASH and that are waiting at the counter (or already
+     * partially paid in cash) can be confirmed; the invoice is read from the path.
+     */
     @PreAuthorize("hasRole('CASHIER')")
     @PutMapping("/{invoiceId}")
     public ApiResponse<InvoiceDetailViewResponse> updateInvoice(@PathVariable UUID invoiceId,
                                                                 @Valid @RequestBody UpdateInvoiceRequest request) {
-        return ApiResponse.success(HttpStatus.OK.value(), "Invoice updated successfully",
+        return ApiResponse.success(HttpStatus.OK.value(), "Cash payment confirmed successfully",
                 invoiceQueryService.update(invoiceId, request));
     }
 
@@ -81,7 +86,7 @@ public class InvoiceController {
      * The patient picks how to pay after closing the visit: BANK_TRANSFER keeps the
      * invoice payable by QR, CASH moves it to the cashier's collection list.
      */
-    @PreAuthorize("hasRole('PATIENT')")
+    @PreAuthorize("hasRole('CASHIER')")
     @PostMapping("/{invoiceId}/payment-method")
     public ApiResponse<InvoiceDetailViewResponse> choosePaymentMethod(
             @PathVariable UUID invoiceId,

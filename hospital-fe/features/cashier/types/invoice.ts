@@ -48,6 +48,7 @@ export interface InvoiceSummaryDTO {
     grandTotal: number | null;
     paidAmount: number | null;
     status: ServerInvoiceStatus;
+    preferredPaymentMethod: 'CASH' | 'BANK_TRANSFER' | null;
     serviceCount: number;
     createdAt: string | null;
     updatedAt: string | null;
