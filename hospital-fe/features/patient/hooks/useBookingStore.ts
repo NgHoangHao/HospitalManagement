@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { BookingDepartment, BookSlotResult } from "./types";
+import { BookingDepartment, BookSlotResult } from "../types/types";
 
 interface BookingState {
   departmentId: string | null;

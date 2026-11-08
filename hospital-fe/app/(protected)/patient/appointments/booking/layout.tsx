@@ -1,4 +1,4 @@
-import { BookingStepper } from "@/features/patient/booking/components/BookingStepper";
+import { BookingStepper } from "@/features/patient/components/booking/BookingStepper";
 
 export default function BookingLayout({
   children,
@@ -12,4 +12,3 @@ export default function BookingLayout({
     </div>
   );
 }
-
