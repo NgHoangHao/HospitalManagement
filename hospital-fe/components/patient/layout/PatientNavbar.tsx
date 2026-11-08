@@ -18,7 +18,8 @@ import {
   X,
   ChevronRight,
 } from "lucide-react";
-import { patientService } from "@/features/patient/services/patientService";
+import { profileService } from "@/features/patient/services/profile.service";
+import { notificationService } from "@/features/patient/services/notification.service";
 import { PatientProfile, NotificationItem } from "@/features/patient/types";
 
 export const PatientNavbar: React.FC = () => {
@@ -29,8 +30,8 @@ export const PatientNavbar: React.FC = () => {
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
 
   useEffect(() => {
-    patientService.getProfile().then(setProfile);
-    patientService.getNotifications().then(setNotifications);
+    profileService.getProfile().then(setProfile);
+    notificationService.getNotifications().then(setNotifications);
   }, []);
 
   const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
