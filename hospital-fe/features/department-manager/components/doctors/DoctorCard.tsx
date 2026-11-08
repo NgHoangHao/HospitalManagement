@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { DoctorListItem } from "@/features/department-manager/types/doctor";
@@ -38,6 +38,11 @@ export function DoctorCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
+
+  // A doctor can get a new avatar after an edit; retry the image then.
+  useEffect(() => {
+    setImgError(false);
+  }, [doctor.avatar]);
 
   const isAvailable = doctor.status === "Available";
   const detailsHref = `${detailsBasePath}/${doctor.id}`;

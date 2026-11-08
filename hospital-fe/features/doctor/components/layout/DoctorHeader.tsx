@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { DoctorProfile } from '@/features/doctor/types';
+import { resolveAvatar } from '@/lib/avatar';
 
 interface DoctorHeaderProps {
   profile: DoctorProfile;
@@ -85,7 +86,7 @@ export const DoctorHeader: React.FC<DoctorHeaderProps> = ({ profile }) => {
             className="flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl border border-border hover:bg-muted/60 transition-colors"
           >
             <img
-              src={profile.avatarUrl}
+              src={resolveAvatar(profile.avatarUrl)}
               alt={profile.name}
               className="w-8 h-8 rounded-lg object-cover ring-1 ring-border"
             />

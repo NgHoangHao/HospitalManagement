@@ -16,7 +16,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { resolveAvatar } from "@/lib/avatar";
 
 export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -27,6 +28,7 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
 
   const { data: currentUser } = useCurrentUser();
   const user = currentUser?.data;
+  const avatar = resolveAvatar(user?.avatar);
   const displayName = user?.fullName?.trim() || "Cashier";
   const displayEmail = user?.email || "";
   const initials = displayName
@@ -93,6 +95,7 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
 
           <div className="flex items-center gap-3 ml-2 pl-3 border-l border-border">
             <Avatar>
+              {avatar ? <AvatarImage src={avatar} alt={displayName} /> : null}
               <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
                 {initials}
               </AvatarFallback>

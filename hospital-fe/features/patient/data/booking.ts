@@ -1,12 +1,10 @@
-export const API_ORIGIN = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
-).replace(/\/api\/v1\/?$/, "");
+import { API_ORIGIN, resolveAvatar } from "@/lib/avatar";
+
+export { API_ORIGIN };
 
 /** Resolve relative upload URLs against the backend origin. */
 export function resolveImageUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  if (/^(https?:|data:|blob:)/i.test(url)) return url;
-  return `${API_ORIGIN}${url.startsWith("/") ? "" : "/"}${url}`;
+  return resolveAvatar(url) || null;
 }
 
 export function toDateKey(d: Date): string {

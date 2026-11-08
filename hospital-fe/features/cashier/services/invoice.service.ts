@@ -28,9 +28,8 @@ export interface InvoicePageQuery {
     patientId?: string;
 }
 
-export interface RecordPaymentPayload {
+export interface ConfirmCashPaymentPayload {
     amount: number;
-    paymentMethod: 'CASH' | 'BANK_TRANSFER' | 'CREDIT_CARD';
     reference?: string;
     note?: string;
 }
@@ -113,19 +112,22 @@ export const invoiceService = {
     },
 
     /**
-     * Invoices are created by the backend when a doctor confirms a medical
-     * record (MedicalRecordService), so the cashier only reads, pays and
-     * cancels them.
+     * Confirms the cash payment a patient hands over at the counter.
+     * The backend records it as CASH and only accepts invoices the patient
+     * routed to the cashier (AWAITING_CASH, or PARTIAL after cash payments).
      */
-    async recordPayment(invoiceId: string, payload: RecordPaymentPayload): Promise<InvoiceDetailDTO> {
+    async confirmCashPayment(
+        invoiceId: string,
+        payload: ConfirmCashPaymentPayload
+    ): Promise<InvoiceDetailDTO> {
         try {
-            const res = await api.post<ApiResponse<InvoiceDetailDTO>>(
-                `/invoices/${invoiceId}/payments`,
+            const res = await api.put<ApiResponse<InvoiceDetailDTO>>(
+                `/invoices/${invoiceId}`,
                 payload
             );
             return res.data.data;
         } catch (error) {
-            throw new Error(extractApiError(error, 'Failed to record the payment'));
+            throw new Error(extractApiError(error, 'Failed to confirm the cash payment'));
         }
     },
 

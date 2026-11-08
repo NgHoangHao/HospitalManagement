@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { DoctorDetail } from "@/features/department-manager/types/doctor";
 
@@ -10,6 +10,11 @@ interface DoctorProfileHeroProps {
 
 export function DoctorProfileHero({ doctor }: DoctorProfileHeroProps) {
   const [imgError, setImgError] = useState(false);
+
+  // A doctor can get a new avatar after an edit; retry the image then.
+  useEffect(() => {
+    setImgError(false);
+  }, [doctor.avatar]);
 
   const initials = doctor.name
     .split(" ")
