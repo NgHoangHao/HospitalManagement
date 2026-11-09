@@ -17,6 +17,14 @@ import java.util.UUID;
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
 
+    /** Latest appointment (by start time) of one patient whose visit time is inside [from, to). */
+    Optional<Appointment> findFirstByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeDesc(
+            UUID patientId, LocalDateTime from, LocalDateTime to);
+
+    /** Number of appointments of one patient whose visit time is inside [from, to). */
+    long countByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThan(
+            UUID patientId, LocalDateTime from, LocalDateTime to);
+
     @Query(
             value = """
         SELECT a.*

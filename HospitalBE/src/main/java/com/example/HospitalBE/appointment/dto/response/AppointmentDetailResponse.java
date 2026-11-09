@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -40,8 +41,8 @@ public class AppointmentDetailResponse {
     private String queueNumber;
 
     private AppointmentStatus status;
-    private java.time.LocalDateTime patientConfirmedAt;
-    private java.util.UUID confirmedBy;
+    private LocalDateTime patientConfirmedAt;
+    private UUID confirmedBy;
 
     private Long consultationFee;
 

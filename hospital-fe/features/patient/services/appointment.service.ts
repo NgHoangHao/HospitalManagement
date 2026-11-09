@@ -11,6 +11,7 @@ import {
   Invoice,
   AppointmentResponseDTO,
   AppointmentDetailResponseDTO,
+  TodayAppointmentSummaryDTO,
   AppointmentPageRequest,
   PageResponse,
 } from "../types";
@@ -118,6 +119,27 @@ export const appointmentService = {
     void date;
     await delay(150);
     return mockTimeSlots;
+  },
+
+  async getTodayAppointmentSummary(): Promise<{
+    latestAppointment: Appointment | null;
+    totalToday: number;
+  }> {
+    try {
+      const res = await api.get<ApiResponse<TodayAppointmentSummaryDTO>>(
+        "/appointments/today/latest"
+      );
+      const data = res.data.data;
+      return {
+        latestAppointment: data?.latestAppointment
+          ? mapAppointmentDto(data.latestAppointment)
+          : null,
+        totalToday: Number(data?.totalToday ?? 0),
+      };
+    } catch (error) {
+      console.error("Failed to fetch today's latest appointment:", error);
+      return { latestAppointment: null, totalToday: 0 };
+    }
   },
 
   async getAppointmentsPage(

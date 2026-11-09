@@ -39,6 +39,16 @@ export function mapInvoiceDtoToLegacy(dto: PatientInvoiceDTO): Invoice {
 }
 
 export const billingService = {
+  async getPendingGrandTotal(): Promise<number> {
+    try {
+      const res = await api.get<ApiResponse<number>>("/invoices/pending/total");
+      return Number(res.data.data ?? 0);
+    } catch (error) {
+      console.error("Failed to fetch pending invoice grand total:", error);
+      return 0;
+    }
+  },
+
   /**
    * The patient picks how to pay after closing the visit: BANK_TRANSFER keeps the
    * invoice payable by QR, CASH moves it to the cashier's collection list.

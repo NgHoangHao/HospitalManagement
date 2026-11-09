@@ -18,7 +18,7 @@ public class BookSlotResponse {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private Integer queueNumber;
-    private long lockExpiresAt; // epoch milliseconds
+    private long lockExpiresAt;
     private long remainingSeconds;
     private String message;
     private String qrCodeUrl;
