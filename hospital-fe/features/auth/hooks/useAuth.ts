@@ -48,6 +48,32 @@ export function useVerifyOTP() {
     })
 }
 
+export function useGoogleLogin() {
+    const router = useRouter();
+    const setUser = useAuthStore((state) => state.setUser);
+    const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
+    return useMutation({
+        mutationFn: authService.googleLogin,
+        onSuccess: async (response) => {
+            tokenManager.setTokens(response.data.accessToken, response.data.refreshToken);
+            try {
+                const userResponse = await authService.getMe();
+                const user = userResponse.data;
+                setUser(user);
+                setAuthenticated(true);
+                toast.success(response.message || "Login successful");
+                router.replace(getRoleHome(user.roles));
+                router.refresh();
+            } catch (e: any) {
+                toast.error(e.response?.data?.message || "Cannot get user info");
+            }
+        },
+        onError: (error: any) => {
+            toast.error(error.response?.data?.message || "Google login failed");
+        },
+    });
+}
+
 export function useResendOTP() {
     return useMutation({
         mutationFn: authService.resendOTP,
