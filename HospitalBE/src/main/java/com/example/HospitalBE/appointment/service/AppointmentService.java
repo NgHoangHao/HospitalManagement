@@ -882,6 +882,27 @@ public class AppointmentService {
                 .build();
     }
 
+    /**
+     * Latest appointment (by start time) scheduled today for one patient plus the number of that
+     * patient's appointments scheduled today. Appointments on other days are never returned or counted.
+     */
+    @Transactional(readOnly = true)
+    public TodayAppointmentResponse getTodayAppointmentSummary(UUID patientId) {
+        LocalDate today = LocalDate.now(ZONE);
+        LocalDateTime from = today.atStartOfDay();
+        LocalDateTime to = today.plusDays(1).atStartOfDay();
+        AppointmentResponse latest = appointmentRepository
+                .findFirstByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeDesc(
+                        patientId, from, to)
+                .map(appointmentMapper::toAppointmentResponse)
+                .orElse(null);
+        long total = appointmentRepository.countByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThan(patientId, from, to);
+        return TodayAppointmentResponse.builder()
+                .latestAppointment(latest)
+                .totalToday(total)
+                .build();
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<AppointmentResponse> getListAppointment(PageRequest request) {
         Map<String, String> filters = request.getFilters() != null

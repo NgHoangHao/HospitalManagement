@@ -55,11 +55,19 @@ public class InvoiceController {
         return ApiResponse.success(HttpStatus.OK.value(), "Get list invoice successfully", responses);
     }
 
-    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
+    @PreAuthorize("hasAnyRole('PATIENT')")
     @GetMapping("/stats")
     public ApiResponse<InvoiceStatsResponse> getStats() {
         return ApiResponse.success(HttpStatus.OK.value(), "Invoice statistics fetched successfully",
                 invoiceQueryService.getStats());
+    }
+
+    @PreAuthorize("hasRole('PATIENT')")
+    @GetMapping("/pending/total")
+    public ApiResponse<java.math.BigDecimal> getPendingGrandTotal(@AuthenticationPrincipal Jwt jwt) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        return ApiResponse.success(HttpStatus.OK.value(), "Pending invoices grand total fetched successfully",
+                invoiceQueryService.getPendingGrandTotal(patientId));
     }
 
     @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")

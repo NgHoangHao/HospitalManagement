@@ -75,5 +75,10 @@ export interface AppointmentDetailResponseDTO {
   date: string | null;
 }
 
+export interface TodayAppointmentSummaryDTO {
+  latestAppointment: AppointmentResponseDTO | null;
+  totalToday: number;
+}
+
 export type AppointmentPageRequest = PageRequestParams;
 

@@ -118,6 +118,14 @@ public class AppointmentController {
                 appointmentService.getAppointmentsByDepartment(departmentId, date));
     }
 
+    @GetMapping("/today/latest")
+    @PreAuthorize("hasRole('PATIENT')")
+    public ApiResponse<TodayAppointmentResponse> getTodayLatestAppointment(@AuthenticationPrincipal Jwt jwt) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        TodayAppointmentResponse response = appointmentService.getTodayAppointmentSummary(patientId);
+        return ApiResponse.success(200, "Get today appointment summary successfully", response);
+    }
+
     @PostMapping("/page")
     public ApiResponse<PageResponse<AppointmentResponse>> getListAppointment(
             @RequestBody PageRequest request

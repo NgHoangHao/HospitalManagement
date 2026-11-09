@@ -2,12 +2,39 @@
 
 import React from "react";
 
-export function DashboardMiniCalendar() {
+interface DashboardMiniCalendarProps {
+  hasAppointmentToday?: boolean;
+}
+
+export function DashboardMiniCalendar({
+  hasAppointmentToday = false,
+}: DashboardMiniCalendarProps) {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const todayDate = today.getDate();
+
+  const monthYearLabel = today.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const firstDayOfWeek = new Date(year, month, 1).getDay();
+  const daysInCurrentMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+  const leadingPrevDays = Array.from(
+    { length: firstDayOfWeek },
+    (_, i) => daysInPrevMonth - firstDayOfWeek + 1 + i
+  );
+
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-border">
-        <h3 className="font-bold text-foreground text-sm">September 2026</h3>
-        <span className="text-xs text-primary font-bold">Today</span>
+        <h3 className="font-bold text-foreground text-sm">{monthYearLabel}</h3>
+        <span className="text-xs text-primary font-bold">
+          Today, {today.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+        </span>
       </div>
 
       {/* Weekday headers */}
@@ -23,15 +50,15 @@ export function DashboardMiniCalendar() {
 
       {/* Date Grid */}
       <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium">
-        {[30, 31].map((d) => (
-          <span key={d} className="py-2 text-muted-foreground/40">
+        {leadingPrevDays.map((d) => (
+          <span key={`prev-${d}`} className="py-2 text-muted-foreground/40">
             {d}
           </span>
         ))}
-        {Array.from({ length: 30 }).map((_, i) => {
+        {Array.from({ length: daysInCurrentMonth }).map((_, i) => {
           const day = i + 1;
-          const isToday = day === 13;
-          const hasApt = day === 13 || day === 20;
+          const isToday = day === todayDate;
+          const hasApt = isToday && hasAppointmentToday;
 
           return (
             <button
@@ -46,8 +73,12 @@ export function DashboardMiniCalendar() {
               }`}
             >
               <span>{day}</span>
-              {hasApt && !isToday && (
-                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
+              {hasApt && (
+                <span
+                  className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${
+                    isToday ? "bg-primary-foreground" : "bg-primary"
+                  }`}
+                />
               )}
             </button>
           );

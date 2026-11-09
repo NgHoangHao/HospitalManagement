@@ -135,6 +135,12 @@ public class InvoiceQueryService {
         return toDetail(invoice);
     }
 
+    /** Sum of the grand total of every PENDING invoice of one patient. */
+    @Transactional(readOnly = true)
+    public BigDecimal getPendingGrandTotal(UUID patientId) {
+        return toBigDecimal(invoiceRepository.sumGrandTotalByStatusAndPatient(InvoiceStatus.PENDING, patientId));
+    }
+
     @Transactional(readOnly = true)
     public InvoiceStatsResponse getStats() {
         InvoiceStatsResponse stats = new InvoiceStatsResponse();
