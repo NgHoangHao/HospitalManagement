@@ -64,6 +64,8 @@ public enum ErrorCode {
     PASSWORD_NOT_MATCH(HttpStatus.BAD_REQUEST, "Passwords do not match"),
     TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Token is invalid or expired"),
     REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired"),
+    FIREBASE_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Firebase ID token is invalid or expired"),
+    GOOGLE_EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "Google account email is not verified"),
 
     //user
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),

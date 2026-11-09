@@ -8,10 +8,13 @@ import com.example.HospitalBE.auth.repository.AuthRepository;
 import com.example.HospitalBE.user.enums.PatientStatus;
 import com.example.HospitalBE.user.enums.UserStatus;
 import com.example.HospitalBE.utils.EmailService;
+import com.example.HospitalBE.utils.FirebaseTokenVerifier;
 import com.example.HospitalBE.utils.JwtUtil;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +24,7 @@ import java.util.stream.Collectors;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -30,6 +34,7 @@ public class AuthService {
     private final EmailService emailService;
     private final StringRedisTemplate redisTemplate;
     private final JwtUtil jwtUtil;
+    private final FirebaseTokenVerifier firebaseTokenVerifier;
 
     private static final String OTP_PREFIX = "OTP:";
     private static final String REFRESH_TOKEN_PREFIX = "RT:";
@@ -65,6 +70,29 @@ public class AuthService {
         redisTemplate.delete(OTP_PREFIX + request.getEmail());
         User user = authRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
+        return issueTokens(user);
+    }
+
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+        Jwt firebaseToken = firebaseTokenVerifier.verify(request.getIdToken());
+        String email = firebaseToken.getClaimAsString("email");
+        if (email == null || email.isBlank()) {
+            throw new AppException(ErrorCode.FIREBASE_TOKEN_INVALID);
+        }
+        if (!Boolean.TRUE.equals(firebaseToken.getClaimAsBoolean("email_verified"))) {
+            throw new AppException(ErrorCode.GOOGLE_EMAIL_NOT_VERIFIED);
+        }
+        User user = authRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AppException(ErrorCode.USER_IS_INACTIVE);
+        }
+        log.info("Google login successful email={}", email);
+        return issueTokens(user);
+    }
+
+    private AuthResponse issueTokens(User user) {
         List<String> roles = user.getRoles().stream()
                 .map(com.example.HospitalBE.role.entity.Role::getRoleName)
                 .collect(Collectors.toList());

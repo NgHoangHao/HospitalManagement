@@ -29,6 +29,12 @@ public class AuthController {
         return ApiResponse.success(200, "Login successful", response);
     }
 
+    @PostMapping("/google-login")
+    public ApiResponse<AuthResponse> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        AuthResponse response = authService.loginWithGoogle(request);
+        return ApiResponse.success(200, "Login successful", response);
+    }
+
     @PostMapping("/refresh-token")
     public ApiResponse<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         AuthResponse response = authService.refreshToken(request);

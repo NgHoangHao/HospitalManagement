@@ -1,6 +1,7 @@
 import { api } from "@/lib/axios";
 import {
   AuthResponse,
+  GoogleLoginRequest,
   LoginRequest,
   OTPRequest,
   User,
@@ -16,6 +17,13 @@ import { ApiResponse } from "@/components/types/ApiResponse";
 export const authService = {
   login: async (login: LoginRequest): Promise<ApiResponse<User>> => {
     const response = await api.post("/auth/login", login);
+    return response.data;
+  },
+
+  googleLogin: async (
+    data: GoogleLoginRequest
+  ): Promise<ApiResponse<AuthResponse>> => {
+    const response = await api.post("/auth/google-login", data);
     return response.data;
   },
 

@@ -30,6 +30,10 @@ export interface OTPRequest {
   otp: string;
 }
 
+export interface GoogleLoginRequest {
+  idToken: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
