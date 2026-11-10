@@ -25,13 +25,13 @@ public class Room {
     @Column(name = "room_id")
     private UUID roomId;
 
-    @Column(nullable = false, length = 255, name = "room_name")
+    @Column(nullable = false, length = 255, name = "room_name",columnDefinition = "nvarchar(255)")
     private String roomName;
 
     @Column(nullable = false, unique = true, length = 20, name = "room_number")
     private String roomNumber;
 
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 20,columnDefinition = "nvarchar(255)")
     private String floor;
 
     @ManyToOne(fetch = FetchType.LAZY)

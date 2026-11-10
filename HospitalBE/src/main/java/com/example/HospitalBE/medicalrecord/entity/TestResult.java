@@ -28,10 +28,10 @@ public class TestResult {
     @EqualsAndHashCode.Exclude
     private MedicalRecord medicalRecord;
 
-    @Column(name = "test_type", length = 50)
+    @Column(name = "test_type", length = 50,columnDefinition = "nvarchar(255)")
     private String testType;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 255,columnDefinition = "nvarchar(255)")
     private String testName;
 
     @Column(name = "test_date")
