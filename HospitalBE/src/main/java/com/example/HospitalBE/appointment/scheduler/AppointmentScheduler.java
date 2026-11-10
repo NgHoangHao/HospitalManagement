@@ -1,5 +1,6 @@
 package com.example.HospitalBE.appointment.scheduler;
 
+import com.example.HospitalBE.appointment.service.AppointmentReminderService;
 import com.example.HospitalBE.appointment.service.AppointmentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class AppointmentScheduler {
 
     private final AppointmentService appointmentService;
+    private final AppointmentReminderService appointmentReminderService;
 
     @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
 //    @EventListener(ApplicationReadyEvent.class)
@@ -29,5 +31,10 @@ public class AppointmentScheduler {
     @Scheduled(fixedDelay = 15000)
     public void checkAndReleaseExpiredLockedSlots() {
         appointmentService.releaseExpiredLockedSlots();
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void remindAppointment(){
+        appointmentReminderService.rebuildSchedule();
     }
 }
