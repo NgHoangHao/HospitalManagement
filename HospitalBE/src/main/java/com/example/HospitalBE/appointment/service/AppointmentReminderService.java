@@ -3,6 +3,7 @@ package com.example.HospitalBE.appointment.service;
 import com.example.HospitalBE.appointment.dto.response.AppointmentReminderResponse;
 import com.example.HospitalBE.appointment.entity.Appointment;
 import com.example.HospitalBE.appointment.enums.AppointmentStatus;
+import com.example.HospitalBE.appointment.mapper.AppointmentMapper;
 import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.utils.EmailService;
 import jakarta.annotation.PreDestroy;
@@ -49,6 +50,7 @@ public class AppointmentReminderService {
 
     private final StringRedisTemplate redis;
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentMapper appointmentMapper;
     private final EmailService emailService;
 
     private final ThreadPoolTaskScheduler scheduler;
@@ -56,9 +58,11 @@ public class AppointmentReminderService {
 
     public AppointmentReminderService(StringRedisTemplate redis,
                                       AppointmentRepository appointmentRepository,
+                                      AppointmentMapper appointmentMapper,
                                       EmailService emailService) {
         this.redis = redis;
         this.appointmentRepository = appointmentRepository;
+        this.appointmentMapper = appointmentMapper;
         this.emailService = emailService;
         this.scheduler = new ThreadPoolTaskScheduler();
         this.scheduler.setPoolSize(2);
@@ -72,11 +76,6 @@ public class AppointmentReminderService {
         scheduler.shutdown();
     }
 
-    /**
-     * Registers a reminder for a newly booked appointment. Does nothing when the appointment was
-     * booked less than 24h before its start time. When called inside a transaction the reminder
-     * is registered only after the transaction commits.
-     */
     public void scheduleReminder(UUID appointmentId, LocalDateTime startTime) {
         if (appointmentId == null || startTime == null) {
             return;
@@ -98,7 +97,6 @@ public class AppointmentReminderService {
         }
     }
 
-    /** Removes the pending reminder of an appointment (e.g. when it is cancelled). */
     public void cancelReminder(UUID appointmentId) {
         if (appointmentId == null) {
             return;
@@ -111,7 +109,6 @@ public class AppointmentReminderService {
         log.info("Reminder cancelled id={}", appointmentId);
     }
 
-    /** Rebuilds the in-memory schedule from Redis after a restart. */
     @EventListener(ApplicationReadyEvent.class)
     public void rebuildSchedule() {
         Set<ZSetOperations.TypedTuple<String>> entries =
@@ -173,7 +170,7 @@ public class AppointmentReminderService {
                         appointmentId, appointment.getStatus());
                 return;
             }
-            AppointmentReminderResponse info = toReminder(appointment);
+            AppointmentReminderResponse info = appointmentMapper.toAppointmentReminderResponse(appointment);
             if (info.getPatientEmail() == null || info.getPatientEmail().isBlank()) {
                 log.warn("Reminder skipped: patient has no email id={}", appointmentId);
                 return;
@@ -183,23 +180,6 @@ public class AppointmentReminderService {
         } catch (Exception e) {
             log.error("Failed to send reminder email id={}: {}", appointmentId, e.getMessage(), e);
         }
-    }
-
-    private AppointmentReminderResponse toReminder(Appointment appointment) {
-        var schedule = appointment.getSchedule();
-        var patientUser = appointment.getPatient().getUser();
-        var room = schedule.getRoom();
-        return AppointmentReminderResponse.builder()
-                .appointmentId(appointment.getAppointmentId())
-                .patientEmail(patientUser != null ? patientUser.getEmail() : null)
-                .patientName(patientUser != null ? patientUser.getFullName() : null)
-                .doctorName(schedule.getDoctor().getUser().getFullName())
-                .startTime(appointment.getStartTime())
-                .endTime(appointment.getEndTime())
-                .roomName(room != null ? room.getRoomName() : null)
-                .floor(room != null ? room.getFloor() : null)
-                .departmentName(schedule.getDepartment().getDepartmentName())
-                .build();
     }
 }
 

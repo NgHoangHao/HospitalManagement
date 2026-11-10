@@ -2,6 +2,7 @@ package com.example.HospitalBE.appointment.mapper;
 
 import com.example.HospitalBE.appointment.dto.request.AppointmentSlot;
 import com.example.HospitalBE.appointment.dto.response.AppointmentDetailResponse;
+import com.example.HospitalBE.appointment.dto.response.AppointmentReminderResponse;
 import com.example.HospitalBE.appointment.dto.response.AppointmentResponse;
 import com.example.HospitalBE.appointment.dto.response.BookSlotResponse;
 import com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse;
@@ -85,6 +86,17 @@ public interface AppointmentMapper {
     DepartmentAppointmentResponse toDepartmentAppointmentResponse(Appointment appointment);
 
     List<DepartmentAppointmentResponse> toDepartmentAppointmentResponseList(List<Appointment> appointments);
+
+    @Mapping(target = "appointmentId", source = "appointmentId")
+    @Mapping(target = "patientEmail", source = "patient.user.email")
+    @Mapping(target = "patientName", source = "patient.user.fullName")
+    @Mapping(target = "doctorName", source = "schedule.doctor.user.fullName")
+    @Mapping(target = "startTime", source = "startTime")
+    @Mapping(target = "endTime", source = "endTime")
+    @Mapping(target = "roomName", source = "schedule.room.roomName")
+    @Mapping(target = "floor", source = "schedule.room.floor")
+    @Mapping(target = "departmentName", source = "schedule.department.departmentName")
+    AppointmentReminderResponse toAppointmentReminderResponse(Appointment appointment);
 
     @Mapping(target = "appointmentId", ignore = true)
     @Mapping(target = "patient", source = "patient")

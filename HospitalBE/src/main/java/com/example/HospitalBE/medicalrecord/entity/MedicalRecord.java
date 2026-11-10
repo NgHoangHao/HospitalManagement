@@ -43,22 +43,22 @@ public class MedicalRecord {
     @Column(name = "visit_date")
     private LocalDateTime visitDate;
 
-    @Column(length = 2000)
+    @Column(length = 2000,columnDefinition = "nvarchar(255)")
     private String symptoms;
 
-    @Column(name = "clinical_findings", length = 2000)
+    @Column(name = "clinical_findings", length = 2000,columnDefinition = "nvarchar(255)")
     private String clinicalFindings;
 
-    @Column(length = 1000)
+    @Column(length = 1000,columnDefinition = "nvarchar(255)")
     private String diagnosis;
 
-    @Column(length = 1000)
+    @Column(length = 1000,columnDefinition = "nvarchar(255)")
     private String treatment;
 
-    @Column(name = "treatment_plan", length = 2000)
+    @Column(name = "treatment_plan", length = 2000,columnDefinition = "nvarchar(255)")
     private String treatmentPlan;
 
-    @Column(length = 1000)
+    @Column(length = 1000,columnDefinition = "nvarchar(255)")
     private String notes;
 
     @Enumerated(EnumType.STRING)

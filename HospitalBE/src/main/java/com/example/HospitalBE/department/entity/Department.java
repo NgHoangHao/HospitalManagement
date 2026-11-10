@@ -26,7 +26,7 @@ public class Department {
     @Column(nullable = false, length = 255,columnDefinition = "nvarchar(255)")
     private String departmentName;
 
-    @Column(length = 255)
+    @Column(length = 255,columnDefinition = "nvarchar(255)")
     private String description;
 
     @Column(nullable = false)

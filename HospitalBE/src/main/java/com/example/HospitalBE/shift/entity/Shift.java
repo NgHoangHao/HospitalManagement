@@ -26,7 +26,7 @@ public class Shift {
     @Column(nullable = false, length = 50, name = "shift_code")
     private String shiftCode;
 
-    @Column(nullable = false, length = 100, name = "shift_name")
+    @Column(nullable = false, length = 100, name = "shift_name",columnDefinition = "nvarchar(255)")
     private String shiftName;
 
     @Column(name = "start_time", nullable = false)
