@@ -109,7 +109,7 @@ public class AppointmentReminderService {
         log.info("Reminder cancelled id={}", appointmentId);
     }
 
-    @EventListener(ApplicationReadyEvent.class)
+
     public void rebuildSchedule() {
         Set<ZSetOperations.TypedTuple<String>> entries =
                 redis.opsForZSet().rangeWithScores(REMINDERS_ZSET, 0, -1);
