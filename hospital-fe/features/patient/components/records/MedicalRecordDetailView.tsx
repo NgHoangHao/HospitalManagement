@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import {
   Activity,
+  FlaskConical,
   ArrowLeft,
   Calendar,
   HeartPulse,
@@ -19,6 +20,7 @@ import {
 } from "@/features/medical-record/components/MedicalRecordStatusBadge";
 import { MedicalRecord } from "@/features/medical-record/types";
 
+import { PatientServicesList } from "@/features/patient/components/records/PatientServicesList";
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -163,6 +165,15 @@ export function MedicalRecordDetailView({
           <div className="md:col-span-2">
             <Section title="Notes" content={record.notes} />
           </div>
+        </div>
+
+        {/* Services the doctor ordered for this visit */}
+        <div className="space-y-3 pt-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <FlaskConical className="w-4 h-4 text-violet-600" />
+            <span>SERVICES ORDERED</span>
+          </h3>
+          <PatientServicesList recordId={record.recordId} />
         </div>
 
         <div className="space-y-3 pt-2">

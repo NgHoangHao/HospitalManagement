@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { doctorService } from '@/features/doctor/services/doctorService';
 import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
+import { OrderedServicesPanel } from '@/features/medical-record/components/OrderedServicesPanel';
 import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
 import { PatientVisitHistory } from '@/features/medical-record/types';
 import { serviceService } from '@/features/admin/services/service.service';
@@ -165,6 +166,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         setPatient(mapped);
         setChiefComplaint(mapped.chiefComplaint);
         setExistingRecordCode(found.recordCode);
+        setExistingRecordId(found.medicalRecordId ?? null);
         if (found.status === 'COMPLETED') {
           setIsCompleted(true);
         }
@@ -596,8 +598,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         </section>
       )}
 
-      {/* Billable services performed in this visit */}
-      {availableServices.length > 0 && !isCompleted && (
+      {/* Billable services performed in this visit */}      {availableServices.length > 0 && !isCompleted && (
         <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <h3 className="text-sm font-bold text-foreground">
             Services performed ({selectedServiceIds.length})
@@ -639,6 +640,14 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             })}
           </div>
         </section>
+      )}
+
+      {/* Services ordered for this visit, with room queue status and results */}
+      {existingRecordId && (
+        <OrderedServicesPanel
+          recordId={existingRecordId}
+          recordStatus={isCompleted ? "CONFIRMED" : "DRAFT"}
+        />
       )}
 
       {/* Success Modal / Banner */}

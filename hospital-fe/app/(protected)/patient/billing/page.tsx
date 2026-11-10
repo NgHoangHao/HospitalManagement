@@ -24,12 +24,10 @@ export default function PatientBillingPage() {
     qrLoadingId,
     closedAppointments,
     closingId,
-    choosingMethodId,
     appointmentStatus,
     handleTabChange,
     handlePayQrCode,
     handleConfirmClosure,
-    handleChooseMethod,
   } = usePatientBilling();
 
   return (
@@ -49,14 +47,12 @@ export default function PatientBillingPage() {
         totalElements={totalElements}
         qrLoadingId={qrLoadingId}
         closingId={closingId}
-        choosingMethodId={choosingMethodId}
         closedAppointments={closedAppointments}
         appointmentStatus={appointmentStatus}
         onPageChange={setPage}
         onViewDetail={setDetailInvoice}
         onViewService={setServiceInvoice}
         onConfirmClosure={handleConfirmClosure}
-        onChooseMethod={handleChooseMethod}
         onPayQrCode={handlePayQrCode}
       />
 

@@ -10,6 +10,7 @@ import {
   Stethoscope,
   Building2,
   CalendarDays,
+  FlaskConical,
   CreditCard,
   BriefcaseMedical,
   LogOut,
@@ -35,6 +36,7 @@ const navigation = [
   { name: "Rooms", href: "/admin/room-management", icon: MdMeetingRoom },
   { name: "Schedules", href: "/admin/schedule-management", icon: CalendarDays },
   { name: "Payment", href: "/admin/payment-management", icon: CreditCard },
+  { name: "Service Requests", href: "/admin/service-requests", icon: FlaskConical },
   { name: "Profile", href: "/admin/profile", icon: UserRound },
 ];
 

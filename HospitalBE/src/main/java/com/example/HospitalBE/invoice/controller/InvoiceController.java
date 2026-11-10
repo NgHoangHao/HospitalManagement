@@ -55,7 +55,12 @@ public class InvoiceController {
         return ApiResponse.success(HttpStatus.OK.value(), "Get list invoice successfully", responses);
     }
 
-    @PreAuthorize("hasAnyRole('PATIENT')")
+    /**
+     * Revenue figures are staff data: the cashier dashboard and the admin reports use
+     * this endpoint. A patient's own outstanding balance is served by
+     * {@code GET /invoices/pending/total} instead.
+     */
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
     @GetMapping("/stats")
     public ApiResponse<InvoiceStatsResponse> getStats() {
         return ApiResponse.success(HttpStatus.OK.value(), "Invoice statistics fetched successfully",

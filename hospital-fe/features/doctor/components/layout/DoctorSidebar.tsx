@@ -10,6 +10,7 @@ import {
   Calendar,
   FolderHeart,
   FileText,
+  FlaskConical,
   MessageSquare,
   User,
   HeartPulse,
@@ -69,6 +70,12 @@ const navItems = [
     label: 'Medical Records',
     href: '/doctor/medical-records',
     icon: FileText,
+    badge: null,
+  },
+  {
+    label: 'Service Queue',
+    href: '/doctor/service-queue',
+    icon: FlaskConical,
     badge: null,
   },
   {

@@ -162,11 +162,10 @@ public class AppointmentController {
     public ApiResponse<AppointmentDetailResponse> confirmClosure(
             @PathVariable UUID appointmentId,
             @AuthenticationPrincipal Jwt jwt,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal
             org.springframework.security.core.Authentication authentication
     ) {
         UUID actorId = UUID.fromString(jwt.getClaimAsString("userId"));
-        boolean isCashier = authentication.getAuthorities().stream()
+        boolean isCashier = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_CASHIER".equals(a.getAuthority()));
         AppointmentDetailResponse response = appointmentService.confirmClosure(appointmentId, actorId, isCashier);
         return ApiResponse.success(200, "Visit closed successfully", response);

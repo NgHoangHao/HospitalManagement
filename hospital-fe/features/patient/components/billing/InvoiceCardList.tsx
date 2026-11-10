@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
-  QrCode,
   Receipt,
   Stethoscope,
   Loader2,
@@ -25,17 +24,12 @@ interface InvoiceCardListProps {
   totalElements: number;
   qrLoadingId: string | null;
   closingId: string | null;
-  choosingMethodId: string | null;
   closedAppointments: Set<string>;
   appointmentStatus: Record<string, string>;
   onPageChange: React.Dispatch<React.SetStateAction<number>>;
   onViewDetail: (inv: PatientInvoiceDTO) => void;
   onViewService: (inv: PatientInvoiceDTO) => void;
   onConfirmClosure: (inv: PatientInvoiceDTO) => void;
-  onChooseMethod: (
-    inv: PatientInvoiceDTO,
-    method: "CASH" | "BANK_TRANSFER"
-  ) => void;
   onPayQrCode: (inv: PatientInvoiceDTO) => void;
 }
 
@@ -73,14 +67,12 @@ export function InvoiceCardList({
   totalElements,
   qrLoadingId,
   closingId,
-  choosingMethodId,
   closedAppointments,
   appointmentStatus,
   onPageChange,
   onViewDetail,
   onViewService,
   onConfirmClosure,
-  onChooseMethod,
   onPayQrCode,
 }: InvoiceCardListProps) {
   if (loading) {
@@ -109,8 +101,7 @@ export function InvoiceCardList({
     <div className="space-y-4">
       {invoices.map((inv) => {
         const unpaid = isUnpaidStatus(inv.status);
-        const isGeneratingQr = qrLoadingId === inv.invoiceId;
-
+      
         return (
           <div
             key={inv.invoiceId}
@@ -234,41 +225,9 @@ export function InvoiceCardList({
                     );
                   }
 
-                  // The visit is closed: the patient now picks how to pay.
-                  if (alreadyClosed && !inv.preferredPaymentMethod) {
-                    return (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={choosingMethodId === inv.invoiceId}
-                          onClick={() => onChooseMethod(inv, "BANK_TRANSFER")}
-                          className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5"
-                        >
-                          {choosingMethodId === inv.invoiceId ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <QrCode className="w-3.5 h-3.5" />
-                          )}
-                          <span>Pay online (QR)</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={choosingMethodId === inv.invoiceId}
-                          onClick={() => onChooseMethod(inv, "CASH")}
-                          className="px-3 py-2 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 disabled:opacity-60 text-teal-700 text-xs font-bold flex items-center gap-1.5"
-                        >
-                          <Receipt className="w-3.5 h-3.5" />
-                          <span>Pay cash at the counter</span>
-                        </button>
-                      </div>
-                    );
-                  }
-
-                  // Cash chosen: the cashier collects it, the patient has nothing to do.
-                  if (
-                    inv.preferredPaymentMethod === "CASH" ||
-                    inv.status === "AWAITING_CASH"
-                  ) {
+                  // The cashier picks the payment method, not the patient. Once the visit
+                  // is closed the patient only waits for the counter to collect.
+                  if (alreadyClosed) {
                     return (
                       <span className="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-[11px] font-semibold">
                         Please pay at the cashier counter
@@ -278,19 +237,9 @@ export function InvoiceCardList({
                   }
 
                   return (
-                    <button
-                      type="button"
-                      disabled={isGeneratingQr}
-                      onClick={() => onPayQrCode(inv)}
-                      className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm shadow-amber-600/20 flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      {isGeneratingQr ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <QrCode className="w-3.5 h-3.5" />
-                      )}
-                      <span>Pay QRCode</span>
-                    </button>
+                    <span className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-[11px] font-semibold">
+                      Waiting for the doctor to finish the visit
+                    </span>
                   );
                 })()}
             </div>
