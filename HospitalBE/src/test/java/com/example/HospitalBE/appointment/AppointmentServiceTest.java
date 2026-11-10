@@ -85,6 +85,8 @@ class AppointmentServiceTest {
 
     @Spy
     private AppointmentMapper appointmentMapper = Mappers.getMapper(AppointmentMapper.class);
+    @Mock private com.example.HospitalBE.appointment.service.AppointmentReminderService appointmentReminderService;
+
 
     @InjectMocks
     private AppointmentService appointmentService;
@@ -176,7 +178,7 @@ class AppointmentServiceTest {
 
         ScheduleAssignment schedule = new ScheduleAssignment();
         schedule.setId(scheduleId);
-        when(scheduleRepository.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(scheduleRepository.findByIdWithDetails(scheduleId)).thenReturn(Optional.of(schedule));
 
         Patient patient = new Patient();
         patient.setUserId(patientId1);
