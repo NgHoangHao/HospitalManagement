@@ -25,7 +25,7 @@ public class Doctor {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(length = 255)
+    @Column(length = 255,columnDefinition = "nvarchar(255)")
     private String specialty;
 
     @Column(unique = true, length = 50, name = "license_number")
