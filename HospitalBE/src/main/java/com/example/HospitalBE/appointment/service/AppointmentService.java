@@ -79,6 +79,7 @@ public class AppointmentService {
     private final AppointmentMapper appointmentMapper;
     private final DoctorRepository doctorRepository;
     private final DoctorMapper doctorMapper;
+    private final AppointmentReminderService appointmentReminderService;
 
     @Value("${mbbank.default-amount:2000}")
     private Long defaultAmount;
@@ -281,7 +282,7 @@ public class AppointmentService {
             if (currentStatus == AppointmentStatus.BOOKED) {
                 String existingAppointmentId = (String) slotData.get("appointmentId");
                 if (existingAppointmentId != null) {
-                    Appointment app = appointmentRepository.findById(UUID.fromString(existingAppointmentId))
+                    Appointment app = appointmentRepository.findByIdWithDetails(UUID.fromString(existingAppointmentId))
                             .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
                     return appointmentMapper.toAppointmentResponse(app);
                 }
@@ -386,7 +387,6 @@ public class AppointmentService {
                         if (matchedTx != null) {
                             String refNo = matchedTx.getRefNo();
                             redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
-
                             String reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
                             AppointmentResponse resp = executeConfirmAndCreateAppointment(slotId, slotKey, slotData, patientId, reason, refNo);
                             confirmedList.add(resp);
@@ -499,7 +499,7 @@ public class AppointmentService {
             String refNo
     ) {
         UUID scheduleId = UUID.fromString((String) slotData.get("scheduleId"));
-        ScheduleAssignment schedule = scheduleRepository.findById(scheduleId)
+        ScheduleAssignment schedule = scheduleRepository.findByIdWithDetails(scheduleId)
                 .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
         Patient patient = patientRepository.findById(patientId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -516,6 +516,7 @@ public class AppointmentService {
                 queueNumber
         );
         Appointment savedAppointment = appointmentRepository.save(appointment);
+        appointmentReminderService.scheduleReminder(savedAppointment.getAppointmentId(), startTime);
         redis.opsForHash().put(slotKey, "status", AppointmentStatus.BOOKED.name());
         redis.opsForHash().put(slotKey, "appointmentId", savedAppointment.getAppointmentId().toString());
         if (refNo != null) {
@@ -860,7 +861,7 @@ public class AppointmentService {
             if (scheduleIdStr != null && !scheduleIdStr.isBlank()) {
                 try {
                     UUID scheduleId = UUID.fromString(scheduleIdStr);
-                    ScheduleAssignment schedule = scheduleRepository.findById(scheduleId).orElse(null);
+                    ScheduleAssignment schedule = scheduleRepository.findByIdWithDetails(scheduleId).orElse(null);
                     if (schedule != null && schedule.getRoom() != null) {
                         roomName = schedule.getRoom().getRoomName();
                         redis.opsForHash().put(slotKey, "roomName", roomName);

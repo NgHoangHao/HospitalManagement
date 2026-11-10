@@ -17,6 +17,20 @@ import java.util.UUID;
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
 
+    /** Loads everything the reminder email needs in one query (room may be absent). */
+    @Query("""
+        SELECT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
+        WHERE a.appointmentId = :appointmentId
+    """)
+    Optional<Appointment> findByIdForReminder(@Param("appointmentId") UUID appointmentId);
+
     /** Latest appointment (by start time) of one patient whose visit time is inside [from, to). */
     Optional<Appointment> findFirstByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeDesc(
             UUID patientId, LocalDateTime from, LocalDateTime to);
