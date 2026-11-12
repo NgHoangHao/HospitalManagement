@@ -6,7 +6,8 @@ import { PatientsTableToolbar } from "@/features/admin/components/patients/Patie
 import { PatientsTable } from "@/features/admin/components/patients/PatientsTable";
 import { getPatientsPage } from "@/features/admin/services/patient.service";
 import { PatientListItem } from "@/features/admin/types/patient";
-import { UserPlus, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Download, RefreshCw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { toast } from "sonner";
 
 export default function PatientManagementPage() {
     const [patients, setPatients] = useState<PatientListItem[]>([]);
@@ -70,7 +71,31 @@ export default function PatientManagementPage() {
     }, []);
 
     useEffect(() => {
-        fetchPatients(1, size, appliedFilters);
+        let cancelled = false;
+        getPatientsPage({
+            page: 1,
+            size,
+            sortDirection: appliedFilters.sortDirection,
+        })
+            .then((res) => {
+                if (cancelled) return;
+                setPatients(res.data);
+                setTotalPages(res.totalPages || 1);
+                setTotalElements(res.totalElements || 0);
+            })
+            .catch((error) => {
+                if (cancelled) return;
+                console.error("Failed to fetch patients:", error);
+                setPatients([]);
+                setTotalPages(1);
+                setTotalElements(0);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -127,6 +152,34 @@ export default function PatientManagementPage() {
         fetchPatients(1, newSize, appliedFilters);
     };
 
+    const handleExportPatients = () => {
+        if (patients.length === 0) {
+            toast.info("No patients on this page to export");
+            return;
+        }
+        const headers = ["Patient ID", "Full Name", "Gender", "Age", "Phone", "Email", "Status"];
+        const rows = patients.map((p) => [
+            `"${p.id}"`,
+            `"${p.name}"`,
+            `"${p.gender}"`,
+            String(p.age),
+            `"${p.phone ?? ""}"`,
+            `"${p.email ?? ""}"`,
+            `"${p.userStatus ?? p.status}"`,
+        ]);
+        const csv = [headers, ...rows].map((r) => r.join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", `patients-page-${page}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        toast.success("Exported patients CSV");
+    };
+
     return (
         <AdminPageShell>
                     {/* Header Title Section */}
@@ -140,13 +193,25 @@ export default function PatientManagementPage() {
                             </p>
                         </div>
 
-                        <button
-                            onClick={() => alert("Add New Patient feature clicked.")}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors self-start sm:self-auto cursor-pointer"
-                        >
-                            <UserPlus className="h-4 w-4" />
-                            <span>Add New Patient</span>
-                        </button>
+                        <div className="flex items-center gap-2 self-start sm:self-auto">
+                            <button
+                                type="button"
+                                onClick={() => fetchPatients(page, size, appliedFilters)}
+                                disabled={loading}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+                                <span>Refresh</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleExportPatients}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors cursor-pointer"
+                            >
+                                <Download className="h-3.5 w-3.5" />
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
                     </div>
 
                     {/* Filter Toolbar */}

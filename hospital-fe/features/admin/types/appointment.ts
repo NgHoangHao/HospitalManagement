@@ -12,11 +12,15 @@ export type AppointmentType =
 
 export interface Appointment {
   id: string;
+  appointmentCode?: string;
   patientName: string;
   initials: string;
   phone: string;
   doctor: string;
   specialty: string;
+  departmentName?: string;
+  roomLabel?: string;
+  queueNumber?: string;
   type: AppointmentType;
   notes: string;
   date: string;
@@ -39,7 +43,7 @@ export interface AppointmentTrendsData {
 }
 
 export interface AppointmentTypeCategory {
-  type: AppointmentType;
+  type: string;
   percentage: number;
   count: number;
   color: string;

@@ -26,13 +26,9 @@ export function RevenueChart({ data }: RevenueChartProps) {
             Revenue Overview
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Income vs Expense (monthly)
+            Collected vs Outstanding (last 6 months)
           </p>
         </div>
-        <select className="text-xs text-muted-foreground bg-muted/60 border border-border rounded-lg px-2.5 py-1.5 outline-none focus:ring-1 focus:ring-primary">
-          <option>This Year</option>
-          <option>Last Year</option>
-        </select>
       </div>
 
       <div className="h-[240px] w-full">
@@ -56,11 +52,17 @@ export function RevenueChart({ data }: RevenueChartProps) {
               tickLine={false}
             />
             <YAxis
-              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               axisLine={false}
               tickLine={false}
-              width={40}
-              tickFormatter={(v) => `$${v}`}
+              width={52}
+              tickFormatter={(v) =>
+                v >= 1_000_000
+                  ? `${(v / 1_000_000).toFixed(1)}M₫`
+                  : v >= 1000
+                  ? `${Math.round(v / 1000)}k₫`
+                  : `${v}₫`
+              }
             />
             <Tooltip
               contentStyle={{
@@ -70,7 +72,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 fontSize: "12px",
                 boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
               }}
-              formatter={(value) => [`$${Number(value ?? 0).toLocaleString()}`, ""]}
+              formatter={(value) => [`${Number(value ?? 0).toLocaleString("vi-VN")}₫`, ""]}
             />
             <Legend
               iconType="circle"
@@ -80,7 +82,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
             <Area
               type="monotone"
               dataKey="income"
-              name="Income"
+              name="Collected"
               stroke="var(--chart-1)"
               strokeWidth={2}
               fill="url(#incomeGradient)"
@@ -88,7 +90,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
             <Area
               type="monotone"
               dataKey="expense"
-              name="Expense"
+              name="Outstanding"
               stroke="var(--chart-4)"
               strokeWidth={2}
               fill="url(#expenseGradient)"

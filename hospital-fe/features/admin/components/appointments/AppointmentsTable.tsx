@@ -17,8 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-} from "@/components/ui/dropdown-menu";
 import { SortField } from "@/features/admin/hooks/useAppointments";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -53,6 +51,8 @@ export function AppointmentsTable({
 }: AppointmentsTableProps) {
   const isAllSelected =
     appointments.length > 0 && selectedIds.length === appointments.length;
+  const sortTitle = (field: SortField) =>
+    sortField === field ? `Sorted ${sortOrder === "asc" ? "ascending" : "descending"}` : "Sort";
 
   return (
     <div className="rounded-2xl border border-gray-200/80 bg-white p-5 lg:p-6 shadow-xs w-full">
@@ -83,13 +83,14 @@ export function AppointmentsTable({
           </div>
 
           {/* Period selector */}
-          <Select value={selectedPeriod} onValueChange={onPeriodChange as any}>
-            <SelectTrigger className="w-[120px] h-9 text-xs font-medium rounded-xl border-gray-200 bg-gray-50/80 text-gray-700 focus:ring-teal-500 shrink-0">
+          <Select value={selectedPeriod} onValueChange={(val) => onPeriodChange(val ?? "All")}>
+            <SelectTrigger className="w-[125px] h-9 text-xs font-medium rounded-xl border-gray-200 bg-gray-50/80 text-gray-700 focus:ring-teal-500 shrink-0">
               <SelectValue placeholder="Period" />
             </SelectTrigger>
             <SelectContent className="rounded-xl border-gray-200">
-              <SelectItem value="This Week" className="text-xs">This Week</SelectItem>
+              <SelectItem value="All" className="text-xs">All Time</SelectItem>
               <SelectItem value="Today" className="text-xs">Today</SelectItem>
+              <SelectItem value="This Week" className="text-xs">This Week</SelectItem>
               <SelectItem value="This Month" className="text-xs">This Month</SelectItem>
             </SelectContent>
           </Select>
@@ -114,8 +115,9 @@ export function AppointmentsTable({
                 <button
                   className="flex items-center gap-1.5 font-semibold hover:text-gray-900 transition-colors uppercase"
                   onClick={() => onSort("patientName")}
+                  title={sortTitle("patientName")}
                 >
-                  Name
+                  Appointment
                   <ArrowUpDown className="h-3 w-3 text-gray-400" />
                 </button>
               </th>
@@ -124,7 +126,7 @@ export function AppointmentsTable({
                   className="flex items-center gap-1.5 font-semibold hover:text-gray-900 transition-colors uppercase"
                   onClick={() => onSort("phone")}
                 >
-                  Phone Number
+                  Room
                   <ArrowUpDown className="h-3 w-3 text-gray-400" />
                 </button>
               </th>

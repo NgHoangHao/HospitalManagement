@@ -137,7 +137,10 @@ export default function DepartmentsPage() {
           ) : (
             <DepartmentGrid
               departments={departments}
-              onCardClick={(id) => console.log("View department:", id)}
+              onCardClick={(id) => {
+                const found = departments.find((d) => d.departmentId === id);
+                if (found) handleOpenEdit(found);
+              }}
               onEdit={handleOpenEdit}
               onDelete={handleOpenDelete}
             />

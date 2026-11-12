@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Eye, MoreHorizontal } from "lucide-react";
+import Link from "next/link";
+import { Eye } from "lucide-react";
 import { Appointment } from "@/features/admin/types";
 import { cn } from "@/lib/utils";
 
@@ -33,15 +34,18 @@ export function AppointmentTable({ appointments }: AppointmentTableProps) {
       <div className="flex items-center justify-between p-5 border-b border-border">
         <div>
           <h3 className="text-base font-semibold text-foreground">
-            Upcoming Appointments
+            Recent Appointments
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Recent patient appointments
+            Latest scheduled patient visits
           </p>
         </div>
-        <button className="text-xs text-primary font-medium hover:underline">
+        <Link
+          href="/admin/appointments"
+          className="text-xs text-primary font-medium hover:underline"
+        >
           View all
-        </button>
+        </Link>
       </div>
 
       <div className="overflow-x-auto">
@@ -49,7 +53,7 @@ export function AppointmentTable({ appointments }: AppointmentTableProps) {
           <thead>
             <tr className="border-b border-border bg-muted/30">
               <th className="text-left font-medium text-muted-foreground px-5 py-3">
-                Patient
+                Appointment
               </th>
               <th className="text-left font-medium text-muted-foreground px-5 py-3 hidden md:table-cell">
                 Doctor
@@ -69,61 +73,73 @@ export function AppointmentTable({ appointments }: AppointmentTableProps) {
             </tr>
           </thead>
           <tbody>
-            {appointments.map((apt) => {
-              const status = statusStyles[apt.status] || statusStyles.scheduled;
-              return (
-                <tr
-                  key={apt.id}
-                  className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
-                >
-                  <td className="px-5 py-3.5">
-                    <div>
-                      <p className="font-medium text-foreground">
-                        {apt.patientName}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {apt.patientId}
-                      </p>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 hidden md:table-cell">
-                    <div>
-                      <p className="text-foreground">{apt.doctorName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {apt.specialty}
-                      </p>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 text-foreground hidden lg:table-cell">
-                    {apt.appointmentType}
-                  </td>
-                  <td className="px-5 py-3.5 hidden sm:table-cell">
-                    <div>
-                      <p className="text-foreground">{apt.date}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {apt.time}
-                      </p>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        status.bg,
-                        status.text
-                      )}
-                    >
-                      {status.label}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3.5 text-center">
-                    <button className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
+            {appointments.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-8 text-center text-xs text-muted-foreground">
+                  No recent appointments found.
+                </td>
+              </tr>
+            ) : (
+              appointments.map((apt) => {
+                const status = statusStyles[apt.status] || statusStyles.scheduled;
+                return (
+                  <tr
+                    key={apt.id}
+                    className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
+                  >
+                    <td className="px-5 py-3.5">
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {apt.patientName}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {apt.patientId}
+                        </p>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 hidden md:table-cell">
+                      <div>
+                        <p className="text-foreground">{apt.doctorName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {apt.specialty}
+                        </p>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-foreground hidden lg:table-cell">
+                      {apt.appointmentType}
+                    </td>
+                    <td className="px-5 py-3.5 hidden sm:table-cell">
+                      <div>
+                        <p className="text-foreground">{apt.date}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {apt.time}
+                        </p>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+                          status.bg,
+                          status.text
+                        )}
+                      >
+                        {status.label}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-center">
+                      <Link
+                        href="/admin/appointments"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                        aria-label="View appointment"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

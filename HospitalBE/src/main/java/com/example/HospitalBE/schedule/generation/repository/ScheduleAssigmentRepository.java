@@ -75,6 +75,9 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
 
     boolean existsByWorkDateAndRoom_RoomIdAndShift_ShiftId(LocalDate workDate, UUID roomRoomId, UUID shiftShiftId);
 
+    /** Used before deleting a shift so a referenced shift is never removed. */
+    boolean existsByShift_ShiftId(UUID shiftId);
+
     @Query("SELECT sa FROM ScheduleAssignment sa " +
             "WHERE (:workDate IS NULL OR sa.workDate = :workDate)")
     List<ScheduleAssignment> findAllByWorkDate(@Param("workDate") LocalDate workDate);
