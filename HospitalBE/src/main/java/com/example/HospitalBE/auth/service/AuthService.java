@@ -48,7 +48,7 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new AppException(ErrorCode.PASSWORD_IS_WRONG);
         }
-        if (user.getStatus() != UserStatus.ACTIVE) {
+        if (user.getStatus() == UserStatus.INACTIVE) {
             throw new AppException(ErrorCode.USER_IS_INACTIVE);
         }
         String otp = String.format("%06d", new Random().nextInt(999999));
@@ -85,7 +85,7 @@ public class AuthService {
         }
         User user = authRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        if (user.getStatus() != UserStatus.ACTIVE) {
+        if (user.getStatus() == UserStatus.INACTIVE) {
             throw new AppException(ErrorCode.USER_IS_INACTIVE);
         }
         log.info("Google login successful email={}", email);
