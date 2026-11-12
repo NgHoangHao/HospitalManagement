@@ -25,6 +25,7 @@ public class ScheduleAssignmentController {
     private final CurrentDepartmentManagerService currentDepartmentManagerService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
     public ApiResponse<List<ScheduleAssignmentResponse>> getAllScheduleAssignment(@RequestParam(value = "workDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate workDate){
         return ApiResponse.success(HttpStatus.OK.value(), "Get all schedule successfully", scheduleDoctorService.getAllScheduleDoctor(workDate));
     }
@@ -65,6 +66,7 @@ public class ScheduleAssignmentController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
     public ApiResponse<ScheduleAssignmentResponse> createDoctorSchedule(@Valid @RequestBody CreateDoctorScheduleRequest request){
         return ApiResponse.success(HttpStatus.CREATED.value(), "Create schedule successfully", scheduleDoctorService.createScheduleDoctor(request));
     }

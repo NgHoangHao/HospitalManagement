@@ -26,14 +26,9 @@ export function PatientAgeChart({ data }: PatientAgeChartProps) {
             Patient Age Stages
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Weekly breakdown by age group
+            Registered patients by age group & weekday
           </p>
         </div>
-        <select className="text-xs text-muted-foreground bg-muted/60 border border-border rounded-lg px-2.5 py-1.5 outline-none focus:ring-1 focus:ring-primary">
-          <option>This Week</option>
-          <option>Last Week</option>
-          <option>This Month</option>
-        </select>
       </div>
 
       <div className="h-[240px] w-full">

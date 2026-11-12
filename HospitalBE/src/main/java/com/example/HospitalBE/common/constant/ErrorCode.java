@@ -20,6 +20,7 @@ public enum ErrorCode {
     SERVICE_REQUEST_INVALID_TRANSITION(HttpStatus.BAD_REQUEST, "Invalid service request status change"),
     SERVICE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Service already exist"),
     SHIFT_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift not found"),
+    SHIFT_IN_USE(HttpStatus.BAD_REQUEST, "This shift is used by a schedule assignment and cannot be deleted"),
     SHIFT_IS_NOT_ACTIVE(HttpStatus.BAD_REQUEST, "Shift is not active"),
     SHIFT_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift active not found"),
     SHIFT_CODE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift code already exist"),

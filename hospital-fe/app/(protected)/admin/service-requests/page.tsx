@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminPageShell } from "@/features/admin/components/layout/AdminPageShell";
@@ -77,6 +78,13 @@ export default function AdminServiceRequestsPage() {
         delete next[request.recordServiceId];
         return next;
       });
+      toast.success(`Assigned room for ${request.serviceName}`);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data
+          ?.message ||
+        (err instanceof Error ? err.message : "Failed to assign room");
+      toast.error(msg);
     } finally {
       setAssigning(null);
     }

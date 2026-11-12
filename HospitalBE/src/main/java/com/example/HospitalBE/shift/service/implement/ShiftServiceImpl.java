@@ -9,6 +9,7 @@ import com.example.HospitalBE.shift.dto.response.ShiftResponse;
 import com.example.HospitalBE.shift.entity.Shift;
 import com.example.HospitalBE.shift.mapper.ShiftMapper;
 import com.example.HospitalBE.shift.repository.ShiftRepository;
+import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.shift.service.ShiftService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import java.util.UUID;
 public class ShiftServiceImpl implements ShiftService {
     private final ShiftRepository shiftRepository;
     private final ShiftMapper shiftMapper;
+    private final ScheduleAssigmentRepository scheduleAssignmentRepository;
 
     @Override
     public ApiResponse<List<ShiftResponse>> getAllShifts() {
@@ -90,6 +92,11 @@ public class ShiftServiceImpl implements ShiftService {
     public ApiResponse<Object> deleteShift(UUID shiftId) {
         if(!shiftRepository.existsById(shiftId)){
             throw new AppException(ErrorCode.SHIFT_NOT_FOUND);
+        }
+        // A shift referenced by a schedule assignment has a foreign key with NO_ACTION,
+        // so deleting it would raise an SQL error. Refuse it explicitly instead.
+        if (scheduleAssignmentRepository.existsByShift_ShiftId(shiftId)) {
+            throw new AppException(ErrorCode.SHIFT_IN_USE);
         }
         shiftRepository.deleteById(shiftId);
         return ApiResponse.success(200, "Delete shift successfully", null);

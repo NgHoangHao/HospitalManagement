@@ -27,17 +27,17 @@ const STATUS_TABS: StatusTabOption[] = [
   "All",
   "Paid",
   "Pending",
+  "Partial",
+  "Awaiting Cash",
   "Failed",
-  "Refunded",
 ];
 
-const CATEGORIES = [
+const METHOD_FILTERS = [
   "All",
-  "Cardiology",
-  "Dermatology",
-  "Neurology",
-  "Pediatrics",
-  "Orthopedics",
+  "QR Pay",
+  "Internet Banking",
+  "Bank Card",
+  "E-Wallet",
 ];
 
 export function PaymentTableToolbar({
@@ -92,18 +92,18 @@ export function PaymentTableToolbar({
           />
         </div>
 
-        {/* Category Dropdown */}
+        {/* Method Filter Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button
             variant="outline"
             className="h-9 px-3 rounded-xl border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-xs flex items-center gap-1.5"
           >
-            <span>Dept: {categoryFilter}</span>
+            <span>Method: {categoryFilter}</span>
             <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
           </Button>}>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 rounded-xl border-gray-200">
-            {CATEGORIES.map((cat) => (
+            {METHOD_FILTERS.map((cat) => (
               <DropdownMenuItem
                 key={cat}
                 onClick={() => onCategoryFilterChange(cat)}

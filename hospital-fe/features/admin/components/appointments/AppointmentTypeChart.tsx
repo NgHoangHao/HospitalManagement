@@ -16,10 +16,10 @@ export function AppointmentTypeChart({ categories }: AppointmentTypeChartProps) 
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-base font-bold text-gray-900 tracking-tight">
-            Appointment Type
+            Department Share
           </h2>
           <p className="text-xs text-gray-500 font-medium mt-0.5">
-            Distribution by specialty & care type
+            Distribution across departments
           </p>
         </div>
         <Button
@@ -76,7 +76,7 @@ export function AppointmentTypeChart({ categories }: AppointmentTypeChartProps) 
                   {cat.percentage}%
                 </span>
                 <span className="text-[11px] text-gray-400 font-medium">
-                  • {cat.count} Patients
+                  • {cat.count} Visits
                 </span>
               </div>
             </div>

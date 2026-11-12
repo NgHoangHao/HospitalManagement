@@ -6,102 +6,162 @@ import {
   AppointmentStat,
   AppointmentTrendsData,
   AppointmentTypeCategory,
-  AppointmentType,
 } from "@/features/admin/types/appointment";
 import { Department } from "@/features/admin/types/department";
-import { appointmentService } from "@/features/admin/services/appointment.service";
+import {
+  appointmentService,
+  buildAppointmentStats,
+  buildAppointmentTrends,
+} from "@/features/admin/services/appointment.service";
 
 export type SortField = "patientName" | "phone" | "doctor" | "date" | "status";
 export type SortOrder = "asc" | "desc";
 
-const TYPE_COLORS: Record<AppointmentType, string> = {
-  Consultation: "bg-teal-500",
-  "Follow-up": "bg-sky-500",
-  Surgery: "bg-amber-500",
-  Telemedicine: "bg-violet-500",
-};
+const CHART_PALETTE = [
+  "#0D9488",
+  "#0EA5E9",
+  "#F59E0B",
+  "#8B5CF6",
+  "#EC4899",
+  "#10B981",
+];
+
+function isDateInPeriod(dateStr: string, period: string): boolean {
+  if (!dateStr || period === "All") return true;
+  const target = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return true;
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (period === "Today") {
+    return target.getTime() === todayStart.getTime();
+  }
+  if (period === "This Week") {
+    const dayOfWeek = (todayStart.getDay() + 6) % 7; // Monday = 0
+    const weekStart = new Date(todayStart);
+    weekStart.setDate(todayStart.getDate() - dayOfWeek);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 6);
+    return target >= weekStart && target <= weekEnd;
+  }
+  if (period === "This Month") {
+    return (
+      target.getFullYear() === now.getFullYear() &&
+      target.getMonth() === now.getMonth()
+    );
+  }
+  return true;
+}
 
 export function useAppointments() {
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [departmentId, setDepartmentId] = useState<string>("");
+  const [departmentId, setDepartmentId] = useState<string>("ALL");
 
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [stats, setStats] = useState<AppointmentStat[]>([]);
-  const [trends, setTrends] = useState<AppointmentTrendsData[]>([]);
+  const [allAppointments, setAllAppointments] = useState<Appointment[]>([]);
+  const [totalRecords, setTotalRecords] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   // Filter & Search State
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("This Week");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>("All");
   const [sortField, setSortField] = useState<SortField>("date");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // The backend endpoint is department scoped, so a department must be chosen first.
-  useEffect(() => {
-    async function loadDepartments() {
-      try {
-        const list = await appointmentService.getDepartments();
-        setDepartments(list);
-        if (list.length > 0) {
-          setDepartmentId((current) => current || list[0].departmentId);
-        } else {
-          setLoading(false);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load departments");
-        setLoading(false);
-      }
-    }
-    void loadDepartments();
-  }, []);
-
-  const loadAppointments = useCallback(async () => {
-    if (!departmentId) return;
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [apptsData, statsData, trendsData] = await Promise.all([
-        appointmentService.getAppointments(departmentId),
-        appointmentService.getAppointmentStats(departmentId),
-        appointmentService.getAppointmentTrends(departmentId),
+      const [deptList, pageResult] = await Promise.all([
+        appointmentService.getDepartments(),
+        appointmentService.getAppointmentsPage(1, 100),
       ]);
-      setAppointments(apptsData);
-      setStats(statsData);
-      setTrends(trendsData);
+      setDepartments(deptList);
+      setAllAppointments(pageResult.items);
+      setTotalRecords(pageResult.totalRecords);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load appointments");
-      setAppointments([]);
-      setStats([]);
-      setTrends([]);
+      setAllAppointments([]);
     } finally {
       setLoading(false);
     }
-  }, [departmentId]);
+  }, []);
 
   useEffect(() => {
-    // State is only set inside the async callback, never synchronously in this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadAppointments();
-  }, [loadAppointments]);
+    let cancelled = false;
+    Promise.all([
+      appointmentService.getDepartments(),
+      appointmentService.getAppointmentsPage(1, 100),
+    ])
+      .then(([deptList, pageResult]) => {
+        if (cancelled) return;
+        setDepartments(deptList);
+        setAllAppointments(pageResult.items);
+        setTotalRecords(pageResult.totalRecords);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to load appointments");
+        setAllAppointments([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  // The list endpoint does not expose a service type, so the distribution is derived
-  // from what is actually in the data instead of a fabricated category.
+  const selectedDepartmentName = useMemo(() => {
+    if (departmentId === "ALL") return null;
+    return departments.find((d) => d.departmentId === departmentId)?.departmentName ?? null;
+  }, [departmentId, departments]);
+
+  const scopedAppointments = useMemo(() => {
+    return allAppointments.filter((item) => {
+      if (selectedDepartmentName) {
+        const matchesDept =
+          (item.departmentName ?? item.specialty).toLowerCase() ===
+          selectedDepartmentName.toLowerCase();
+        if (!matchesDept) return false;
+      }
+      if (!isDateInPeriod(item.date, selectedPeriod)) {
+        return false;
+      }
+      return true;
+    });
+  }, [allAppointments, selectedDepartmentName, selectedPeriod]);
+
+  const stats = useMemo<AppointmentStat[]>(
+    () => buildAppointmentStats(scopedAppointments),
+    [scopedAppointments]
+  );
+
+  const trends = useMemo<AppointmentTrendsData[]>(
+    () => buildAppointmentTrends(scopedAppointments),
+    [scopedAppointments]
+  );
+
   const typeDistribution = useMemo<AppointmentTypeCategory[]>(() => {
-    if (appointments.length === 0) return [];
-    const byType = new Map<AppointmentType, number>();
-    for (const item of appointments) {
-      byType.set(item.type, (byType.get(item.type) ?? 0) + 1);
+    if (scopedAppointments.length === 0) return [];
+    const byDept = new Map<string, number>();
+    for (const item of scopedAppointments) {
+      const label = item.departmentName || item.specialty || "General";
+      byDept.set(label, (byDept.get(label) ?? 0) + 1);
     }
-    return Array.from(byType.entries()).map(([type, count]) => ({
-      type,
-      count,
-      percentage: Math.round((count / appointments.length) * 100),
-      color: TYPE_COLORS[type],
-      bars: count,
-    }));
-  }, [appointments]);
+    return Array.from(byDept.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([label, count], idx) => ({
+        type: label,
+        count,
+        percentage: Math.round((count / scopedAppointments.length) * 100),
+        color: CHART_PALETTE[idx % CHART_PALETTE.length],
+        bars: count,
+      }));
+  }, [scopedAppointments]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -113,7 +173,7 @@ export function useAppointments() {
   };
 
   const filteredAndSortedAppointments = useMemo(() => {
-    let result = [...appointments];
+    let result = [...scopedAppointments];
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -123,7 +183,8 @@ export function useAppointments() {
           item.id.toLowerCase().includes(q) ||
           item.phone.toLowerCase().includes(q) ||
           item.doctor.toLowerCase().includes(q) ||
-          item.specialty.toLowerCase().includes(q)
+          item.specialty.toLowerCase().includes(q) ||
+          item.notes.toLowerCase().includes(q)
       );
     }
 
@@ -162,7 +223,7 @@ export function useAppointments() {
     });
 
     return result;
-  }, [appointments, searchQuery, sortField, sortOrder]);
+  }, [scopedAppointments, searchQuery, sortField, sortOrder]);
 
   const toggleSelectAll = () => {
     if (selectedIds.length === filteredAndSortedAppointments.length) {
@@ -183,13 +244,13 @@ export function useAppointments() {
     departmentId,
     setDepartmentId,
     appointments: filteredAndSortedAppointments,
-    allAppointmentsCount: appointments.length,
+    allAppointmentsCount: totalRecords || scopedAppointments.length,
     stats,
     trends,
     typeDistribution,
     loading,
     error,
-    refresh: loadAppointments,
+    refresh: loadData,
     searchQuery,
     setSearchQuery,
     selectedPeriod,

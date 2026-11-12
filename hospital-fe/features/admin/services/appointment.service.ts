@@ -1,92 +1,124 @@
-import { Appointment, AppointmentStat, AppointmentStatus, AppointmentTrendsData } from "@/features/admin/types/appointment";
+import {
+  Appointment,
+  AppointmentStat,
+  AppointmentStatus,
+  AppointmentTrendsData,
+} from "@/features/admin/types/appointment";
 import { Department } from "@/features/admin/types/department";
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
 
-/** Mirrors com.example.HospitalBE.appointment.dto.response.DepartmentAppointmentResponse. */
-interface DepartmentAppointmentDTO {
+/** Mirrors com.example.HospitalBE.appointment.dto.response.AppointmentResponse */
+export interface AppointmentResponseDTO {
   appointmentId: string;
-  patientId: string | null;
-  patientName: string | null;
-  patientPhone: string | null;
-  patientGender: string | null;
-  patientDateOfBirth: string | null;
-  scheduleId: string | null;
-  doctorId: string | null;
+  appointmentCode: string | null;
   doctorName: string | null;
-  departmentId: string | null;
+  specialty: string | null;
+  doctorAvatar: string | null;
   departmentName: string | null;
-  roomId: string | null;
+  roomName: string | null;
   roomNumber: string | null;
+  floor: string | null;
+  queueNumber: string | null;
+  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | "CLOSED" | "CANCELLED";
+  reason: string | null;
+  timeSlot: string | null;
   startTime: string | null;
   endTime: string | null;
-  status: "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | "CANCELLED";
-  queueNumber: number | null;
-  reason: string | null;
-  createdAt: string | null;
+  date: string | null;
 }
 
-function toUiStatus(status: DepartmentAppointmentDTO["status"]): AppointmentStatus {
+interface AppointmentPageResponse {
+  data: AppointmentResponseDTO[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  isLast: boolean;
+  totalRecords?: number;
+}
+
+function toUiStatus(status: AppointmentResponseDTO["status"]): AppointmentStatus {
   switch (status) {
     case "COMPLETED":
+    case "CLOSED":
       return "Completed";
+    case "LOCKED":
+      return "Ongoing";
     case "CANCELLED":
       return "Canceled";
     case "BOOKED":
-      return "Scheduled";
+    case "AVAILABLE":
     default:
       return "Scheduled";
   }
 }
 
 function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "AP";
+  return parts
     .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
+    .map((p) => p.charAt(0).toUpperCase())
     .join("");
 }
 
-function toAppointment(dto: DepartmentAppointmentDTO): Appointment {
-  const start = dto.startTime ? new Date(dto.startTime) : null;
-  const valid = start !== null && !Number.isNaN(start.getTime());
-  const patientName = dto.patientName ?? "Unknown patient";
+function formatTimeRange(dto: AppointmentResponseDTO): string {
+  if (dto.timeSlot) return dto.timeSlot;
+  if (!dto.startTime) return "—";
+  const start = new Date(dto.startTime);
+  if (Number.isNaN(start.getTime())) return "—";
+  return start.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+}
+
+function toAppointment(dto: AppointmentResponseDTO): Appointment {
+  const code = dto.appointmentCode || dto.appointmentId.slice(0, 8).toUpperCase();
+  const roomParts = [dto.roomName, dto.roomNumber ? `#${dto.roomNumber}` : null].filter(Boolean);
+  const roomLabel = roomParts.length > 0 ? roomParts.join(" · ") : "Unassigned";
+  const dateStr =
+    dto.date ??
+    (dto.startTime && !Number.isNaN(new Date(dto.startTime).getTime())
+      ? new Date(dto.startTime).toISOString().slice(0, 10)
+      : "");
 
   return {
     id: dto.appointmentId,
-    patientName,
-    initials: initialsOf(patientName),
-    phone: dto.patientPhone ?? "",
-    doctor: dto.doctorName ?? "",
-    specialty: dto.departmentName ?? "",
+    appointmentCode: code,
+    patientName: code,
+    initials: dto.queueNumber ? `#${dto.queueNumber}` : initialsOf(dto.doctorName ?? "AP"),
+    phone: roomLabel,
+    doctor: dto.doctorName ?? "Unassigned doctor",
+    specialty: dto.departmentName || dto.specialty || "General",
+    departmentName: dto.departmentName ?? undefined,
+    roomLabel,
+    queueNumber: dto.queueNumber ?? undefined,
     type: "Consultation",
-    notes: dto.reason ?? "",
-    date: valid ? start.toISOString().slice(0, 10) : "",
-    time: valid
-      ? start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      : "",
+    notes: dto.reason ?? "—",
+    date: dateStr,
+    time: formatTimeRange(dto),
     status: toUiStatus(dto.status),
   };
 }
 
-function buildStats(rows: DepartmentAppointmentDTO[]): AppointmentStat[] {
+export function buildAppointmentStats(rows: Appointment[]): AppointmentStat[] {
   const total = rows.length;
-  const completed = rows.filter((r) => r.status === "COMPLETED").length;
-  const scheduled = rows.filter((r) => r.status === "BOOKED").length;
-  const cancelled = rows.filter((r) => r.status === "CANCELLED").length;
+  const completed = rows.filter((r) => r.status === "Completed").length;
+  const scheduled = rows.filter((r) => r.status === "Scheduled").length;
+  const ongoingOrCanceled = rows.filter(
+    (r) => r.status === "Ongoing" || r.status === "Canceled"
+  ).length;
 
   return [
     {
       title: "Total Appointments",
       value: total,
       change: "",
-      description: "In this department",
+      description: "Matching current filter",
       trend: "positive",
       iconName: "calendar",
     },
     {
-      title: "Completed",
+      title: "Completed / Closed",
       value: completed,
       change: "",
       description: "Visits finished",
@@ -102,56 +134,66 @@ function buildStats(rows: DepartmentAppointmentDTO[]): AppointmentStat[] {
       iconName: "clock",
     },
     {
-      title: "Cancelled",
-      value: cancelled,
+      title: "Ongoing / Locked",
+      value: ongoingOrCanceled,
       change: "",
-      description: "Cancelled tickets",
-      trend: cancelled > 0 ? "negative" : "positive",
+      description: "In progress or held",
+      trend: ongoingOrCanceled > 0 ? "negative" : "positive",
       iconName: "x-circle",
     },
   ];
 }
 
-function buildTrends(rows: DepartmentAppointmentDTO[]): AppointmentTrendsData[] {
-  const byDay = new Map<string, number>();
+export function buildAppointmentTrends(rows: Appointment[]): AppointmentTrendsData[] {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const byDay = new Map<string, number>(days.map((d) => [d, 0]));
+
   for (const row of rows) {
-    if (!row.startTime) continue;
-    const day = new Date(row.startTime);
+    if (!row.date) continue;
+    const day = new Date(`${row.date}T00:00:00`);
     if (Number.isNaN(day.getTime())) continue;
-    const key = day.toLocaleDateString([], { weekday: "short" });
+    const idx = (day.getDay() + 6) % 7; // Monday = 0
+    const key = days[idx];
     byDay.set(key, (byDay.get(key) ?? 0) + 1);
   }
-  return Array.from(byDay.entries()).map(([day, appointments]) => ({ day, appointments }));
+  return days.map((day) => ({ day, appointments: byDay.get(day) ?? 0 }));
 }
 
 export const appointmentService = {
-  /** Departments the admin can filter appointments by (the API is department scoped). */
   async getDepartments(): Promise<Department[]> {
     const res = await api.get<ApiResponse<Department[]>>("/departments/get-all");
     return res.data.data ?? [];
   },
 
-  async getAppointments(departmentId: string, date?: string): Promise<Appointment[]> {
-    const res = await api.get<ApiResponse<DepartmentAppointmentDTO[]>>(
-      "/appointments/department",
-      { params: date ? { departmentId, date } : { departmentId } }
-    );
-    return (res.data.data ?? []).map(toAppointment);
-  },
+  /**
+   * Fetches paginated appointments via POST /api/v1/appointments/page.
+   * Accessible to ADMIN without the DEPARTMENT_MANAGER role restriction.
+   */
+  async getAppointmentsPage(
+    page = 1,
+    size = 100,
+    search?: string,
+    status?: string
+  ): Promise<{ items: Appointment[]; totalElements: number; totalRecords: number }> {
+    const payload: Record<string, unknown> = {
+      page,
+      size,
+      sortDirection: "DESC",
+    };
+    if (search?.trim()) payload.search = search.trim();
+    if (status && status !== "ALL") payload.filter = { status };
 
-  async getAppointmentStats(departmentId: string, date?: string): Promise<AppointmentStat[]> {
-    const res = await api.get<ApiResponse<DepartmentAppointmentDTO[]>>(
-      "/appointments/department",
-      { params: date ? { departmentId, date } : { departmentId } }
+    const res = await api.post<ApiResponse<AppointmentPageResponse>>(
+      "/appointments/page",
+      payload
     );
-    return buildStats(res.data.data ?? []);
-  },
+    const pageData = res.data.data;
+    const rows = (pageData?.data ?? []).map(toAppointment);
 
-  async getAppointmentTrends(departmentId: string, date?: string): Promise<AppointmentTrendsData[]> {
-    const res = await api.get<ApiResponse<DepartmentAppointmentDTO[]>>(
-      "/appointments/department",
-      { params: date ? { departmentId, date } : { departmentId } }
-    );
-    return buildTrends(res.data.data ?? []);
+    return {
+      items: rows,
+      totalElements: pageData?.totalElements ?? rows.length,
+      totalRecords: pageData?.totalRecords ?? pageData?.totalElements ?? rows.length,
+    };
   },
 };
