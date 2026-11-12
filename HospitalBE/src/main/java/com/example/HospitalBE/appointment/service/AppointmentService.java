@@ -1030,7 +1030,8 @@ public class AppointmentService {
     }
 
     @Deprecated
-    public List<AppointmentSlot> getSlotsByRoom(UUID roomId) {        Set<String> ids = redis.opsForZSet().range(ROOM_ZSET + roomId, 0, -1);
+    public List<AppointmentSlot> getSlotsByRoom(UUID roomId) {
+        Set<String> ids = redis.opsForZSet().range(ROOM_ZSET + roomId, 0, -1);
         if (ids == null) return List.of();
         return ids.stream().map(id -> {
             Map<Object, Object> h = redis.opsForHash().entries(SLOT_HASH + id);

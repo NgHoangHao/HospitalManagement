@@ -36,11 +36,17 @@ export const PatientNavbar: React.FC = () => {
 
   const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
 
-  const navLinks = [
+  const navLinks: {
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    highlight?: boolean;
+    badge?: string;
+  }[] = [
     { href: "/patient/dashboard", label: "Dashboard", icon: HeartPulse },
     { href: "/patient/appointments/booking", label: "Book Appointment", icon: CalendarPlus, highlight: true },
     { href: "/patient/appointments", label: "My Appointments", icon: CalendarCheck2 },
-    { href: "/patient/queue", label: "Live Queue", icon: Users, badge: "Live" },
+    // { href: "/patient/queue", label: "Live Queue", icon: Users, badge: "Live" },
     { href: "/patient/billing", label: "Billing & Invoices", icon: CreditCard },
     { href: "/patient/records", label: "Medical Records", icon: FileText },
     { href: "/patient/chat", label: "Doctor Consultation", icon: MessageSquare },
