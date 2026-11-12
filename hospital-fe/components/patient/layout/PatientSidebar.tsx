@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -20,26 +20,44 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ImageIcon } from "@/public/image";
+import { useLogout } from "@/features/auth/hooks/useAuth";
+import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 
-const patientNavigation = [
+const patientNavigation: {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+}[] = [
   { name: "Dashboard", href: "/patient/dashboard", icon: LayoutDashboard },
   { name: "Book Appointment", href: "/patient/appointments/booking", icon: CalendarPlus },
   { name: "My Appointments", href: "/patient/appointments", icon: Calendar },
-  { name: "Live Queue", href: "/patient/queue", icon: Users, badge: "Live" },
+  // { name: "Live Queue", href: "/patient/queue", icon: Users, badge: "Live" },
   { name: "Billing & Invoices", href: "/patient/billing", icon: CreditCard },
   { name: "Medical Records", href: "/patient/records", icon: FileText },
   { name: "Doctor Consultation", href: "/patient/chat", icon: MessageSquare },
-  { name: "Notifications", href: "/patient/notifications", icon: Bell },
+  // { name: "Notifications", href: "/patient/notifications", icon: Bell },
   { name: "Personal Profile", href: "/patient/profile", icon: User },
 ];
 
 interface PatientSidebarProps {
   className?: string;
   onClose?: () => void;
+  onLogout?: () => void;
 }
 
-export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
+export function PatientSidebar({ className, onClose, onLogout }: PatientSidebarProps) {
   const pathname = usePathname();
+  const [showConfirm, setShowConfirm] = useState(false);
+  const { mutate: defaultLogout, isPending } = useLogout();
+
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+    } else {
+      setShowConfirm(true);
+    }
+  };
 
   return (
     <aside
@@ -147,14 +165,25 @@ export function PatientSidebar({ className, onClose }: PatientSidebarProps) {
           </a>
         </div>
 
-        <Link
-          href="/login"
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isPending}
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium text-sidebar-foreground/70 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-50 cursor-pointer"
         >
           <LogOut className="h-4 w-4 text-sidebar-foreground/50" />
-          <span>Sign Out</span>
-        </Link>
+          <span>{isPending ? "Signing Out..." : "Sign Out"}</span>
+        </button>
       </div>
+
+      {!onLogout && (
+        <LogoutConfirmDialog
+          open={showConfirm}
+          onClose={() => setShowConfirm(false)}
+          onConfirm={() => defaultLogout()}
+          isLoading={isPending}
+        />
+      )}
     </aside>
   );
 }

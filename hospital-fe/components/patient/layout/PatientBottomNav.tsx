@@ -14,10 +14,16 @@ import {
 export const PatientBottomNav: React.FC = () => {
   const pathname = usePathname();
 
-  const tabs = [
+  const tabs: {
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    isPrimary?: boolean;
+    badge?: string;
+  }[] = [
     { href: "/patient/dashboard", label: "Dashboard", icon: HeartPulse },
     { href: "/patient/appointments/booking", label: "Book", icon: CalendarPlus, isPrimary: true },
-    { href: "/patient/queue", label: "Queue", icon: Users, badge: "Live" },
+    // { href: "/patient/queue", label: "Queue", icon: Users, badge: "Live" },
     { href: "/patient/billing", label: "Billing", icon: CreditCard },
     { href: "/patient/profile", label: "Profile", icon: User },
   ];
