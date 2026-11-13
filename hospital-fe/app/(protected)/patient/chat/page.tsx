@@ -32,6 +32,7 @@ export default function PatientChatPage() {
     messagesLoading,
     creatingDoctorId,
     wsConnected,
+    presence,
     isDoctorTyping,
     searchQuery,
     setSearchQuery,
@@ -145,10 +146,12 @@ export default function PatientChatPage() {
           onSelectConversation={setActiveConvId}
           onStartChatWithDoctor={handleStartChatWithDoctor}
           onOpenNewChatModal={() => setIsDoctorModalOpen(true)}
+          presence={presence}
         />
 
         <ChatWindow
           activeConv={activeConv}
+          doctorPresence={activeConv ? presence[activeConv.doctorId] : undefined}
           eligibleDoctors={allEligibleDoctors}
           messages={messages}
           messagesLoading={messagesLoading}

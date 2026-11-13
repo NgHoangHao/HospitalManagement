@@ -47,6 +47,7 @@ public class ChatService {
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final PresenceService presenceService;
 
     /**
      * Returns all distinct doctors who have ever had an appointment with the patient,
@@ -395,7 +396,14 @@ public class ChatService {
 
         LocalDateTime refTime = conv.getLastMessageAt() != null ? conv.getLastMessageAt() : conv.getUpdatedAt();
 
+        UUID counterpartId = viewerRole == SenderRole.PATIENT
+                ? (doctor != null ? doctor.getUserId() : null)
+                : (conv.getPatient() != null ? conv.getPatient().getUserId() : null);
+        PresenceResponse presence = counterpartId != null ? presenceService.getStatus(counterpartId) : null;
+
         return ChatConversationResponse.builder()
+                .counterpartOnline(presence != null && presence.isOnline())
+                .counterpartLastSeenAt(presence != null ? presence.getLastSeenAt() : null)
                 .id(conv.getConversationId())
                 .patientId(conv.getPatient() != null ? conv.getPatient().getUserId() : null)
                 .patientName(patientUser != null ? patientUser.getFullName() : "Patient")
