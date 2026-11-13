@@ -235,4 +235,34 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             @Param("departmentId") UUID departmentId,
             @Param("patientId") UUID patientId
     );
+
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        LEFT JOIN FETCH s.department dep
+        LEFT JOIN FETCH doc.department docDep
+        LEFT JOIN FETCH s.room
+        WHERE p.userId = :patientId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findAllWithDoctorByPatientId(@Param("patientId") UUID patientId);
+
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        LEFT JOIN FETCH s.department dep
+        WHERE doc.userId = :doctorId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findAllWithPatientByDoctorId(@Param("doctorId") UUID doctorId);
+
+    boolean existsByPatient_UserIdAndSchedule_Doctor_UserId(UUID patientId, UUID doctorId);
 }
