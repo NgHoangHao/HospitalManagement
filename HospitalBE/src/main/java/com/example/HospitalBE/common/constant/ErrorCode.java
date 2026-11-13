@@ -119,7 +119,13 @@ public enum ErrorCode {
     // Prescription
     PRESCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "Prescription not found"),
     PRESCRIPTION_ALREADY_EXISTS(HttpStatus.BAD_REQUEST, "A prescription already exists for this medical record"),
-    PRESCRIPTION_DETAIL_REQUIRED(HttpStatus.BAD_REQUEST, "At least one prescription detail is required");
+    PRESCRIPTION_DETAIL_REQUIRED(HttpStatus.BAD_REQUEST, "At least one prescription detail is required"),
+
+    // Chat
+    CHAT_CONVERSATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Chat conversation not found"),
+    CHAT_ACCESS_DENIED(HttpStatus.FORBIDDEN, "You are not a participant of this conversation"),
+    CHAT_DOCTOR_NOT_ELIGIBLE(HttpStatus.BAD_REQUEST, "You can only start a chat with a doctor who has an appointment with you"),
+    CHAT_MESSAGE_EMPTY(HttpStatus.BAD_REQUEST, "Chat message content cannot be empty");
 
 
     private final HttpStatus status;
