@@ -12,6 +12,7 @@ import {
   TypingIndicatorPayload,
 } from "../types";
 import { quickPrompts } from "../data/chat";
+import { useChatPresence } from "./useChatPresence";
 
 export function usePatientChat() {
   const user = useAuthStore((s) => s.user);
@@ -461,6 +462,13 @@ export function usePatientChat() {
 
   const activeConv = conversations.find((c) => c.id === activeConvId);
 
+  const presence = useChatPresence(
+    stompClientRef,
+    wsConnected,
+    currentUserId,
+    conversations,
+    "PATIENT"
+  );
   const filteredConversations = conversations.filter((c) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -496,6 +504,7 @@ export function usePatientChat() {
     messagesLoading,
     creatingDoctorId,
     wsConnected,
+    presence,
     isDoctorTyping,
     searchQuery,
     setSearchQuery,

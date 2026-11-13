@@ -22,6 +22,8 @@ public class ChatMessageResponse {
     private String text;
     private String timestamp;
     private LocalDateTime createdAt;
+    // Lombok exposes `boolean isRead` as JSON "read"; the frontend expects "isRead".
+    @com.fasterxml.jackson.annotation.JsonProperty("isRead")
     private boolean isRead;
     private String attachmentUrl;
 }

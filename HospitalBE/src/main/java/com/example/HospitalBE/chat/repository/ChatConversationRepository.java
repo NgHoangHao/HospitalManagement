@@ -37,6 +37,12 @@ public interface ChatConversationRepository extends JpaRepository<ChatConversati
     """)
     List<ChatConversation> findAllByDoctorIdWithDetails(@Param("doctorId") UUID doctorId);
 
+    @Query("SELECT c.doctor.userId FROM ChatConversation c WHERE c.patient.userId = :patientId")
+    List<UUID> findDoctorIdsByPatientId(@Param("patientId") UUID patientId);
+
+    @Query("SELECT c.patient.userId FROM ChatConversation c WHERE c.doctor.userId = :doctorId")
+    List<UUID> findPatientIdsByDoctorId(@Param("doctorId") UUID doctorId);
+
     @Query("""
         SELECT c FROM ChatConversation c
         JOIN FETCH c.patient p

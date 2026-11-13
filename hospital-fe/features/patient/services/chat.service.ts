@@ -12,6 +12,7 @@ import {
   ChatConversation,
   ChatMessage,
   EligibleChatDoctor,
+  PresenceUpdate,
   ReadReceiptPayload,
 } from "../types";
 
@@ -96,6 +97,17 @@ export const chatService = {
       params
     );
     return normalizeConversation(res.data.data);
+  },
+
+  /**
+   * Current online status of every user the caller has a conversation with.
+   */
+  async getPresence(): Promise<PresenceUpdate[]> {
+    const res = await api.get<ApiResponse<PresenceUpdate[]>>("/chat/presence");
+    return (res.data.data || []).map((p) => ({
+      ...p,
+      userId: String(p.userId),
+    }));
   },
 
   /**

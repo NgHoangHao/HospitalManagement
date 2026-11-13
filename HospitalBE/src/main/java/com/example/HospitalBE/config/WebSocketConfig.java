@@ -1,7 +1,9 @@
 package com.example.HospitalBE.config;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.example.HospitalBE.chat.service.PresenceService;
+import org.springframework.context.annotation.Lazy;
+import java.util.UUID;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -25,11 +27,20 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @Configuration
 @EnableWebSocketMessageBroker
 @Order(Ordered.HIGHEST_PRECEDENCE + 99)
-@RequiredArgsConstructor
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final JwtDecoder jwtDecoder;
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
+    private final PresenceService presenceService;
+
+    // @Lazy: PresenceService needs SimpMessagingTemplate, which is built from this configurer.
+    public WebSocketConfig(JwtDecoder jwtDecoder,
+                           JwtAuthenticationConverter jwtAuthenticationConverter,
+                           @Lazy PresenceService presenceService) {
+        this.jwtDecoder = jwtDecoder;
+        this.jwtAuthenticationConverter = jwtAuthenticationConverter;
+        this.presenceService = presenceService;
+    }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
@@ -73,6 +84,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             Jwt jwt = jwtDecoder.decode(token);
                             AbstractAuthenticationToken authentication = jwtAuthenticationConverter.convert(jwt);
                             accessor.setUser(authentication);
+                            if (StompCommand.CONNECT.equals(accessor.getCommand())
+                                    && accessor.getSessionId() != null) {
+                                String userId = jwt.getClaimAsString("userId");
+                                if (userId != null && !userId.isBlank()) {
+                                    presenceService.userConnected(
+                                            UUID.fromString(userId), accessor.getSessionId());
+                                }
+                            }
                         } catch (Exception e) {
                             log.warn("Invalid JWT on STOMP {}: {}", accessor.getCommand(), e.getMessage());
                         }

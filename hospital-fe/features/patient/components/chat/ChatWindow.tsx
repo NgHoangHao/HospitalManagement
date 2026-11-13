@@ -17,6 +17,7 @@ import {
   ChatMessage,
   EligibleChatDoctor,
 } from "../../types";
+import { formatLastSeen } from "@/lib/presence";
 
 interface ChatWindowProps {
   activeConv: ChatConversation | undefined;
@@ -24,6 +25,7 @@ interface ChatWindowProps {
   messages: ChatMessage[];
   messagesLoading?: boolean;
   wsConnected?: boolean;
+  doctorPresence?: { online: boolean; lastSeenAt?: string | null };
   isDoctorTyping?: boolean;
   creatingDoctorId?: string | null;
   inputText: string;
@@ -40,6 +42,7 @@ export function ChatWindow({
   messages,
   messagesLoading = false,
   wsConnected = false,
+  doctorPresence,
   isDoctorTyping = false,
   creatingDoctorId = null,
   inputText,
@@ -138,15 +141,20 @@ export function ChatWindow({
                 </>
               )}
               <span>•</span>
-              {wsConnected ? (
-                <span className="text-emerald-600 font-semibold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Trực tuyến (STOMP)
-                </span>
-              ) : (
+              {!wsConnected ? (
                 <span className="text-amber-600 font-semibold flex items-center gap-1">
                   <WifiOff className="w-3 h-3" />
                   Đang kết nối lại...
+                </span>
+              ) : doctorPresence?.online ? (
+                <span className="text-emerald-600 font-semibold flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Đang trực tuyến
+                </span>
+              ) : (
+                <span className="text-slate-500 font-medium flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                  {formatLastSeen(doctorPresence?.lastSeenAt)}
                 </span>
               )}
             </div>

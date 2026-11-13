@@ -8,7 +8,8 @@ import {
   Loader2,
   Stethoscope,
 } from "lucide-react";
-import { ChatConversation, EligibleChatDoctor } from "../../types";
+import { ChatConversation, EligibleChatDoctor, PresenceMap } from "../../types";
+import { formatLastSeen } from "@/lib/presence";
 
 interface ChatSidebarProps {
   conversations: ChatConversation[];
@@ -20,9 +21,11 @@ interface ChatSidebarProps {
   onSelectConversation: (id: string) => void;
   onStartChatWithDoctor: (doctorId: string) => void;
   onOpenNewChatModal: () => void;
+  presence: PresenceMap;
 }
 
 export function ChatSidebar({
+  presence,
   conversations,
   eligibleDoctors,
   activeConvId,
@@ -101,7 +104,18 @@ export function ChatSidebar({
                       alt={conv.doctorName}
                       className="w-11 h-11 rounded-xl object-cover border border-slate-200 bg-white"
                     />
-                    <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-white" />
+                    <span
+                      className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white ${
+                        presence[conv.doctorId]?.online
+                          ? "bg-emerald-500"
+                          : "bg-slate-300"
+                      }`}
+                      title={
+                        presence[conv.doctorId]?.online
+                          ? "Đang trực tuyến"
+                          : formatLastSeen(presence[conv.doctorId]?.lastSeenAt)
+                      }
+                    />
                   </div>
 
                   <div className="space-y-0.5 flex-1 min-w-0">

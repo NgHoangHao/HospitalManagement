@@ -12,6 +12,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/auth-store";
+import { useChatPresence } from "@/features/patient/hooks/useChatPresence";
+import { formatLastSeen } from "@/lib/presence";
 import { chatService } from "@/features/patient/services/chat.service";
 import {
   ChatConversation,
@@ -291,6 +293,16 @@ export default function DoctorChatPage() {
 
   const activeConv = conversations.find((c) => c.id === activeConvId);
 
+  const presence = useChatPresence(
+    stompClientRef,
+    wsConnected,
+    currentUserId,
+    conversations,
+    "DOCTOR"
+  );
+  const patientPresence = activeConv?.patientId
+    ? presence[activeConv.patientId]
+    : undefined;
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-3">
@@ -371,6 +383,13 @@ export default function DoctorChatPage() {
                       alt={thread.patientName}
                       className="w-10 h-10 rounded-xl object-cover ring-1 ring-border bg-white shrink-0"
                     />
+                    <span
+                      className={`-ml-4 mt-7 w-2.5 h-2.5 rounded-full ring-2 ring-card shrink-0 ${
+                        thread.patientId && presence[thread.patientId]?.online
+                          ? "bg-emerald-500"
+                          : "bg-slate-300"
+                      }`}
+                    />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
                         <p className="font-bold text-xs truncate">
@@ -429,8 +448,19 @@ export default function DoctorChatPage() {
                     <p className="text-xs font-bold text-foreground">
                       {activeConv.patientName}
                     </p>
-                    <p className="text-[11px] text-emerald-600 font-medium">
-                      ● Connected via STOMP
+                    <p
+                      className={`text-[11px] font-medium ${
+                        patientPresence?.online
+                          ? "text-emerald-600"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      ●{" "}
+                      {!wsConnected
+                        ? "Đang kết nối lại..."
+                        : patientPresence?.online
+                        ? "Đang trực tuyến"
+                        : formatLastSeen(patientPresence?.lastSeenAt)}
                     </p>
                   </div>
                 </div>

@@ -30,5 +30,7 @@ public class ChatConversationResponse {
     private ConversationStatus status;
     private String lastAppointmentDate;
     private String lastAppointmentStatus;
+    private boolean counterpartOnline;
+    private String counterpartLastSeenAt;
 }
 

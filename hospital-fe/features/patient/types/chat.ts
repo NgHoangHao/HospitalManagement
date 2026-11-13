@@ -28,7 +28,20 @@ export interface ChatConversation {
   status: "ACTIVE" | "CLOSED";
   lastAppointmentDate?: string;
   lastAppointmentStatus?: string;
+  counterpartOnline?: boolean;
+  counterpartLastSeenAt?: string | null;
 }
+
+export interface PresenceUpdate {
+  userId: string;
+  online: boolean;
+  lastSeenAt?: string | null;
+}
+
+export type PresenceMap = Record<
+  string,
+  { online: boolean; lastSeenAt?: string | null }
+>;
 
 export interface EligibleChatDoctor {
   doctorId: string;

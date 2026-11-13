@@ -6,6 +6,8 @@ import com.example.HospitalBE.chat.dto.response.ChatConversationResponse;
 import com.example.HospitalBE.chat.dto.response.ChatMessageResponse;
 import com.example.HospitalBE.chat.dto.response.EligibleChatDoctorResponse;
 import com.example.HospitalBE.chat.dto.response.ReadReceiptResponse;
+import com.example.HospitalBE.chat.dto.response.PresenceResponse;
+import com.example.HospitalBE.chat.service.PresenceService;
 import com.example.HospitalBE.chat.service.ChatService;
 import com.example.HospitalBE.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import java.util.UUID;
 public class ChatController {
 
     private final ChatService chatService;
+    private final PresenceService presenceService;
 
     /**
      * Lists all doctors who have had an appointment with the authenticated patient.
@@ -112,6 +115,16 @@ public class ChatController {
         UUID userId = UUID.fromString(jwt.getClaimAsString("userId"));
         ReadReceiptResponse receipt = chatService.markConversationAsRead(conversationId, userId);
         return ApiResponse.success(200, "Conversation marked as read", receipt);
+    }
+
+    /**
+     * Current online status of everyone the caller has a conversation with.
+     */
+    @GetMapping("/presence")
+    @PreAuthorize("hasAnyRole('PATIENT', 'DOCTOR')")
+    public ApiResponse<List<PresenceResponse>> getPresence(@AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getClaimAsString("userId"));
+        return ApiResponse.success(200, "Get presence successfully", presenceService.getCounterpartPresence(userId));
     }
 
     private boolean isDoctorRole(Authentication authentication) {
