@@ -17,6 +17,7 @@ import {
   Star,
   ChevronRight,
   UserRound,
+  FileSpreadsheet,
 } from "lucide-react";
 import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ const navigation = [
   { name: "Schedules", href: "/admin/schedule-management", icon: CalendarDays },
   { name: "Payment", href: "/admin/payment-management", icon: CreditCard },
   { name: "Service Requests", href: "/admin/service-requests", icon: FlaskConical },
+  { name: "Data Import", href: "/admin/data-import", icon: FileSpreadsheet },
   { name: "Profile", href: "/admin/profile", icon: UserRound },
 ];
 
