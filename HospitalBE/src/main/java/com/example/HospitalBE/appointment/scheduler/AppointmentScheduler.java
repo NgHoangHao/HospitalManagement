@@ -17,8 +17,8 @@ public class AppointmentScheduler {
     private final AppointmentService appointmentService;
     private final AppointmentReminderService appointmentReminderService;
 
-    @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
-//    @EventListener(ApplicationReadyEvent.class)
+//    @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
+    @EventListener(ApplicationReadyEvent.class)
     public void generateAppointment(){
         appointmentService.generateSlots();
     }
