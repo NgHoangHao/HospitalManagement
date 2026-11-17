@@ -16,6 +16,7 @@ import { AssignPatientModal } from "@/doctor/components/AssignPatientModal";
 import { useDoctors } from "@/features/admin/hooks/useDoctors";
 import { getDoctors, createDoctor } from "@/features/admin/services/doctor.service";
 import { DoctorListItem, DoctorCreateInput } from "@/features/admin/types/doctor";
+import { ExcelImportDialog } from "@/features/admin/components/imports/ExcelImportDialog";
 import { Stethoscope, RefreshCw } from "lucide-react";
 
 export default function DoctorsDirectoryPage() {
@@ -24,6 +25,7 @@ export default function DoctorsDirectoryPage() {
   const [initialData, setInitialData] = useState<DoctorListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingDoctorId, setEditingDoctorId] = useState<string | null>(null);
   const [deactivatingDoctor, setDeactivatingDoctor] = useState<DoctorListItem | null>(null);
   const [activatingDoctor, setActivatingDoctor] = useState<DoctorListItem | null>(null);
@@ -121,6 +123,7 @@ export default function DoctorsDirectoryPage() {
             onDepartmentChange={setSelectedDepartment}
             departments={departments}
             onOpenAddModal={() => setIsAddModalOpen(true)}
+            onOpenImport={() => setIsImportOpen(true)}
           />
 
           {/* Department Filter Tabs */}
@@ -249,6 +252,13 @@ export default function DoctorsDirectoryPage() {
         doctor={assignDoctor}
         isOpen={!!assignDoctor}
         onClose={() => setAssignDoctor(null)}
+      />
+
+      <ExcelImportDialog
+        open={isImportOpen}
+        entity="doctors"
+        onClose={() => setIsImportOpen(false)}
+        onSuccess={handleRetry}
       />
     </div>
   );
