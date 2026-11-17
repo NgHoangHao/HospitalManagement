@@ -1,0 +1,82 @@
+[
+  {
+    "id": "MED-01",
+    "name": "Amlodipine Besylate",
+    "genericName": "Amlodipine",
+    "dosageForm": "Tablet",
+    "strength": "5mg",
+    "standardUnit": "tablets",
+    "allergyTags": ["Calcium Channel Blocker", "Amlodipine"],
+    "defaultInstruction": "1 tablet once daily in the morning"
+  },
+  {
+    "id": "MED-02",
+    "name": "Atorvastatin Calcium",
+    "genericName": "Atorvastatin",
+    "dosageForm": "Film-coated tablet",
+    "strength": "20mg",
+    "standardUnit": "tablets",
+    "allergyTags": ["Statin", "Atorvastatin"],
+    "defaultInstruction": "1 tablet once daily at bedtime"
+  },
+  {
+    "id": "MED-03",
+    "name": "Metformin Hydrochloride",
+    "genericName": "Metformin",
+    "dosageForm": "Extended-release tablet",
+    "strength": "500mg",
+    "standardUnit": "tablets",
+    "allergyTags": ["Biguanide", "Metformin"],
+    "defaultInstruction": "1 tablet twice daily with meals"
+  },
+  {
+    "id": "MED-04",
+    "name": "Augmentin (Amoxicillin / Clavulanate)",
+    "genericName": "Amoxicillin + Clavulanic Acid",
+    "dosageForm": "Film-coated tablet",
+    "strength": "875mg/125mg",
+    "standardUnit": "tablets",
+    "allergyTags": ["Penicillin", "Amoxicillin", "Beta-lactam antibiotics"],
+    "defaultInstruction": "1 tablet twice daily after meals for 7 days"
+  },
+  {
+    "id": "MED-05",
+    "name": "Paracetamol Extra (Acetaminophen)",
+    "genericName": "Paracetamol",
+    "dosageForm": "Tablet",
+    "strength": "500mg",
+    "standardUnit": "tablets",
+    "allergyTags": ["Acetaminophen", "Paracetamol"],
+    "defaultInstruction": "1-2 tablets every 4-6 hours as needed for fever or pain (Max 4g/day)"
+  },
+  {
+    "id": "MED-06",
+    "name": "Esomeprazole (Nexium)",
+    "genericName": "Esomeprazole",
+    "dosageForm": "Delayed-release capsule",
+    "strength": "40mg",
+    "standardUnit": "capsules",
+    "allergyTags": ["Proton Pump Inhibitor", "Esomeprazole"],
+    "defaultInstruction": "1 capsule once daily 30 minutes before breakfast"
+  },
+  {
+    "id": "MED-07",
+    "name": "Aspirin Cardio",
+    "genericName": "Acetylsalicylic Acid",
+    "dosageForm": "Enteric-coated tablet",
+    "strength": "81mg",
+    "standardUnit": "tablets",
+    "allergyTags": ["Aspirin", "NSAID", "Salicylates"],
+    "defaultInstruction": "1 tablet once daily after lunch"
+  },
+  {
+    "id": "MED-08",
+    "name": "Losartan Potassium",
+    "genericName": "Losartan",
+    "dosageForm": "Film-coated tablet",
+    "strength": "50mg",
+    "standardUnit": "tablets",
+    "allergyTags": ["ARB", "Losartan"],
+    "defaultInstruction": "1 tablet once daily in the morning"
+  }
+]

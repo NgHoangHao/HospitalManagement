@@ -24,24 +24,19 @@ import {
   Calendar,
   Sparkles,
 } from 'lucide-react';
-import { doctorService } from '@/features/doctor/services/doctorService';
 import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
 import { OrderedServicesPanel } from '@/features/medical-record/components/OrderedServicesPanel';
 import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
 import { PatientVisitHistory } from '@/features/medical-record/types';
 import { serviceService } from '@/features/admin/services/service.service';
-import {
-  mockICD10Codes,
-  mockMedicines,
-  mockLabTests,
-} from '@/features/doctor/data/mockDoctorData';
+import { catalogService } from '@/features/doctor/services/catalogService';
 import {
   QueuePatient,
   PatientVitals,
   ICD10Code,
+  MedicineItem,
   PrescribedMedicine,
   LabTestItem,
-  ConsultationSession,
 } from '@/features/doctor/types';
 
 interface PageProps {
@@ -89,6 +84,11 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
   // Lab Orders
   const [selectedLabIds, setSelectedLabIds] = useState<string[]>([]);
+
+  // Clinical catalogs (ICD-10, medicines, lab tests) loaded from the catalog service.
+  const [icdCatalog, setIcdCatalog] = useState<ICD10Code[]>([]);
+  const [medicineCatalog, setMedicineCatalog] = useState<MedicineItem[]>([]);
+  const [labCatalog, setLabCatalog] = useState<LabTestItem[]>([]);
 
   // Real hospital services (billed on the invoice) and the patient's past visits.
   const [availableServices, setAvailableServices] = useState<HospitalServiceOption[]>([]);
@@ -145,6 +145,23 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     }
   };
 
+  // Reference catalogs for the diagnosis, lab order and prescription tabs.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      catalogService.getIcd10Codes().catch(() => [] as ICD10Code[]),
+      catalogService.getMedicines().catch(() => [] as MedicineItem[]),
+      catalogService.getLabTests().catch(() => [] as LabTestItem[]),
+    ]).then(([icd, medicines, labs]) => {
+      if (cancelled) return;
+      setIcdCatalog(icd);
+      setMedicineCatalog(medicines);
+      setLabCatalog(labs);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // Load the ticket from the doctor's real queue: every ticket is an appointment.
   useEffect(() => {
     let cancelled = false;
@@ -210,7 +227,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   };
 
   // Allergy Conflict Detection
-  const checkAllergyWarning = (medItem: typeof mockMedicines[0]) => {
+  const checkAllergyWarning = (medItem: MedicineItem) => {
     if (!patient || !patient.allergies.length) return null;
     const matched = patient.allergies.find((alg) =>
       medItem.allergyTags.some((tag) =>
@@ -223,7 +240,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
   // Add Medication
   const handleAddMedication = () => {
-    const med = mockMedicines.find((m) => m.id === selectedMedId);
+    const med = medicineCatalog.find((m) => m.id === selectedMedId);
     if (!med) return;
 
     const newPrescription: PrescribedMedicine = {
@@ -250,7 +267,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
   // Shared payload builder so "Save Draft" and "Sign & Complete" store identical data.
   const buildRecordPayload = () => {
-    const orderedLabs = mockLabTests.filter((l) => selectedLabIds.includes(l.id));
+    const orderedLabs = labCatalog.filter((l) => selectedLabIds.includes(l.id));
 
     const vitalsSummary = [
       vitals.systolicBp && vitals.diastolicBp
@@ -303,28 +320,6 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
     const { orderedLabs, payload } = buildRecordPayload();
 
-    const session: ConsultationSession = {
-      sessionId: `SES-${Date.now()}`,
-      ticketId: patient.ticketId,
-      patientId: patient.patientId,
-      patientName: patient.patientName,
-      doctorName: 'Dr. Alexander Hayes',
-      roomNumber: 'Room 302',
-      startedAt: patient.checkInTime,
-      completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      vitals,
-      chiefComplaint,
-      symptomsHistory,
-      physicalExamination: physicalExam,
-      primaryDiagnosis,
-      secondaryDiagnoses,
-      labOrders: orderedLabs,
-      prescriptions,
-      doctorNotes,
-      followUpDate,
-      status: 'completed',
-    };
-
     setRecordError(null);
     setSavingRecord(true);
     try {
@@ -373,8 +368,6 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         setSavingRecord(false);
         return;
       }
-
-      doctorService.saveConsultationSession(session);
 
       // Last step: move the appointment to COMPLETED so it leaves the queue. The record and
       // its invoice already exist, so a failure here is only a warning; pressing again is safe.
@@ -460,7 +453,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     );
   }
 
-  const selectedMedObj = mockMedicines.find((m) => m.id === selectedMedId);
+  const selectedMedObj = medicineCatalog.find((m) => m.id === selectedMedId);
   const activeAllergyWarning = selectedMedObj ? checkAllergyWarning(selectedMedObj) : null;
 
   return (
@@ -1007,7 +1000,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
-              {mockICD10Codes
+              {icdCatalog
                 .filter(
                   (code) =>
                     code.code.toLowerCase().includes(icdSearch.toLowerCase()) ||
@@ -1042,7 +1035,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {mockLabTests.map((lab) => {
+            {labCatalog.map((lab) => {
               const isSelected = selectedLabIds.includes(lab.id);
               return (
                 <div
@@ -1103,7 +1096,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
                 >
                   <option value="">-- Choose from Pharmacy Formulary --</option>
-                  {mockMedicines.map((m) => (
+                  {medicineCatalog.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name} ({m.genericName} - {m.strength})
                     </option>
@@ -1116,7 +1109,11 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
                 <label className="text-[11px] font-semibold text-muted-foreground">Administration Timing</label>
                 <select
                   value={medTiming}
-                  onChange={(e) => setMedTiming(e.target.value as any)}
+                  onChange={(e) =>
+                    setMedTiming(
+                      e.target.value as 'after_meals' | 'before_meals' | 'with_meals' | 'as_needed'
+                    )
+                  }
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
                 >
                   <option value="after_meals">After Meals (Sau ăn)</option>
@@ -1241,7 +1238,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-muted-foreground">Doctor's Clinical Notes & Advice for Patient</label>
+              <label className="text-xs font-semibold text-muted-foreground">Doctor&apos;s Clinical Notes &amp; Advice for Patient</label>
               <textarea
                 rows={4}
                 value={doctorNotes}

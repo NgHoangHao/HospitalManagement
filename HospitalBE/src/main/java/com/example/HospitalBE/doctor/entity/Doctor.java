@@ -37,6 +37,10 @@ public class Doctor {
     @Column(name = "monthly_target_hours", nullable = false)
     private Integer monthlyTargetHours;
 
+    /** Availability broadcast to patients and staff: AVAILABLE, BUSY or OFFLINE. */
+    @Column(length = 20)
+    private String status;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id")
     private Department department;

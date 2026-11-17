@@ -1,41 +1,46 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { DoctorSidebar } from "@/doctor/components/layout/DoctorSidebar";
 import { DoctorHeader } from "@/doctor/components/layout/DoctorHeader";
-import { doctorService } from "@/features/doctor/services/doctorService";
-import { DoctorProfile, DoctorStatus } from "@/features/doctor/types";
+import { DoctorStatus } from "@/features/doctor/types";
+import { useDoctorMe, useDoctorQueue, useDoctorStatus, useUpdateDoctorStatus } from "@/features/doctor/hooks/useDoctorData";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { Role } from "@/auth/types/auth";
+import { toast } from "sonner";
 
 export default function DoctorLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [profile, setProfile] = useState<DoctorProfile>(
-    doctorService.getProfile(),
-  );
-  const [waitingCount, setWaitingCount] = useState<number>(0);
+  const { data: me, isLoading } = useDoctorMe();
+  const { data: status = "on_duty" } = useDoctorStatus();
+  const { data: queue = [] } = useDoctorQueue();
+  const updateStatus = useUpdateDoctorStatus();
 
-  useEffect(() => {
-    // Initial fetch
-    setProfile(doctorService.getProfile());
-    const queue = doctorService.getQueue();
-    setWaitingCount(queue.filter((p) => p.status === "waiting").length);
+  const profile = me?.profile ?? {
+    id: "",
+    name: isLoading ? "Loading..." : "Doctor",
+    title: "",
+    specialty: "",
+    department: "",
+    room: "",
+    avatarUrl: "",
+    licenseNumber: "",
+    status,
+    phone: "",
+    email: "",
+    experienceYears: 0,
+    consultationFee: 0,
+  };
 
-    // Refresh every 5s for live updates
-    const interval = setInterval(() => {
-      const q = doctorService.getQueue();
-      setWaitingCount(q.filter((p) => p.status === "waiting").length);
-    }, 5000);
+  const waitingCount = queue.filter((p) => p.status === "waiting").length;
 
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleStatusChange = (status: DoctorStatus) => {
-    const updated = doctorService.updateStatus(status);
-    setProfile(updated);
+  const handleStatusChange = (next: DoctorStatus) => {
+    updateStatus.mutate(next, {
+      onError: (error) => toast.error(error.message),
+    });
   };
 
   return (
@@ -43,14 +48,14 @@ export default function DoctorLayout({
       <div className="min-h-screen bg-background text-foreground flex antialiased">
         {/* Sidebar Navigation */}
         <DoctorSidebar
-          status={profile.status}
+          status={status}
           onStatusChange={handleStatusChange}
           waitingCount={waitingCount}
         />
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          <DoctorHeader profile={profile} />
+          <DoctorHeader profile={{ ...profile, status }} />
           <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto overflow-y-auto">
             {children}
           </main>
