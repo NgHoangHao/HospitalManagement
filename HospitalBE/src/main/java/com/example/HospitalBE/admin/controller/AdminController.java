@@ -34,7 +34,7 @@ public class AdminController {
         }
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+//    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping( consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> createAdmin(@Valid @ModelAttribute AdminCreateRequest request) {
 //        checkAdminRole();
