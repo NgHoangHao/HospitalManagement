@@ -67,6 +67,10 @@ export function InvoiceTable({
                             Payment
                         </th>
 
+                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400">
+                            Method
+                        </th>
+
                     </tr>
 
                 </thead>
@@ -124,6 +128,17 @@ export function InvoiceTable({
                                     status={invoice.paymentStatus}
                                 />
 
+                            </td>
+
+                            {/* Preferred payment method chosen by the cashier */}
+                            <td className="py-4 px-6 text-[13px]">
+                                {invoice.preferredPaymentMethod === 'CASH' ? (
+                                    <span className="font-semibold text-teal-700">Cash</span>
+                                ) : invoice.preferredPaymentMethod === 'BANK_TRANSFER' ? (
+                                    <span className="font-semibold text-sky-700">Bank transfer</span>
+                                ) : (
+                                    <span className="text-gray-400">Not set</span>
+                                )}
                             </td>
 
                         </tr>

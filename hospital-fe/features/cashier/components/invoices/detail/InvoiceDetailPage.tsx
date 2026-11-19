@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Banknote,
+  CheckCircle2,
+  Loader2,
+  QrCode,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
 
 import { useInvoiceDetail } from "@/features/cashier/hooks/useInvoiceDetail";
 import {
@@ -31,7 +39,7 @@ interface InvoiceDetailPageProps {
  * cancels them. Bank-transfer invoices are settled by QR on the patient side.
  */
 export function InvoiceDetailPage({ invoiceId }: InvoiceDetailPageProps) {
-  const { invoice, loading, error, saving, refresh, confirmCashPayment, cancel } =
+  const { invoice, loading, error, saving, refresh, chooseMethod, confirmCashPayment, cancel } =
     useInvoiceDetail(invoiceId);
 
   const [amount, setAmount] = useState("");
@@ -61,6 +69,25 @@ export function InvoiceDetailPage({ invoiceId }: InvoiceDetailPageProps) {
       setFeedback({
         kind: "error",
         text: err instanceof Error ? err.message : "Failed to confirm the cash payment",
+      });
+    }
+  };
+
+  const selectMethod = async (method: "CASH" | "BANK_TRANSFER") => {
+    try {
+      await chooseMethod(method);
+      setFeedback({
+        kind: "ok",
+        text:
+          method === "CASH"
+            ? "Invoice routed to the counter for cash collection."
+            : "Invoice set to bank transfer. The patient can now pay by QR.",
+      });
+    } catch (err) {
+      setFeedback({
+        kind: "error",
+        text:
+          err instanceof Error ? err.message : "Failed to set the payment method",
       });
     }
   };
@@ -111,6 +138,7 @@ export function InvoiceDetailPage({ invoiceId }: InvoiceDetailPageProps) {
             saving={saving}
             feedback={feedback}
             onRefresh={refresh}
+            onChooseMethod={selectMethod}
             onPay={pay}
             onCancel={cancelInvoice}
           />
@@ -131,6 +159,7 @@ type InvoiceDetailContentProps = {
   saving: boolean;
   feedback: { kind: "ok" | "error"; text: string } | null;
   onRefresh: () => Promise<void>;
+  onChooseMethod: (method: "CASH" | "BANK_TRANSFER") => Promise<void>;
   onPay: () => Promise<void>;
   onCancel: () => Promise<void>;
 };
@@ -146,6 +175,7 @@ function InvoiceDetailContent({
   saving,
   feedback,
   onRefresh,
+  onChooseMethod,
   onPay,
   onCancel,
 }: InvoiceDetailContentProps) {
@@ -158,6 +188,13 @@ function InvoiceDetailContent({
   const canConfirmCash =
     invoice.preferredPaymentMethod === "CASH" &&
     (awaitingCash || invoice.status === "PARTIAL");
+  // A freshly generated invoice arrives as PENDING, so the cashier decides here
+  // how it will be settled. The choice can still change while the invoice is
+  // unpaid; once cash has started (PARTIAL + CASH) it is locked to the counter.
+  const canChooseMethod =
+    invoice.status === "PENDING" ||
+    invoice.status === "AWAITING_CASH" ||
+    (invoice.status === "PARTIAL" && invoice.preferredPaymentMethod !== "CASH");
   const canCancel =
     invoice.status !== "PAID" &&
     invoice.status !== "CANCELLED" &&
@@ -303,6 +340,63 @@ function InvoiceDetailContent({
         </section>
 
         <section className="space-y-4 lg:col-span-5">
+          {canChooseMethod && (
+            <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
+              <div>
+                <h2 className="text-sm font-bold text-foreground">Payment method</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Choose how this invoice will be settled. Cash moves it to the counter
+                  collection list; bank transfer lets the patient pay by QR.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void onChooseMethod("CASH")}
+                  disabled={saving}
+                  className={`flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                    invoice.preferredPaymentMethod === "CASH"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border bg-card text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Banknote className="h-4 w-4" />
+                  )}
+                  Cash at counter
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void onChooseMethod("BANK_TRANSFER")}
+                  disabled={saving}
+                  className={`flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                    invoice.preferredPaymentMethod === "BANK_TRANSFER"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border bg-card text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <QrCode className="h-4 w-4" />
+                  )}
+                  Bank transfer (QR)
+                </button>
+              </div>
+
+              {invoice.preferredPaymentMethod === "BANK_TRANSFER" && (
+                <p className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+                  Waiting for the patient to scan the invoice QR code. No counter
+                  action is needed unless they switch to cash.
+                </p>
+              )}
+            </div>
+          )}
+
           {canConfirmCash && (
             <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between">

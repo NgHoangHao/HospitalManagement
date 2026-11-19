@@ -63,6 +63,7 @@ function toInvoice(dto: InvoiceSummaryDTO): Invoice {
         paidAmount: formatCurrency(dto.paidAmount),
         status,
         paymentStatus: dto.status === 'PAID' ? 'Paid' : 'Unpaid',
+        preferredPaymentMethod: dto.preferredPaymentMethod,
         serviceCount: dto.serviceCount,
     };
 }
@@ -108,6 +109,27 @@ export const invoiceService = {
             return res.data.data;
         } catch (error) {
             throw new Error(extractApiError(error, 'Failed to load invoice statistics'));
+        }
+    },
+
+    /**
+     * The cashier decides how a newly generated invoice will be settled.
+     * CASH moves the invoice to AWAITING_CASH so the counter can collect it;
+     * BANK_TRANSFER leaves it PENDING for the patient's QR payment.
+     * The choice may still be changed while the invoice is unpaid.
+     */
+    async choosePaymentMethod(
+        invoiceId: string,
+        method: 'CASH' | 'BANK_TRANSFER'
+    ): Promise<InvoiceDetailDTO> {
+        try {
+            const res = await api.post<ApiResponse<InvoiceDetailDTO>>(
+                `/invoices/${invoiceId}/payment-method`,
+                { method }
+            );
+            return res.data.data;
+        } catch (error) {
+            throw new Error(extractApiError(error, 'Failed to set the payment method'));
         }
     },
 
