@@ -30,6 +30,7 @@ import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
 import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
 import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.ServiceRequestStatus;
 import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.invoice.dto.response.InvoiceResponse;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
@@ -44,6 +45,7 @@ import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
 import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
 import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.ServiceRequestStatus;
 import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
@@ -408,15 +410,21 @@ public class MedicalRecordService {
         if (record.getServices() == null || record.getServices().isEmpty()) {
             return;
         }
-        // Only services that were actually performed may be billed. A request that is
-        // still ORDERED/QUEUED/IN_PROGRESS/ON_HOLD, or one that was CANCELLED, must not
-        // appear on the invoice.
+        // Prefer services already marked COMPLETED; if none are completed yet when the doctor
+        // signs off the medical record, bill all non-cancelled ordered services so the patient
+        // receives a PENDING invoice immediately upon confirmation.
         List<UUID> serviceIds = record.getServices().stream()
                 .filter(MedicalRecordServiceItem::isBillable)
                 .map(s -> s.getService().getServiceId())
                 .toList();
         if (serviceIds.isEmpty()) {
-            log.info("No completed services to bill for medical record id={}", record.getRecordId());
+            serviceIds = record.getServices().stream()
+                    .filter(s -> s.getStatus() != ServiceRequestStatus.CANCELLED)
+                    .map(s -> s.getService().getServiceId())
+                    .toList();
+        }
+        if (serviceIds.isEmpty()) {
+            log.info("No billable services for medical record id={}", record.getRecordId());
             return;
         }
         try {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { tokenManager } from "@/lib/token-manager";
+import { useAuthStore } from "@/stores/auth-store";
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -14,6 +15,8 @@ export function AuthGuard({
   children,
 }: AuthGuardProps) {
   const router = useRouter();
+  const setUser = useAuthStore((state) => state.setUser);
+  const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
 
   const {
     data: user,
@@ -27,6 +30,12 @@ export function AuthGuard({
       return;
     }
 
+    if (user?.data) {
+      setUser(user.data);
+      setAuthenticated(true);
+      return;
+    }
+
     if (!isLoading && (isError || !user)) {
       router.replace("/login");
     }
@@ -35,6 +44,8 @@ export function AuthGuard({
     isError,
     user,
     router,
+    setUser,
+    setAuthenticated,
   ]);
 
   if (isLoading || !user) {
