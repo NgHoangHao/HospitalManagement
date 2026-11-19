@@ -89,10 +89,10 @@ public class AppointmentController {
     @PreAuthorize("hasRole('PATIENT')")
     public ApiResponse<BookSlotResponse> cancelSlot(
             @AuthenticationPrincipal Jwt jwt,
-            @PathVariable UUID slotId
+            @PathVariable("slotId") String slotId
     ) {
         UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
-        appointmentService.cancelSlot(slotId,patientId);
+        appointmentService.cancelSlot(slotId, patientId);
         return ApiResponse.success(200, "Cancel appointment successfully but the payment is not returned.", null);
     }
 

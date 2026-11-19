@@ -1,168 +1,124 @@
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { use, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
-  Stethoscope,
   Activity,
-  HeartPulse,
-  FileText,
-  FlaskConical,
-  Pill,
-  ShieldAlert,
-  CheckCircle2,
   AlertTriangle,
-  Search,
-  Plus,
-  Trash2,
-  Clock,
-  User,
   ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  History,
+  Loader2,
+  Pill,
+  Plus,
   Save,
-  Send,
-  Calendar,
-  Sparkles,
+  Search,
+  Stethoscope,
+  Trash2,
 } from 'lucide-react';
-import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
+import { doctorKeys } from '@/features/doctor/hooks/useDoctorData';
+import {
+  DoctorQueueItem,
+  doctorQueueService,
+  toQueuePatient,
+} from '@/features/doctor/services/doctorQueueService';
+import { catalogService } from '@/features/doctor/services/catalogService';
+import { ICD10Code, MedicineItem, QueuePatient } from '@/features/doctor/types';
 import { OrderedServicesPanel } from '@/features/medical-record/components/OrderedServicesPanel';
+import { useServiceRequests } from '@/features/medical-record/hooks/useServiceRequests';
 import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
 import { PatientVisitHistory } from '@/features/medical-record/types';
-import { serviceService } from '@/features/admin/services/service.service';
-import { catalogService } from '@/features/doctor/services/catalogService';
-import {
-  QueuePatient,
-  PatientVitals,
-  ICD10Code,
-  MedicineItem,
-  PrescribedMedicine,
-  LabTestItem,
-} from '@/features/doctor/types';
 
 interface PageProps {
   params: Promise<{ ticketId: string }>;
 }
 
-/** Minimal shape of a billable hospital service used by the consultation desk. */
-interface HospitalServiceOption {
-  serviceId: string;
-  serviceName: string;
-  price: number;
+interface PrescriptionDraftItem {
+  id: string;
+  medicineName: string;
+  quantity: number;
+  instruction: string;
 }
 
 export default function DoctorConsultationDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
-  const router = useRouter();
+  const queryClient = useQueryClient();
 
+  const [queueItem, setQueueItem] = useState<DoctorQueueItem | null>(null);
   const [patient, setPatient] = useState<QueuePatient | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    'vitals' | 'history' | 'diagnosis' | 'lab_orders' | 'prescription' | 'summary'
-  >('vitals');
+  const [patientHistory, setPatientHistory] = useState<PatientVisitHistory[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
-  // Clinical State
-  const [vitals, setVitals] = useState<PatientVitals>({
-    systolicBp: 130,
-    diastolicBp: 85,
-    heartRate: 78,
-    temperature: 36.8,
-    respiratoryRate: 18,
-    spO2: 98,
-    heightCm: 170,
-    weightKg: 68,
-    bmi: 23.5,
-    recordedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  });
-
-  const [chiefComplaint, setChiefComplaint] = useState('');
-  const [symptomsHistory, setSymptomsHistory] = useState('');
-  const [physicalExam, setPhysicalExam] = useState('');
-
-  // Diagnosis
-  const [icdSearch, setIcdSearch] = useState('');
-  const [primaryDiagnosis, setPrimaryDiagnosis] = useState<ICD10Code | null>(null);
-  const [secondaryDiagnoses, setSecondaryDiagnoses] = useState<ICD10Code[]>([]);
-
-  // Lab Orders
-  const [selectedLabIds, setSelectedLabIds] = useState<string[]>([]);
-
-  // Clinical catalogs (ICD-10, medicines, lab tests) loaded from the catalog service.
+  // Reference catalogs (optional quick-pick helpers)
   const [icdCatalog, setIcdCatalog] = useState<ICD10Code[]>([]);
   const [medicineCatalog, setMedicineCatalog] = useState<MedicineItem[]>([]);
-  const [labCatalog, setLabCatalog] = useState<LabTestItem[]>([]);
+  const [icdPickerOpen, setIcdPickerOpen] = useState(false);
+  const [icdSearch, setIcdSearch] = useState('');
 
-  // Real hospital services (billed on the invoice) and the patient's past visits.
-  const [availableServices, setAvailableServices] = useState<HospitalServiceOption[]>([]);
-  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
-  const [patientHistory, setPatientHistory] = useState<PatientVisitHistory[]>([]);
-  const [historyOpen, setHistoryOpen] = useState(true);
+  // Single-page clinical form (no fake pre-filled vitals!)
+  const [symptoms, setSymptoms] = useState('');
+  const [clinicalFindings, setClinicalFindings] = useState('');
+  const [bp, setBp] = useState('');
+  const [heartRate, setHeartRate] = useState('');
+  const [temperature, setTemperature] = useState('');
+  const [spO2, setSpO2] = useState('');
+  const [diagnosis, setDiagnosis] = useState('');
+  const [treatmentPlan, setTreatmentPlan] = useState('');
+  const [notes, setNotes] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('');
 
-  // Prescriptions
-  const [prescriptions, setPrescriptions] = useState<PrescribedMedicine[]>([]);
-  const [medSearch, setMedSearch] = useState('');
-  const [selectedMedId, setSelectedMedId] = useState('');
-  const [medFrequency, setMedFrequency] = useState('1 tablet twice daily (Morning, Evening)');
-  const [medTiming, setMedTiming] = useState<'after_meals' | 'before_meals' | 'with_meals' | 'as_needed'>('after_meals');
-  const [medDuration, setMedDuration] = useState(7);
-  const [medQuantity, setMedQuantity] = useState(14);
-  const [medNotes, setMedNotes] = useState('');
+  // Compact prescription list
+  const [prescriptions, setPrescriptions] = useState<PrescriptionDraftItem[]>([]);
+  const [medNameInput, setMedNameInput] = useState('');
+  const [medInstruction, setMedInstruction] = useState('Uống sau ăn, sáng 1 viên - tối 1 viên');
+  const [medQuantity, setMedQuantity] = useState(10);
 
-  // Doctor conclusion
-  const [doctorNotes, setDoctorNotes] = useState('');
-  const [followUpDate, setFollowUpDate] = useState('2026-09-22');
-  const [isCompleted, setIsCompleted] = useState(false);
-
-  // Persisting the signed consultation as a medical record (ticket id == appointment id)
+  // Record persistence state
   const [loadingTicket, setLoadingTicket] = useState(true);
   const [ticketLoadError, setTicketLoadError] = useState<string | null>(null);
   const [savingRecord, setSavingRecord] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
-  const [savedRecordCode, setSavedRecordCode] = useState<string | null>(null);
-  const [existingRecordCode, setExistingRecordCode] = useState<string | null>(null);
-  /** Record created by "Save Draft" during this page visit, so the next save updates it. */
   const [existingRecordId, setExistingRecordId] = useState<string | null>(null);
+  const [existingRecordCode, setExistingRecordCode] = useState<string | null>(null);
+  const [recordStatus, setRecordStatus] = useState<'DRAFT' | 'CONFIRMED' | 'CANCELLED'>('DRAFT');
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
 
-  // Billable services and the patient's previous visits (history + services + prescriptions).
-  const loadPatientContext = async (patientId: string) => {
-    try {
-      const services = await serviceService.getAllServices();
-      setAvailableServices(
-        (services ?? [])
-          .filter((service) => service.isActive)
-          .map((service) => ({
-            serviceId: service.serviceId,
-            serviceName: service.serviceName,
-            price: Number(service.price ?? 0),
-          }))
-      );
-    } catch {
-      setAvailableServices([]);
-    }
-    try {
-      setPatientHistory(await medicalRecordService.getPatientHistory(patientId));
-    } catch {
-      setPatientHistory([]);
-    }
-  };
+  // Live service requests for this draft/record (used to guard signing)
+  const { data: orderedServices = [] } = useServiceRequests(existingRecordId ?? undefined);
+  const pendingServicesCount = useMemo(
+    () =>
+      orderedServices.filter(
+        (item) => item.status !== 'COMPLETED' && item.status !== 'CANCELLED'
+      ).length,
+    [orderedServices]
+  );
+  const completedServicesCount = useMemo(
+    () => orderedServices.filter((item) => item.status === 'COMPLETED').length,
+    [orderedServices]
+  );
 
-  // Reference catalogs for the diagnosis, lab order and prescription tabs.
+  // Load optional ICD-10 & medicine quick-pick catalogs
   useEffect(() => {
     let cancelled = false;
     Promise.all([
       catalogService.getIcd10Codes().catch(() => [] as ICD10Code[]),
       catalogService.getMedicines().catch(() => [] as MedicineItem[]),
-      catalogService.getLabTests().catch(() => [] as LabTestItem[]),
-    ]).then(([icd, medicines, labs]) => {
+    ]).then(([icd, medicines]) => {
       if (cancelled) return;
       setIcdCatalog(icd);
       setMedicineCatalog(medicines);
-      setLabCatalog(labs);
     });
     return () => {
       cancelled = true;
     };
   }, []);
-  // Load the ticket from the doctor's real queue: every ticket is an appointment.
+
+  // Load ticket + existing draft/confirmed medical record + patient history
   useEffect(() => {
     let cancelled = false;
     const loadTicket = async () => {
@@ -174,25 +130,58 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         const found = queue.find((item) => item.appointmentId === resolvedParams.ticketId);
         if (!found) {
           setPatient(null);
+          setQueueItem(null);
           setTicketLoadError(
-            'This ticket is not in your queue today. Open it from your live queue.'
+            'Không tìm thấy lượt khám này trong hàng đợi hôm nay. Vui lòng mở lại từ trang Queue.'
           );
           return;
         }
         const mapped = toQueuePatient(found);
+        setQueueItem(found);
         setPatient(mapped);
-        setChiefComplaint(mapped.chiefComplaint);
-        setExistingRecordCode(found.recordCode);
+        setSymptoms(found.reason ?? '');
+        setExistingRecordCode(found.recordCode ?? null);
         setExistingRecordId(found.medicalRecordId ?? null);
-        if (found.status === 'COMPLETED') {
-          setIsCompleted(true);
+
+        if (found.status === 'COMPLETED' || found.status === 'CLOSED') {
+          setRecordStatus('CONFIRMED');
         }
+
+        // Hydrate existing medical record fields so returning to a DRAFT never shows empty inputs
+        if (found.medicalRecordId) {
+          try {
+            const record = await medicalRecordService.getById(found.medicalRecordId);
+            if (!cancelled && record) {
+              setRecordStatus(record.status);
+              setExistingRecordCode(record.recordCode ?? found.recordCode ?? null);
+              if (record.symptoms) setSymptoms(record.symptoms);
+              if (record.clinicalFindings) setClinicalFindings(record.clinicalFindings);
+              if (record.diagnosis) setDiagnosis(record.diagnosis);
+              if (record.treatmentPlan ?? record.treatment) {
+                setTreatmentPlan(record.treatmentPlan ?? record.treatment ?? '');
+              }
+              if (record.notes) setNotes(record.notes);
+            }
+          } catch {
+            // Keep basic queue info if record fetch fails
+          }
+        }
+
         if (found.patientId) {
-          void loadPatientContext(found.patientId);
+          medicalRecordService
+            .getPatientHistory(found.patientId)
+            .then((history) => {
+              if (!cancelled) setPatientHistory(history ?? []);
+            })
+            .catch(() => {
+              if (!cancelled) setPatientHistory([]);
+            });
         }
       } catch (error) {
         if (!cancelled) {
-          setTicketLoadError(error instanceof Error ? error.message : 'Failed to load the queue');
+          setTicketLoadError(
+            error instanceof Error ? error.message : 'Không thể tải dữ liệu lượt khám'
+          );
         }
       } finally {
         if (!cancelled) setLoadingTicket(false);
@@ -204,225 +193,176 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     };
   }, [resolvedParams.ticketId]);
 
-  // Auto-calculate BMI
-  const handleVitalsChange = (field: keyof PatientVitals, val: number) => {
-    setVitals((prev) => {
-      const updated = { ...prev, [field]: val };
-      if (field === 'heightCm' || field === 'weightKg') {
-        const heightM = (field === 'heightCm' ? val : updated.heightCm) / 100;
-        const weight = field === 'weightKg' ? val : updated.weightKg;
-        if (heightM > 0) {
-          updated.bmi = parseFloat((weight / (heightM * heightM)).toFixed(1));
-        }
-      }
-      return updated;
-    });
-  };
+  const isLocked = recordStatus !== 'DRAFT';
 
-  // Lab Toggle
-  const toggleLabOrder = (labId: string) => {
-    setSelectedLabIds((prev) =>
-      prev.includes(labId) ? prev.filter((id) => id !== labId) : [...prev, labId]
-    );
-  };
-
-  // Allergy Conflict Detection
-  const checkAllergyWarning = (medItem: MedicineItem) => {
-    if (!patient || !patient.allergies.length) return null;
-    const matched = patient.allergies.find((alg) =>
-      medItem.allergyTags.some((tag) =>
-        tag.toLowerCase().includes(alg.allergen.toLowerCase()) ||
-        alg.allergen.toLowerCase().includes(tag.toLowerCase())
+  const filteredIcd = useMemo(() => {
+    const q = icdSearch.trim().toLowerCase();
+    return icdCatalog
+      .filter(
+        (item) =>
+          !q ||
+          item.code.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q)
       )
-    );
-    return matched;
+      .slice(0, 12);
+  }, [icdCatalog, icdSearch]);
+
+  const handleAddPrescription = () => {
+    const name = medNameInput.trim();
+    if (!name) return;
+    setPrescriptions((prev) => [
+      ...prev,
+      {
+        id: `RX-${Date.now()}`,
+        medicineName: name,
+        quantity: Math.max(1, Number(medQuantity) || 1),
+        instruction: medInstruction.trim(),
+      },
+    ]);
+    setMedNameInput('');
   };
 
-  // Add Medication
-  const handleAddMedication = () => {
-    const med = medicineCatalog.find((m) => m.id === selectedMedId);
-    if (!med) return;
-
-    const newPrescription: PrescribedMedicine = {
-      id: `RX-${Date.now()}`,
-      medicineId: med.id,
-      name: `${med.name} (${med.strength})`,
-      dosage: med.strength,
-      frequency: medFrequency,
-      timing: medTiming,
-      durationDays: Number(medDuration),
-      quantity: Number(medQuantity),
-      unit: med.standardUnit,
-      notes: medNotes || med.defaultInstruction,
-    };
-
-    setPrescriptions((prev) => [...prev, newPrescription]);
-    setSelectedMedId('');
-    setMedNotes('');
+  const handleRemovePrescription = (id: string) => {
+    setPrescriptions((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const handleRemoveMedication = (id: string) => {
-    setPrescriptions((prev) => prev.filter((p) => p.id !== id));
-  };
-
-  // Shared payload builder so "Save Draft" and "Sign & Complete" store identical data.
   const buildRecordPayload = () => {
-    const orderedLabs = labCatalog.filter((l) => selectedLabIds.includes(l.id));
+    const vitalsParts = [
+      bp.trim() ? `HA ${bp.trim()} mmHg` : null,
+      heartRate.trim() ? `Mạch ${heartRate.trim()} l/p` : null,
+      temperature.trim() ? `Nhiệt độ ${temperature.trim()}°C` : null,
+      spO2.trim() ? `SpO2 ${spO2.trim()}%` : null,
+    ].filter(Boolean);
 
-    const vitalsSummary = [
-      vitals.systolicBp && vitals.diastolicBp
-        ? `BP ${vitals.systolicBp}/${vitals.diastolicBp} mmHg`
-        : null,
-      vitals.heartRate ? `HR ${vitals.heartRate} bpm` : null,
-      vitals.respiratoryRate ? `RR ${vitals.respiratoryRate}/min` : null,
-      vitals.temperature ? `Temp ${vitals.temperature}C` : null,
-      vitals.spO2 ? `SpO2 ${vitals.spO2}%` : null,
-      vitals.bmi ? `BMI ${vitals.bmi}` : null,
+    const findingsCombined = [
+      clinicalFindings.trim() || null,
+      vitalsParts.length > 0 ? `Sinh hiệu: ${vitalsParts.join(' · ')}` : null,
     ]
       .filter(Boolean)
-      .join('; ');
+      .join('\n');
 
-    const diagnosisSummary = [primaryDiagnosis?.code, primaryDiagnosis?.description]
+    const planCombined = [
+      treatmentPlan.trim() || null,
+      followUpDate ? `Hẹn tái khám: ${followUpDate}` : null,
+    ]
       .filter(Boolean)
-      .join(' - ');
+      .join('\n');
 
     return {
-      orderedLabs,
-      payload: {
-        visitDate: new Date().toISOString(),
-        serviceIds: selectedServiceIds.length > 0 ? selectedServiceIds : undefined,
-        symptoms: [chiefComplaint, symptomsHistory].filter(Boolean).join('\n\n') || undefined,
-        clinicalFindings: [physicalExam, vitalsSummary].filter(Boolean).join('\n\n') || undefined,
-        diagnosis:
-          [diagnosisSummary, ...secondaryDiagnoses.map((d) => `${d.code} - ${d.description}`)]
-            .filter(Boolean)
-            .join('; ') || undefined,
-        treatmentPlan:
-          [
-            prescriptions.length > 0
-              ? `Prescriptions: ${prescriptions.map((p) => p.name).join(', ')}`
-              : null,
-            orderedLabs.length > 0
-              ? `Lab orders: ${orderedLabs.map((l) => l.name).join(', ')}`
-              : null,
-            followUpDate ? `Follow-up: ${followUpDate}` : null,
-          ]
-            .filter(Boolean)
-            .join('\n') || undefined,
-        notes: doctorNotes || undefined,
-      },
+      visitDate: new Date().toISOString(),
+      symptoms: symptoms.trim() || undefined,
+      clinicalFindings: findingsCombined || undefined,
+      diagnosis: diagnosis.trim() || undefined,
+      treatmentPlan: planCombined || undefined,
+      notes: notes.trim() || undefined,
     };
   };
 
-  // Complete Session: the medical record is persisted first, then the visit is signed off.
-  const handleCompleteConsultation = async () => {
-    if (!patient) return;
+  /**
+   * Ensures a DRAFT medical record exists in the backend (updates it if already created).
+   * Used by Save Draft, auto-creating before ordering the first service, and Sign & Complete.
+   */
+  const upsertDraftRecord = async (): Promise<string | null> => {
+    if (!patient) return null;
+    const payload = buildRecordPayload();
 
-    const { orderedLabs, payload } = buildRecordPayload();
+    if (existingRecordId) {
+      const updated = await medicalRecordService.update(existingRecordId, payload);
+      setExistingRecordCode(updated.recordCode ?? existingRecordCode);
+      return updated.recordId;
+    }
 
+    const created = await medicalRecordService.create({
+      appointmentId: patient.ticketId,
+      ...payload,
+    });
+    setExistingRecordId(created.recordId);
+    setExistingRecordCode(created.recordCode ?? null);
+    void queryClient.invalidateQueries({ queryKey: doctorKeys.all });
+    return created.recordId;
+  };
+
+  const handleSaveDraft = async () => {
+    if (!patient || isLocked) return;
     setRecordError(null);
     setSavingRecord(true);
     try {
-      const record = await medicalRecordService.create({
-        appointmentId: patient.ticketId,
-        ...payload,
+      await upsertDraftRecord();
+      const timeStr = new Date().toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
       });
-
-      // Prescriptions go through the dedicated prescription API (owned by the medical
-      // record module), not through the record payload.
-      if (prescriptions.length > 0) {
-        try {
-          await medicalRecordService.createPrescription({
-            medicalId: record.recordId,
-            prescriptionDetail: prescriptions.map((item) => ({
-              medicineName: item.name,
-              quantity: item.quantity > 0 ? item.quantity : 1,
-              instruction:
-                [item.dosage, item.frequency, item.durationDays ? `${item.durationDays} days` : null]
-                  .filter(Boolean)
-                  .join(' - ') || undefined,
-            })),
-          });
-        } catch (error) {
-          setRecordError(
-            `Medical record saved, but the prescription could not be stored: ${
-              error instanceof Error ? error.message : "unknown error"
-            }`
-          );
-        }
-      }
-
-      // Signing the visit also confirms the record, so the doctor does not have to open
-      // Medical Records and confirm it a second time.
-      // This step also generates the invoice, so a failure must stop the flow: closing the
-      // appointment without a signed record would leave a finished visit without billing.
-      let signedRecord = record;
-      try {
-        signedRecord = await medicalRecordService.confirm(record.recordId);
-      } catch (error) {
-        setRecordError(
-          `Sign failed, the visit was NOT closed: ${
-            error instanceof Error ? error.message : "unknown error"
-          }. The record is still a draft; fix the problem and press Sign again.`
-        );
-        setSavingRecord(false);
-        return;
-      }
-
-      // Last step: move the appointment to COMPLETED so it leaves the queue. The record and
-      // its invoice already exist, so a failure here is only a warning; pressing again is safe.
-      try {
-        await doctorQueueService.completeAppointment(patient.ticketId);
-      } catch (error) {
-        setRecordError(
-          `Record signed and invoice created, but the queue could not be updated: ${
-            error instanceof Error ? error.message : "unknown error"
-          }. Press Sign & Complete again to retry.`
-        );
-      }
-
-      setSavedRecordCode(signedRecord.recordCode ?? record.recordCode ?? null);
-      setIsCompleted(true);
+      setDraftSavedAt(timeStr);
+      toast.success('Đã lưu nháp bệnh án');
     } catch (error) {
-      setRecordError(
-        error instanceof Error
-          ? `Could not save the medical record: ${error.message}. Nothing was signed.`
-          : 'Could not save the medical record. Nothing was signed.'
-      );
+      const msg = error instanceof Error ? error.message : 'Không thể lưu nháp bệnh án';
+      setRecordError(msg);
+      toast.error(msg);
     } finally {
       setSavingRecord(false);
     }
   };
 
-  /**
-   * Save Draft: stores the record with status DRAFT so the doctor can leave the page,
-   * look at lab results and come back. The appointment stays BOOKED in the queue and no
-   * invoice is created, because nothing has been signed yet.
-   */
-  const handleSaveDraft = async () => {
-    if (!patient) return;
+  const handleCompleteConsultation = async () => {
+    if (!patient || isLocked) return;
+
+    if (pendingServicesCount > 0) {
+      const msg = `Còn ${pendingServicesCount} dịch vụ cận lâm sàng chưa hoàn thành. Vui lòng đánh dấu hoàn thành (hoặc hủy) trước khi ký bệnh án.`;
+      setRecordError(msg);
+      toast.error(msg);
+      return;
+    }
 
     setRecordError(null);
     setSavingRecord(true);
     try {
-      const { payload } = buildRecordPayload();
-
-      if (existingRecordId) {
-        await medicalRecordService.update(existingRecordId, payload);
-      } else {
-        const created = await medicalRecordService.create({
-          appointmentId: patient.ticketId,
-          ...payload,
-        });
-        setExistingRecordId(created.recordId);
-        setExistingRecordCode(created.recordCode ?? null);
+      // 1. Create or update the DRAFT record cleanly (never double-creates!)
+      const recordId = await upsertDraftRecord();
+      if (!recordId) {
+        throw new Error('Không thể lưu bệnh án.');
       }
 
-      setDraftSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      // 2. Save prescriptions if any were added
+      if (prescriptions.length > 0) {
+        try {
+          await medicalRecordService.createPrescription({
+            medicalId: recordId,
+            prescriptionDetail: prescriptions.map((item) => ({
+              medicineName: item.medicineName,
+              quantity: item.quantity > 0 ? item.quantity : 1,
+              instruction: item.instruction || undefined,
+            })),
+          });
+        } catch (error) {
+          toast.warning(
+            `Bệnh án đã lưu nhưng chưa lưu được đơn thuốc: ${
+              error instanceof Error ? error.message : 'lỗi không xác định'
+            }`
+          );
+        }
+      }
+
+      // 3. Confirm record -> generates invoice (consultation fee + completed services)
+      const signedRecord = await medicalRecordService.confirm(recordId);
+      setExistingRecordCode(signedRecord.recordCode ?? existingRecordCode);
+      setRecordStatus('CONFIRMED');
+
+      // 4. Mark appointment COMPLETED so it leaves the active queue
+      try {
+        await doctorQueueService.completeAppointment(patient.ticketId);
+      } catch {
+        // Record & invoice are already confirmed; queue completion is idempotent.
+      }
+
+      void queryClient.invalidateQueries({ queryKey: doctorKeys.all });
+      toast.success('Đã hoàn thành khám, ký bệnh án và tạo hóa đơn cho thu ngân!');
     } catch (error) {
-      setRecordError(
-        `Could not save the draft: ${error instanceof Error ? error.message : "unknown error"}`
-      );
+      const msg =
+        error instanceof Error
+          ? error.message
+          : 'Không thể hoàn thành khám. Bệnh án vẫn đang ở trạng thái nháp.';
+      setRecordError(msg);
+      toast.error(msg);
     } finally {
       setSavingRecord(false);
     }
@@ -430,833 +370,540 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
   if (loadingTicket) {
     return (
-      <div className="text-center py-20">
-        <p className="text-muted-foreground">Loading patient clinical data...</p>
+      <div className="flex h-64 items-center justify-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Đang tải phiếu khám...
       </div>
     );
   }
 
   if (!patient) {
     return (
-      <div className="mx-auto max-w-md text-center py-20 space-y-3">
-        <p className="font-semibold text-foreground">Ticket unavailable</p>
+      <div className="mx-auto max-w-md py-20 text-center space-y-3">
+        <p className="font-semibold text-foreground">Không tìm thấy phiếu khám</p>
         <p className="text-sm text-muted-foreground">
-          {ticketLoadError ?? 'This ticket is not in your queue today.'}
+          {ticketLoadError ?? 'Lượt khám này không nằm trong hàng đợi hôm nay.'}
         </p>
         <Link
           href="/doctor/queue"
-          className="inline-block px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold"
+          className="inline-block rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
         >
-          Back to live queue
+          Quay lại hàng đợi
         </Link>
       </div>
     );
   }
 
-  const selectedMedObj = medicineCatalog.find((m) => m.id === selectedMedId);
-  const activeAllergyWarning = selectedMedObj ? checkAllergyWarning(selectedMedObj) : null;
+  const roomLabel = queueItem?.roomName || 'Phòng khám';
+  const departmentLabel = queueItem?.departmentName || '';
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
-      {/* Top Breadcrumb & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="mx-auto max-w-5xl space-y-5 pb-12 animate-in fade-in duration-200">
+      {/* Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/doctor/queue"
-            className="p-2 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="rounded-xl border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            title="Quay lại hàng đợi"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Stethoscope className="w-6 h-6 text-primary" />
-              Clinical Consultation Desk
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Consultation Room 302 • Ticket <span className="font-mono font-bold text-primary">{patient.ticketNumber}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                <Stethoscope className="h-5 w-5 text-primary" />
+                Phiếu khám bệnh
+              </h1>
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
+                {patient.ticketNumber}
+              </span>
+              {existingRecordCode && (
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                    recordStatus === 'CONFIRMED'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-sky-200 bg-sky-50 text-sky-700'
+                  }`}
+                >
+                  {existingRecordCode} · {recordStatus === 'CONFIRMED' ? 'Đã ký' : 'Nháp'}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {roomLabel}
+              {departmentLabel ? ` · ${departmentLabel}` : ''}
+              {patient.checkInTime ? ` · Giờ hẹn ${patient.checkInTime}` : ''}
             </p>
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={handleSaveDraft}
-            disabled={savingRecord || isCompleted}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold text-xs hover:bg-muted transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <Save className="w-4 h-4" />
-            <span>Save Draft</span>
-          </button>
-          <button
-            onClick={handleCompleteConsultation}
-            disabled={savingRecord || isCompleted}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-900/30 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>{savingRecord ? 'Saving medical record...' : 'Sign & Complete Visit'}</span>
-          </button>
+        <div className="flex items-center gap-2">
+          {!isLocked && (
+            <>
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                disabled={savingRecord}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                Lưu nháp
+              </button>
+              <button
+                type="button"
+                onClick={handleCompleteConsultation}
+                disabled={savingRecord || pendingServicesCount > 0}
+                title={
+                  pendingServicesCount > 0
+                    ? 'Cần hoàn thành hoặc hủy tất cả dịch vụ trước khi ký bệnh án'
+                    : 'Ký bệnh án và chuyển hóa đơn sang thu ngân'
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500 transition disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {savingRecord ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                )}
+                {savingRecord ? 'Đang xử lý...' : 'Hoàn thành & Ký bệnh án'}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {draftSavedAt && !isCompleted && (
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-medium text-sky-800">
-          Draft saved at {draftSavedAt}. The appointment stays in the queue and no invoice has
-          been created yet — press <strong>Sign &amp; Complete Visit</strong> when the visit is
-          finished.
-        </div>
-      )}
-
-      {recordError && (
-        <div className="p-4 rounded-2xl border border-destructive/30 bg-destructive/5 text-xs font-semibold text-destructive">
-          {recordError}
-        </div>
-      )}
-
-      {existingRecordCode && !isCompleted && (
-        <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-xs text-amber-800 flex flex-wrap items-center justify-between gap-2">
-          <span>
-            A medical record already exists for this visit: <strong>{existingRecordCode}</strong>
-          </span>
-          <Link
-            href="/doctor/medical-records"
-            className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 font-bold hover:bg-amber-100"
-          >
-            Open record
-          </Link>
-        </div>
-      )}
-
-      {/* Patient history: previous visits, services and prescriptions */}
-      {patientHistory.length > 0 && (
-        <section className="rounded-2xl border border-border bg-card shadow-xs">
-          <button
-            type="button"
-            onClick={() => setHistoryOpen((open) => !open)}
-            className="flex w-full items-center justify-between px-5 py-3 text-left"
-          >
-            <span className="text-sm font-bold text-foreground">
-              Visit history ({patientHistory.length})
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {historyOpen ? 'Hide' : 'Show'}
-            </span>
-          </button>
-
-          {historyOpen && (
-            <div className="space-y-3 border-t border-border px-5 py-4">
-              {patientHistory.map((visit) => (
-                <article key={visit.recordId} className="rounded-xl border border-border p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold text-foreground">
-                        {visit.visitDate ? new Date(visit.visitDate).toLocaleDateString('vi-VN') : '—'}
-                        {' · '}
-                        {visit.doctorName ?? 'Unknown doctor'}
-                        {visit.departmentName ? ` · ${visit.departmentName}` : ''}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {visit.recordCode ?? visit.recordId.slice(0, 8)} · {visit.status}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                      {visit.testResultCount} test result(s)
-                    </span>
-                  </div>
-
-                  {visit.diagnosis && (
-                    <p className="mt-2 text-xs text-foreground">
-                      <span className="font-semibold">Diagnosis: </span>
-                      {visit.diagnosis}
-                    </p>
-                  )}
-
-                  {visit.services.length > 0 && (
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      <span className="font-semibold text-foreground">Services: </span>
-                      {visit.services.map((service) => service.serviceName).filter(Boolean).join(', ')}
-                    </p>
-                  )}
-
-                  {visit.prescriptions.length > 0 && (
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      <span className="font-semibold text-foreground">Prescriptions: </span>
-                      {visit.prescriptions.map((item) => item.medicineName).join(', ')}
-                    </p>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Billable services performed in this visit */}      {availableServices.length > 0 && !isCompleted && (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-          <h3 className="text-sm font-bold text-foreground">
-            Services performed ({selectedServiceIds.length})
-          </h3>
-          <p className="mb-3 text-[11px] text-muted-foreground">
-            Selected services are recorded on the medical record and billed on the invoice.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {availableServices.map((service) => {
-              const checked = selectedServiceIds.includes(service.serviceId);
-              return (
-                <label
-                  key={service.serviceId}
-                  className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-                    checked ? 'border-teal-400 bg-teal-50' : 'border-border'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setSelectedServiceIds((prev) =>
-                          prev.includes(service.serviceId)
-                            ? prev.filter((id) => id !== service.serviceId)
-                            : [...prev, service.serviceId]
-                        )
-                      }
-                    />
-                    {service.serviceName}
-                  </span>
-                  <span className="font-semibold text-muted-foreground">
-                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                      service.price
-                    )}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Services ordered for this visit, with room queue status and results */}
-      {existingRecordId && (
-        <OrderedServicesPanel
-          recordId={existingRecordId}
-          recordStatus={isCompleted ? "CONFIRMED" : "DRAFT"}
-        />
-      )}
-
-      {/* Success Modal / Banner */}
-      {isCompleted && (
-        <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center justify-between animate-in fade-in">
+      {/* Status & Error Banners */}
+      {recordStatus === 'CONFIRMED' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-900">
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
             <div>
-              <p className="font-bold text-sm">Consultation Successfully Completed & Signed</p>
-              <p className="text-xs text-muted-foreground">
-                Clinical record, E-Prescription ({prescriptions.length} items), and Lab Orders have been saved.
-                {savedRecordCode ? ` Medical record ${savedRecordCode} signed and confirmed.` : ''}
+              <p className="text-sm font-bold">Đã ký bệnh án &amp; hoàn thành khám</p>
+              <p className="text-xs text-emerald-800">
+                Hóa đơn đã được tạo tự động (gồm phí khám chuyên khoa và các dịch vụ đã hoàn thành) để thu ngân chọn phương thức thanh toán.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {savedRecordCode && (
+            {existingRecordId && (
               <Link
-                href="/doctor/medical-records"
-                className="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-xs font-bold hover:bg-emerald-50 transition-colors"
+                href={`/doctor/medical-records/${existingRecordId}`}
+                className="rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
               >
-                Open Medical Records
+                Xem bệnh án
               </Link>
             )}
             <Link
               href="/doctor/queue"
-              className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition-colors"
+              className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500"
             >
-              Back to Live Queue
+              Về hàng đợi
             </Link>
           </div>
         </div>
       )}
 
-      {/* Active Patient Profile Banner */}
-      <div className="rounded-3xl bg-card border border-border p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <img
-              src={patient.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop'}
-              alt={patient.patientName}
-              className="w-16 h-16 rounded-2xl object-cover ring-2 ring-primary/20"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-foreground">{patient.patientName}</h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
-                  {patient.ticketNumber}
-                </span>
-                <span className="text-xs font-mono text-muted-foreground">({patient.patientId})</span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {patient.patientGender}, {patient.patientAge} years old • Blood: <span className="font-bold text-foreground">{patient.bloodType || 'O+'}</span> • Tel: {patient.patientPhone}
-              </p>
-              <div className="flex flex-wrap items-center gap-2 mt-2">
-                {patient.preExistingConditions.map((cond, i) => (
-                  <span key={i} className="text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
-                    {cond}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Allergy Alert Area */}
-          <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-400 min-w-[260px]">
-            <div className="flex items-center gap-1.5 font-bold mb-1">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
-              <span>Known Allergies:</span>
-            </div>
-            {patient.allergies.length > 0 ? (
-              <div className="space-y-1">
-                {patient.allergies.map((alg) => (
-                  <div key={alg.id} className="flex items-center justify-between text-[11px]">
-                    <span className="font-bold text-rose-600 dark:text-rose-400">⚠️ {alg.allergen}</span>
-                    <span className="text-muted-foreground">({alg.reaction})</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[11px] text-muted-foreground">No known drug allergies reported.</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Clinical Workspace Tabs */}
-      <div className="flex items-center gap-2 border-b border-border overflow-x-auto pb-1 text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab('vitals')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
-            activeTab === 'vitals'
-              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-          }`}
-        >
-          <Activity className="w-3.5 h-3.5" />
-          <span>1. Vitals & Triage</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('history')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
-            activeTab === 'history'
-              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-          }`}
-        >
-          <FileText className="w-3.5 h-3.5" />
-          <span>2. History & Exam</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('diagnosis')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
-            activeTab === 'diagnosis'
-              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-          }`}
-        >
-          <Stethoscope className="w-3.5 h-3.5" />
-          <span>3. ICD-10 Diagnosis</span>
-          {primaryDiagnosis && (
-            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('lab_orders')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
-            activeTab === 'lab_orders'
-              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-          }`}
-        >
-          <FlaskConical className="w-3.5 h-3.5" />
-          <span>4. Lab & Imaging</span>
-          {selectedLabIds.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-primary-foreground/20 text-[10px]">
-              {selectedLabIds.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('prescription')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
-            activeTab === 'prescription'
-              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-          }`}
-        >
-          <Pill className="w-3.5 h-3.5" />
-          <span>5. E-Prescription</span>
-          {prescriptions.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-primary-foreground/20 text-[10px]">
-              {prescriptions.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('summary')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
-            activeTab === 'summary'
-              ? 'bg-primary text-primary-foreground shadow-sm font-bold'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-          }`}
-        >
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          <span>6. Summary & Advice</span>
-        </button>
-      </div>
-
-      {/* Tab 1: Vitals */}
-      {activeTab === 'vitals' && (
-        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">Clinical Vital Signs Recorder</h3>
-            <span className="text-xs text-muted-foreground">Recorded at: {vitals.recordedAt}</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Blood Pressure */}
-            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
-              <label className="text-xs font-semibold text-muted-foreground">Blood Pressure (mmHg)</label>
-              <div className="flex items-center gap-2 mt-2">
-                <input
-                  type="number"
-                  value={vitals.systolicBp}
-                  onChange={(e) => handleVitalsChange('systolicBp', Number(e.target.value))}
-                  className="w-20 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
-                />
-                <span className="text-muted-foreground">/</span>
-                <input
-                  type="number"
-                  value={vitals.diastolicBp}
-                  onChange={(e) => handleVitalsChange('diastolicBp', Number(e.target.value))}
-                  className="w-20 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
-                />
-              </div>
-              <span className={`text-[11px] font-medium mt-1.5 inline-block ${
-                vitals.systolicBp > 140 ? 'text-rose-500' : 'text-emerald-600'
-              }`}>
-                {vitals.systolicBp > 140 ? '⚠️ High (Stage 1-2)' : 'Normal Range'}
-              </span>
-            </div>
-
-            {/* Heart Rate */}
-            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
-              <label className="text-xs font-semibold text-muted-foreground">Heart Rate (bpm)</label>
-              <input
-                type="number"
-                value={vitals.heartRate}
-                onChange={(e) => handleVitalsChange('heartRate', Number(e.target.value))}
-                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
-              />
-              <span className="text-[11px] text-emerald-600 font-medium mt-1.5 inline-block">Normal (60-100)</span>
-            </div>
-
-            {/* Temperature */}
-            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
-              <label className="text-xs font-semibold text-muted-foreground">Temperature (°C)</label>
-              <input
-                type="number"
-                step="0.1"
-                value={vitals.temperature}
-                onChange={(e) => handleVitalsChange('temperature', Number(e.target.value))}
-                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
-              />
-              <span className="text-[11px] text-muted-foreground mt-1.5 inline-block">Afebrile (36.5-37.5)</span>
-            </div>
-
-            {/* SpO2 */}
-            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
-              <label className="text-xs font-semibold text-muted-foreground">SpO2 Oxygen (%)</label>
-              <input
-                type="number"
-                value={vitals.spO2}
-                onChange={(e) => handleVitalsChange('spO2', Number(e.target.value))}
-                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
-              />
-              <span className="text-[11px] text-emerald-600 font-medium mt-1.5 inline-block">Optimal (&gt;95%)</span>
-            </div>
-
-            {/* Height & Weight */}
-            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
-              <label className="text-xs font-semibold text-muted-foreground">Height (cm)</label>
-              <input
-                type="number"
-                value={vitals.heightCm}
-                onChange={(e) => handleVitalsChange('heightCm', Number(e.target.value))}
-                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
-              />
-            </div>
-
-            <div className="p-4 rounded-2xl bg-muted/50 border border-border">
-              <label className="text-xs font-semibold text-muted-foreground">Weight (kg)</label>
-              <input
-                type="number"
-                value={vitals.weightKg}
-                onChange={(e) => handleVitalsChange('weightKg', Number(e.target.value))}
-                className="w-full mt-2 px-3 py-1.5 text-sm font-bold rounded-xl bg-background border border-border text-foreground"
-              />
-            </div>
-
-            {/* Calculated BMI */}
-            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20">
-              <label className="text-xs font-semibold text-primary">Body Mass Index (BMI)</label>
-              <div className="text-2xl font-bold text-foreground mt-1">{vitals.bmi} kg/m²</div>
-              <span className="text-[11px] text-primary font-medium">Normal weight range</span>
-            </div>
-          </div>
+      {draftSavedAt && !isLocked && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-800">
+          Đã lưu nháp lúc <strong>{draftSavedAt}</strong>. Lịch hẹn vẫn giữ trong hàng đợi để bệnh nhân đi làm dịch vụ rồi quay lại ký bệnh án.
         </div>
       )}
 
-      {/* Tab 2: History & Exam */}
-      {activeTab === 'history' && (
-        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-4">
-          <h3 className="text-base font-bold text-foreground">Medical History & Physical Examination</h3>
+      {recordError && (
+        <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs font-medium text-destructive">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{recordError}</span>
+        </div>
+      )}
 
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground">Chief Complaint</label>
+      {/* Compact Patient Strip + Collapsible History */}
+      <section className="rounded-2xl border border-border bg-card px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold text-primary">
+              {(patient.patientName || 'B').charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <p className="text-sm font-bold text-foreground">{patient.patientName}</p>
+              <p className="text-xs text-muted-foreground">
+                {patient.patientGender}
+                {patient.patientAge > 0 ? ` · ${patient.patientAge} tuổi` : ''}
+                {patient.patientPhone ? ` · SĐT: ${patient.patientPhone}` : ''}
+              </p>
+            </div>
+          </div>
+
+          {patientHistory.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setHistoryOpen((open) => !open)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <History className="h-3.5 w-3.5" />
+              Lịch sử khám ({patientHistory.length})
+              {historyOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+          )}
+        </div>
+
+        {historyOpen && patientHistory.length > 0 && (
+          <div className="mt-3 space-y-2 border-t border-border pt-3">
+            {patientHistory.map((visit) => (
+              <div
+                key={visit.recordId}
+                className="rounded-xl border border-border bg-muted/20 px-3.5 py-2.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="font-semibold text-foreground">
+                    {visit.visitDate ? new Date(visit.visitDate).toLocaleDateString('vi-VN') : '—'}
+                    {' · '}
+                    {visit.doctorName ?? 'Bác sĩ'}
+                  </span>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {visit.recordCode ?? visit.recordId.slice(0, 8)} · {visit.status}
+                  </span>
+                </div>
+                {visit.diagnosis && (
+                  <p className="mt-1 text-foreground">
+                    <span className="font-semibold">Chẩn đoán: </span>
+                    {visit.diagnosis}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* SECTION 1: Clinical Assessment & Diagnosis (Single clean card) */}
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
+        <div className="flex items-center gap-2">
+          <FileText className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-bold text-foreground">1. Khám lâm sàng &amp; Chẩn đoán</h2>
+        </div>
+
+        {/* Optional compact vitals strip (blank by default) */}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <label className="block text-[11px] font-medium text-muted-foreground">
+            Huyết áp (mmHg)
             <input
               type="text"
-              value={chiefComplaint}
-              onChange={(e) => setChiefComplaint(e.target.value)}
-              className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
+              disabled={isLocked}
+              value={bp}
+              onChange={(e) => setBp(e.target.value)}
+              placeholder="VD: 120/80"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
             />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground">History of Present Illness (HPI)</label>
-            <textarea
-              rows={3}
-              value={symptomsHistory}
-              onChange={(e) => setSymptomsHistory(e.target.value)}
-              placeholder="Describe symptom onset, duration, character, aggravating and relieving factors..."
-              className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
+          </label>
+          <label className="block text-[11px] font-medium text-muted-foreground">
+            Mạch (lần/phút)
+            <input
+              type="text"
+              disabled={isLocked}
+              value={heartRate}
+              onChange={(e) => setHeartRate(e.target.value)}
+              placeholder="VD: 76"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
             />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground">Physical Examination Findings</label>
-            <textarea
-              rows={3}
-              value={physicalExam}
-              onChange={(e) => setPhysicalExam(e.target.value)}
-              placeholder="Cardiovascular, Respiratory, Abdominal, Neurological exam notes..."
-              className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
+          </label>
+          <label className="block text-[11px] font-medium text-muted-foreground">
+            Nhiệt độ (°C)
+            <input
+              type="text"
+              disabled={isLocked}
+              value={temperature}
+              onChange={(e) => setTemperature(e.target.value)}
+              placeholder="VD: 36.8"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
             />
-          </div>
+          </label>
+          <label className="block text-[11px] font-medium text-muted-foreground">
+            SpO2 (%)
+            <input
+              type="text"
+              disabled={isLocked}
+              value={spO2}
+              onChange={(e) => setSpO2(e.target.value)}
+              placeholder="VD: 98"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+            />
+          </label>
         </div>
-      )}
 
-      {/* Tab 3: ICD-10 Diagnosis */}
-      {activeTab === 'diagnosis' && (
-        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="block text-xs font-semibold text-foreground">
+            Triệu chứng &amp; Lý do khám
+            <textarea
+              rows={3}
+              disabled={isLocked}
+              value={symptoms}
+              onChange={(e) => setSymptoms(e.target.value)}
+              placeholder="Ghi triệu chứng chính, thời gian khởi phát..."
+              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-normal text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+            />
+          </label>
+
+          <label className="block text-xs font-semibold text-foreground">
+            Khám thực thể
+            <textarea
+              rows={3}
+              disabled={isLocked}
+              value={clinicalFindings}
+              onChange={(e) => setClinicalFindings(e.target.value)}
+              placeholder="Nhịp tim, phổi, bụng, dấu hiệu lâm sàng..."
+              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-normal text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+            />
+          </label>
+        </div>
+
+        {/* Diagnosis with optional ICD-10 quick-pick */}
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">ICD-10 Diagnostic Classification</h3>
-            <span className="text-xs text-muted-foreground">International Standard</span>
-          </div>
-
-          {/* Primary Diagnosis Selected */}
-          <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20">
-            <p className="text-xs font-semibold text-primary uppercase tracking-wider mb-2">Primary Diagnosis (Main Reason)</p>
-            {primaryDiagnosis ? (
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="font-mono font-bold text-base text-foreground mr-3">{primaryDiagnosis.code}</span>
-                  <span className="font-medium text-sm text-foreground">{primaryDiagnosis.description}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">({primaryDiagnosis.category})</span>
-                </div>
-                <button
-                  onClick={() => setPrimaryDiagnosis(null)}
-                  className="text-xs text-rose-500 hover:underline font-medium"
-                >
-                  Change
-                </button>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground italic">No primary diagnosis selected yet. Search below.</p>
+            <label className="text-xs font-semibold text-foreground">Chẩn đoán</label>
+            {!isLocked && icdCatalog.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIcdPickerOpen((open) => !open)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+              >
+                <Activity className="h-3 w-3" />
+                {icdPickerOpen ? 'Ẩn danh mục ICD-10' : 'Chọn nhanh mã ICD-10'}
+              </button>
             )}
           </div>
+          <input
+            type="text"
+            disabled={isLocked}
+            value={diagnosis}
+            onChange={(e) => setDiagnosis(e.target.value)}
+            placeholder="Nhập chẩn đoán chính (VD: I10 - Tăng huyết áp nguyên phát)"
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+          />
 
-          {/* Search ICD-10 */}
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search ICD-10 by code or disease name (e.g. Hypertension, Diabetes, J06.9)..."
-                value={icdSearch}
-                onChange={(e) => setIcdSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
-              {icdCatalog
-                .filter(
-                  (code) =>
-                    code.code.toLowerCase().includes(icdSearch.toLowerCase()) ||
-                    code.description.toLowerCase().includes(icdSearch.toLowerCase())
-                )
-                .map((code) => (
-                  <div
-                    key={code.code}
-                    onClick={() => setPrimaryDiagnosis(code)}
-                    className="p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-muted/40 cursor-pointer transition-all flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="font-mono font-bold text-xs text-primary mr-2">{code.code}</span>
-                      <span className="text-xs text-foreground">{code.description}</span>
-                    </div>
-                    <Plus className="w-3.5 h-3.5 text-muted-foreground" />
-                  </div>
-                ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Tab 4: Lab & Imaging */}
-      {activeTab === 'lab_orders' && (
-        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">Diagnostic Lab & Imaging Orders</h3>
-            <span className="text-xs font-semibold text-primary">
-              {selectedLabIds.length} Tests Selected
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {labCatalog.map((lab) => {
-              const isSelected = selectedLabIds.includes(lab.id);
-              return (
-                <div
-                  key={lab.id}
-                  onClick={() => toggleLabOrder(lab.id)}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
-                    isSelected
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-border hover:bg-muted/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-5 h-5 rounded-md flex items-center justify-center border ${
-                        isSelected
-                          ? 'bg-primary border-primary text-primary-foreground'
-                          : 'border-border'
-                      }`}
-                    >
-                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-foreground">{lab.name}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Code: <span className="font-mono">{lab.code}</span> • Category: {lab.category} • TAT: {lab.turnaroundTime}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-foreground">${lab.price.toFixed(2)}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Tab 5: E-Prescription */}
-      {activeTab === 'prescription' && (
-        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">Smart E-Prescription Formulary</h3>
-            <span className="text-xs text-muted-foreground">Automatic Allergy Interaction Guard</span>
-          </div>
-
-          {/* Add Medicine Box */}
-          <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Add Prescription Item
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {/* Medicine Select */}
-              <div className="lg:col-span-2">
-                <label className="text-[11px] font-semibold text-muted-foreground">Select Medication</label>
-                <select
-                  value={selectedMedId}
-                  onChange={(e) => setSelectedMedId(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
-                >
-                  <option value="">-- Choose from Pharmacy Formulary --</option>
-                  {medicineCatalog.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.genericName} - {m.strength})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Timing */}
-              <div>
-                <label className="text-[11px] font-semibold text-muted-foreground">Administration Timing</label>
-                <select
-                  value={medTiming}
-                  onChange={(e) =>
-                    setMedTiming(
-                      e.target.value as 'after_meals' | 'before_meals' | 'with_meals' | 'as_needed'
-                    )
-                  }
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
-                >
-                  <option value="after_meals">After Meals (Sau ăn)</option>
-                  <option value="before_meals">Before Meals (Trước ăn)</option>
-                  <option value="with_meals">With Meals (Trong bữa ăn)</option>
-                  <option value="as_needed">As Needed (Khi cần)</option>
-                </select>
-              </div>
-
-              {/* Frequency */}
-              <div>
-                <label className="text-[11px] font-semibold text-muted-foreground">Frequency / Instructions</label>
+          {icdPickerOpen && !isLocked && (
+            <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
-                  value={medFrequency}
-                  onChange={(e) => setMedFrequency(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                  value={icdSearch}
+                  onChange={(e) => setIcdSearch(e.target.value)}
+                  placeholder="Tìm mã hoặc tên bệnh ICD-10..."
+                  className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs outline-none"
                 />
               </div>
-
-              {/* Duration */}
-              <div>
-                <label className="text-[11px] font-semibold text-muted-foreground">Duration (Days)</label>
-                <input
-                  type="number"
-                  value={medDuration}
-                  onChange={(e) => {
-                    const days = Number(e.target.value);
-                    setMedDuration(days);
-                    setMedQuantity(days * 2);
-                  }}
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
-                />
-              </div>
-
-              {/* Quantity */}
-              <div>
-                <label className="text-[11px] font-semibold text-muted-foreground">Quantity Total</label>
-                <input
-                  type="number"
-                  value={medQuantity}
-                  onChange={(e) => setMedQuantity(Number(e.target.value))}
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
-                />
+              <div className="grid max-h-40 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                {filteredIcd.map((code) => (
+                  <button
+                    key={code.code}
+                    type="button"
+                    onClick={() => {
+                      const entry = `${code.code} - ${code.description}`;
+                      setDiagnosis((prev) =>
+                        prev.trim() ? `${prev.trim()}; ${entry}` : entry
+                      );
+                      setIcdPickerOpen(false);
+                    }}
+                    className="flex items-center justify-between rounded-lg border border-border bg-background px-2.5 py-1.5 text-left text-xs hover:border-primary/40 hover:bg-primary/5"
+                  >
+                    <span className="truncate">
+                      <span className="mr-1.5 font-mono font-bold text-primary">{code.code}</span>
+                      {code.description}
+                    </span>
+                    <Plus className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  </button>
+                ))}
               </div>
             </div>
+          )}
+        </div>
 
-            {/* ALLERGY WARNING ALERT BANNER */}
-            {activeAllergyWarning && (
-              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-400 text-xs font-medium flex items-center gap-2.5 animate-in fade-in">
-                <ShieldAlert className="w-5 h-5 text-rose-600 flex-shrink-0" />
-                <div>
-                  <span className="font-bold">CRITICAL ALLERGY CONFLICT DETECTED:</span> Patient is allergic to{' '}
-                  <span className="font-bold underline">{activeAllergyWarning.allergen}</span>. Prescribing this drug may cause {activeAllergyWarning.reaction}.
-                </div>
-              </div>
-            )}
+        <div className="grid gap-4 md:grid-cols-3">
+          <label className="block text-xs font-semibold text-foreground md:col-span-2">
+            Hướng điều trị &amp; Lời dặn bệnh nhân
+            <textarea
+              rows={2}
+              disabled={isLocked}
+              value={treatmentPlan}
+              onChange={(e) => setTreatmentPlan(e.target.value)}
+              placeholder="Phác đồ điều trị, chế độ ăn uống, sinh hoạt..."
+              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-normal text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+            />
+          </label>
+          <div className="space-y-2.5">
+            <label className="block text-xs font-semibold text-foreground">
+              Ngày tái khám (tùy chọn)
+              <input
+                type="date"
+                disabled={isLocked}
+                value={followUpDate}
+                onChange={(e) => setFollowUpDate(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-normal text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-foreground">
+              Ghi chú thêm (tùy chọn)
+              <input
+                type="text"
+                disabled={isLocked}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Ghi chú nội bộ..."
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-normal text-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+              />
+            </label>
+          </div>
+        </div>
+      </section>
 
-            <div className="flex justify-end pt-2">
+      {/* SECTION 2: Clinical Services (Order + Start / Complete / Cancel right here!) */}
+      <OrderedServicesPanel
+        recordId={existingRecordId}
+        recordStatus={recordStatus}
+        onEnsureRecord={upsertDraftRecord}
+      />
+
+      {/* SECTION 3: Compact Prescription */}
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Pill className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-bold text-foreground">
+              3. Đơn thuốc ({prescriptions.length})
+            </h2>
+          </div>
+        </div>
+
+        {!isLocked && (
+          <div className="grid gap-2.5 sm:grid-cols-12 items-end">
+            <div className="sm:col-span-5">
+              <label className="text-[11px] font-semibold text-muted-foreground">Tên thuốc</label>
+              <input
+                list="medicine-catalog-options"
+                type="text"
+                value={medNameInput}
+                onChange={(e) => setMedNameInput(e.target.value)}
+                placeholder="Chọn hoặc nhập tên thuốc (VD: Amlodipine 5mg)..."
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+              />
+              {medicineCatalog.length > 0 && (
+                <datalist id="medicine-catalog-options">
+                  {medicineCatalog.map((m) => (
+                    <option key={m.id} value={`${m.name} (${m.strength})`} />
+                  ))}
+                </datalist>
+              )}
+            </div>
+            <div className="sm:col-span-4">
+              <label className="text-[11px] font-semibold text-muted-foreground">Cách dùng</label>
+              <input
+                type="text"
+                value={medInstruction}
+                onChange={(e) => setMedInstruction(e.target.value)}
+                placeholder="Sáng 1 viên, tối 1 viên sau ăn"
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+            <div className="sm:col-span-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">SL</label>
+              <input
+                type="number"
+                min={1}
+                value={medQuantity}
+                onChange={(e) => setMedQuantity(Number(e.target.value))}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+            <div className="sm:col-span-2">
               <button
-                onClick={handleAddMedication}
-                disabled={!selectedMedId}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all disabled:opacity-50"
+                type="button"
+                onClick={handleAddPrescription}
+                disabled={!medNameInput.trim()}
+                className="flex w-full items-center justify-center gap-1 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
-                <Plus className="w-4 h-4" />
-                <span>Add to Prescription</span>
+                <Plus className="h-3.5 w-3.5" />
+                Thêm thuốc
               </button>
             </div>
           </div>
+        )}
 
-          {/* Prescription List Table */}
-          <div>
-            <h4 className="text-xs font-bold text-foreground mb-3">Prescribed Items ({prescriptions.length})</h4>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border text-muted-foreground">
-                    <th className="pb-3 font-semibold">Medicine Name</th>
-                    <th className="pb-3 font-semibold">Dosage & Frequency</th>
-                    <th className="pb-3 font-semibold">Duration</th>
-                    <th className="pb-3 font-semibold">Qty</th>
-                    <th className="pb-3 font-semibold text-right">Remove</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {prescriptions.map((rx) => (
-                    <tr key={rx.id} className="hover:bg-muted/30">
-                      <td className="py-3 font-bold text-foreground">{rx.name}</td>
-                      <td className="py-3 text-muted-foreground">
-                        {rx.frequency} • <span className="capitalize">{rx.timing.replace('_', ' ')}</span>
-                      </td>
-                      <td className="py-3 font-medium">{rx.durationDays} days</td>
-                      <td className="py-3 font-mono font-bold">{rx.quantity} {rx.unit}</td>
-                      <td className="py-3 text-right">
-                        <button
-                          onClick={() => handleRemoveMedication(rx.id)}
-                          className="p-1 rounded-lg text-muted-foreground hover:text-rose-600 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {prescriptions.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="py-6 text-center text-muted-foreground">
-                        No medications added to this prescription yet.
-                      </td>
-                    </tr>
+        {prescriptions.length > 0 ? (
+          <ul className="divide-y divide-border rounded-xl border border-border bg-background">
+            {prescriptions.map((item, idx) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+                <div>
+                  <span className="font-bold text-foreground">
+                    {idx + 1}. {item.medicineName}
+                  </span>
+                  <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold">
+                    x{item.quantity}
+                  </span>
+                  {item.instruction && (
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{item.instruction}</p>
                   )}
-                </tbody>
-              </table>
-            </div>
+                </div>
+                {!isLocked && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePrescription(item.id)}
+                    className="rounded-lg p-1 text-muted-foreground hover:bg-rose-50 hover:text-rose-600"
+                    title="Xóa thuốc"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted-foreground">Chưa kê thuốc cho lượt khám này.</p>
+        )}
+      </section>
+
+      {/* Bottom Summary & Action Bar */}
+      {!isLocked && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4 shadow-xs">
+          <div className="text-xs text-muted-foreground">
+            {orderedServices.length > 0 ? (
+              <span>
+                Dịch vụ:{' '}
+                <strong className={pendingServicesCount > 0 ? 'text-amber-700' : 'text-emerald-700'}>
+                  {completedServicesCount}/{orderedServices.filter((s) => s.status !== 'CANCELLED').length} hoàn thành
+                </strong>
+                {pendingServicesCount > 0 && ' · Cần hoàn thành hết trước khi ký'}
+              </span>
+            ) : (
+              <span>Không chỉ định dịch vụ thêm · Sẽ tự động tạo hóa đơn phí khám chuyên khoa</span>
+            )}
+            {' · '}
+            <span>Đơn thuốc: {prescriptions.length} món</span>
           </div>
-        </div>
-      )}
 
-      {/* Tab 6: Summary & Advice */}
-      {activeTab === 'summary' && (
-        <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
-          <h3 className="text-base font-bold text-foreground">Consultation Conclusion & Discharge Instructions</h3>
-
-          <div className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground">Doctor&apos;s Clinical Notes &amp; Advice for Patient</label>
-              <textarea
-                rows={4}
-                value={doctorNotes}
-                onChange={(e) => setDoctorNotes(e.target.value)}
-                placeholder="Dietary advice, lifestyle changes, medication warnings, when to return to the emergency department..."
-                className="w-full mt-1.5 px-3.5 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground"
-              />
-            </div>
-
-            <div className="max-w-xs">
-              <label className="text-xs font-semibold text-muted-foreground">Recommended Follow-up Date</label>
-              <input
-                type="date"
-                value={followUpDate}
-                onChange={(e) => setFollowUpDate(e.target.value)}
-                className="w-full mt-1.5 px-3.5 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
-              />
-            </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={savingRecord}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              Lưu nháp
+            </button>
+            <button
+              type="button"
+              onClick={handleCompleteConsultation}
+              disabled={savingRecord || pendingServicesCount > 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500 transition disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {savingRecord ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              )}
+              {savingRecord ? 'Đang ký bệnh án...' : 'Hoàn thành & Ký bệnh án'}
+            </button>
           </div>
         </div>
       )}

@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { billingService } from "../services/billing.service";
-import { appointmentService } from "../services/appointment.service";
 import { BillingStatusTab, PatientInvoiceDTO } from "../types";
+
+const POLL_INTERVAL_MS = 4_000;
 
 export function isUnpaidStatus(status: string | null | undefined): boolean {
   const s = (status || "").toUpperCase();
-  return s === "PENDING" || s === "UNPAID" || s === "PARTIAL";
+  return s === "PENDING" || s === "UNPAID" || s === "PARTIAL" || s === "AWAITING_CASH";
 }
 
 export function usePatientBilling() {
@@ -22,79 +23,114 @@ export function usePatientBilling() {
   const [totalElements, setTotalElements] = useState(0);
 
   // Modal states for "View Detail" (payments) and "View Service" (services)
-  const [detailInvoice, setDetailInvoice] = useState<PatientInvoiceDTO | null>(
-    null
-  );
-  const [serviceInvoice, setServiceInvoice] =
-    useState<PatientInvoiceDTO | null>(null);
+  const [detailInvoice, setDetailInvoice] = useState<PatientInvoiceDTO | null>(null);
+  const [serviceInvoice, setServiceInvoice] = useState<PatientInvoiceDTO | null>(null);
+
+  // Inline VietQR codes auto-loaded whenever the cashier chooses BANK_TRANSFER
+  const [qrByInvoiceId, setQrByInvoiceId] = useState<Record<string, string>>({});
+  const [qrLoadingIds, setQrLoadingIds] = useState<Record<string, boolean>>({});
   const [qrLoadingId, setQrLoadingId] = useState<string | null>(null);
-  /** Appointment ids closed during this page visit (COMPLETED -> CLOSED). */
-  const [closedAppointments, setClosedAppointments] = useState<Set<string>>(
-    new Set()
-  );
-  const [closingId, setClosingId] = useState<string | null>(null);
-  const [choosingMethodId, setChoosingMethodId] = useState<string | null>(null);
-  const [appointmentStatus, setAppointmentStatus] = useState<
-    Record<string, string>
-  >({});
+  const qrFetchedRef = useRef<Set<string>>(new Set());
 
   const fetchInvoices = useCallback(
-    async (targetPage: number, tab: BillingStatusTab) => {
-      setLoading(true);
+    async (targetPage: number, tab: BillingStatusTab, silent = false) => {
+      if (!silent) setLoading(true);
       try {
         const filter: Record<string, string> = {};
         if (tab === "PAID") {
           filter.status = "PAID";
-        } else if (tab === "UNPAID") {
-          filter.status = "PENDING";
         }
-
+        // For UNPAID, query without narrowing to PENDING alone so AWAITING_CASH and PARTIAL are included.
         const res = await billingService.getInvoicesPage({
-          page: targetPage,
-          size,
+          page: tab === "UNPAID" ? 1 : targetPage,
+          size: tab === "UNPAID" ? 50 : size,
           sortDirection: "DESC",
           filter,
         });
 
         setInvoices(res.data);
-        setTotalPages(Math.max(1, res.totalPages || 1));
-        setTotalElements(res.totalElements || 0);
-
-        // Load each invoice's visit status so the page knows whether the patient
-        // still has to close the visit before paying.
-        const ids = Array.from(
-          new Set(
-            res.data
-              .map((inv) => inv.appointmentId)
-              .filter((id): id is string => Boolean(id))
-          )
-        );
-        const statuses = await Promise.all(
-          ids.map(async (id) => {
-            try {
-              const dto = await appointmentService.getAppointmentDetailDto(id);
-              return [id, dto.status] as const;
-            } catch {
-              return [id, ""] as const;
-            }
-          })
-        );
-        setAppointmentStatus(Object.fromEntries(statuses));
+        if (tab === "UNPAID") {
+          const unpaidCount = res.data.filter((inv) => isUnpaidStatus(inv.status)).length;
+          setTotalPages(1);
+          setTotalElements(unpaidCount);
+        } else {
+          setTotalPages(Math.max(1, res.totalPages || 1));
+          setTotalElements(res.totalElements || 0);
+        }
       } catch (error) {
-        console.error("Failed to fetch invoices:", error);
-        setInvoices([]);
-        setTotalPages(1);
-        setTotalElements(0);
+        if (!silent) {
+          console.error("Failed to fetch invoices:", error);
+          setInvoices([]);
+          setTotalPages(1);
+          setTotalElements(0);
+        }
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     },
     [size]
   );
 
+  // Initial load + silent 4-second polling so cashier's QR/Cash choice and PAID updates appear live
   useEffect(() => {
-    fetchInvoices(page, statusFilter);
+    void fetchInvoices(page, statusFilter, false);
+    const timer = setInterval(() => {
+      void fetchInvoices(page, statusFilter, true);
+    }, POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
   }, [page, statusFilter, fetchInvoices]);
+
+  // Automatically fetch VietQR whenever an unpaid invoice is routed to BANK_TRANSFER by the cashier
+  useEffect(() => {
+    const activeBankTransferIds = new Set(
+      invoices
+        .filter(
+          (inv) =>
+            isUnpaidStatus(inv.status) &&
+            inv.preferredPaymentMethod === "BANK_TRANSFER"
+        )
+        .map((inv) => inv.invoiceId)
+    );
+
+    // Clear cached QR if cashier switched to CASH or invoice became PAID/CANCELLED
+    setQrByInvoiceId((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const id of Object.keys(next)) {
+        if (!activeBankTransferIds.has(id)) {
+          delete next[id];
+          qrFetchedRef.current.delete(id);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+
+    activeBankTransferIds.forEach((invoiceId) => {
+      if (qrFetchedRef.current.has(invoiceId)) return;
+      qrFetchedRef.current.add(invoiceId);
+      setQrLoadingIds((prev) => ({ ...prev, [invoiceId]: true }));
+      billingService
+        .getInvoiceQRCode(invoiceId)
+        .then((url) => {
+          if (url) {
+            setQrByInvoiceId((prev) => ({ ...prev, [invoiceId]: url }));
+          } else {
+            qrFetchedRef.current.delete(invoiceId);
+          }
+        })
+        .catch(() => {
+          qrFetchedRef.current.delete(invoiceId);
+        })
+        .finally(() => {
+          setQrLoadingIds((prev) => {
+            const next = { ...prev };
+            delete next[invoiceId];
+            return next;
+          });
+        });
+    });
+  }, [invoices]);
 
   const handleTabChange = (tab: BillingStatusTab) => {
     setStatusFilter(tab);
@@ -104,7 +140,9 @@ export function usePatientBilling() {
   const handlePayQrCode = async (inv: PatientInvoiceDTO) => {
     setQrLoadingId(inv.invoiceId);
     try {
-      const qrUrl = await billingService.getInvoiceQRCode(inv.invoiceId);
+      const qrUrl =
+        qrByInvoiceId[inv.invoiceId] ||
+        (await billingService.getInvoiceQRCode(inv.invoiceId));
       if (typeof window !== "undefined") {
         sessionStorage.setItem(`invoice_qr_${inv.invoiceId}`, qrUrl || "");
         sessionStorage.setItem(
@@ -115,70 +153,9 @@ export function usePatientBilling() {
       router.push(`/patient/billing/${inv.invoiceId}`);
     } catch (error) {
       console.error("Failed to generate QR code for invoice:", error);
-      alert("Could not generate QR code for this invoice. Please try again.");
+      alert("Không thể tạo mã QR lúc này. Vui lòng chờ thu ngân chọn Chuyển khoản QR.");
     } finally {
       setQrLoadingId(null);
-    }
-  };
-
-  /**
-   * Closing the visit is the patient's own step after the doctor signed it:
-   * COMPLETED -> CLOSED. Only then may a payment method be chosen.
-   */
-  const handleConfirmClosure = async (inv: PatientInvoiceDTO) => {
-    if (!inv.appointmentId) {
-      alert(
-        "This invoice is not linked to a visit, so there is nothing to confirm."
-      );
-      return;
-    }
-    setClosingId(inv.invoiceId);
-    try {
-      await appointmentService.confirmVisitClosure(inv.appointmentId);
-      setClosedAppointments((prev) =>
-        new Set(prev).add(inv.appointmentId as string)
-      );
-    } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Could not confirm the visit. Please try again."
-      );
-    } finally {
-      setClosingId(null);
-    }
-  };
-
-  /**
-   * After the visit is closed the patient picks how to pay.
-   * CASH moves the invoice to the cashier's collection list, BANK_TRANSFER keeps the QR flow.
-   */
-  const handleChooseMethod = async (
-    inv: PatientInvoiceDTO,
-    method: "CASH" | "BANK_TRANSFER"
-  ) => {
-    setChoosingMethodId(inv.invoiceId);
-    try {
-      await billingService.choosePaymentMethod(inv.invoiceId, method);
-      setInvoices((prev) =>
-        prev.map((item) =>
-          item.invoiceId === inv.invoiceId
-            ? {
-                ...item,
-                preferredPaymentMethod: method,
-                status: method === "CASH" ? "AWAITING_CASH" : "PENDING",
-              }
-            : item
-        )
-      );
-    } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Could not save the payment method. Please try again."
-      );
-    } finally {
-      setChoosingMethodId(null);
     }
   };
 
@@ -204,14 +181,9 @@ export function usePatientBilling() {
     serviceInvoice,
     setServiceInvoice,
     qrLoadingId,
-    closedAppointments,
-    closingId,
-    choosingMethodId,
-    appointmentStatus,
+    qrByInvoiceId,
+    qrLoadingIds,
     handleTabChange,
     handlePayQrCode,
-    handleConfirmClosure,
-    handleChooseMethod,
   };
 }
-

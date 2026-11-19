@@ -22,6 +22,7 @@ import { QueuePatient, QueuePriority, TicketStatus } from '@/features/doctor/typ
 
 export default function DoctorQueuePage() {
   const [queue, setQueue] = useState<QueuePatient[]>([]);
+  const [filterStatus, setFilterStatus] = useState<'all' | 'in_consultation' | 'waiting' | 'completed'>('all');
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCallMessage, setActiveCallMessage] = useState<string | null>(null);
@@ -73,13 +74,19 @@ export default function DoctorQueuePage() {
     }
   };
 
+  const consultingCount = queue.filter((p) => p.status === 'in_consultation').length;
+  const waitingCount = queue.filter((p) => p.status === 'waiting').length;
+  const completedCount = queue.filter((p) => p.status === 'completed').length;
+
   const filteredQueue = queue.filter((p) => {
+    const matchesStatus = filterStatus === 'all' || p.status === filterStatus;
     const matchesPriority = filterPriority === 'all' || p.priority === filterPriority;
     const matchesSearch =
       p.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.ticketNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.patientId.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesPriority && matchesSearch;
+      p.patientId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.recordCode ?? '').toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesStatus && matchesPriority && matchesSearch;
   });
 
   return (
@@ -175,53 +182,65 @@ export default function DoctorQueuePage() {
       {/* Queue Management Card */}
       <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
         {/* Search & Filter Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          {/* Priority Tabs */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Status Filter Tabs */}
           <div className="flex items-center gap-1.5 p-1 bg-muted rounded-2xl border border-border overflow-x-auto text-xs font-medium">
             <button
-              onClick={() => setFilterPriority('all')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
-                filterPriority === 'all' ? 'bg-background text-foreground shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
+              onClick={() => setFilterStatus('all')}
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all ${
+                filterStatus === 'all' ? 'bg-background text-foreground shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              All ({queue.length})
+              Tất cả ({queue.length})
             </button>
             <button
-              onClick={() => setFilterPriority('emergency')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
-                filterPriority === 'emergency' ? 'bg-rose-500 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
+              onClick={() => setFilterStatus('in_consultation')}
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all ${
+                filterStatus === 'in_consultation' ? 'bg-emerald-600 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              Emergency ({queue.filter((q) => q.priority === 'emergency').length})
+              Đang khám / Chờ KQ ({consultingCount})
             </button>
             <button
-              onClick={() => setFilterPriority('priority')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
-                filterPriority === 'priority' ? 'bg-amber-500 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
+              onClick={() => setFilterStatus('waiting')}
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all ${
+                filterStatus === 'waiting' ? 'bg-amber-500 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              Priority ({queue.filter((q) => q.priority === 'priority').length})
+              Chờ khám ({waitingCount})
             </button>
             <button
-              onClick={() => setFilterPriority('scheduled')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
-                filterPriority === 'scheduled' ? 'bg-blue-500 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
+              onClick={() => setFilterStatus('completed')}
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all ${
+                filterStatus === 'completed' ? 'bg-slate-600 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              Scheduled ({queue.filter((q) => q.priority === 'scheduled').length})
+              Đã khám xong ({completedCount})
             </button>
           </div>
 
-          {/* Search bar */}
-          <div className="relative min-w-[240px]">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search patient name, ticket..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/20 text-foreground"
-            />
+          {/* Priority Select + Search bar */}
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={filterPriority}
+              onChange={(e) => setFilterPriority(e.target.value)}
+              className="px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">Mọi mức ưu tiên</option>
+              <option value="emergency">Emergency</option>
+              <option value="priority">Priority</option>
+              <option value="scheduled">Scheduled</option>
+            </select>
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Tìm tên, số thứ tự, mã hồ sơ..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/20 text-foreground"
+              />
+            </div>
           </div>
         </div>
 

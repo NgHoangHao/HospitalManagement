@@ -82,6 +82,16 @@ public class InvoiceController {
                 invoiceQueryService.getById(invoiceId));
     }
 
+    /** Patient view of one of their own invoices (method chosen by cashier, status, items, payments). */
+    @PreAuthorize("hasRole('PATIENT')")
+    @GetMapping("/my/{invoiceId}")
+    public ApiResponse<InvoiceDetailViewResponse> getMyInvoice(@PathVariable UUID invoiceId,
+                                                               @AuthenticationPrincipal Jwt jwt) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        return ApiResponse.success(HttpStatus.OK.value(), "Invoice fetched successfully",
+                invoiceQueryService.getMyInvoice(invoiceId, patientId));
+    }
+
     /**
      * Confirms the cash payment a patient hands over at the counter. Only invoices
      * whose preferred method is CASH and that are waiting at the counter (or already
@@ -96,8 +106,9 @@ public class InvoiceController {
     }
 
     /**
-     * The patient picks how to pay after closing the visit: BANK_TRANSFER keeps the
-     * invoice payable by QR, CASH moves it to the cashier's collection list.
+     * Cashier chooses how the patient will settle the invoice:
+     * BANK_TRANSFER enables QR payment on the patient's device,
+     * CASH moves the invoice to AWAITING_CASH for counter collection.
      */
     @PreAuthorize("hasRole('CASHIER')")
     @PostMapping("/{invoiceId}/payment-method")
@@ -119,7 +130,7 @@ public class InvoiceController {
                 invoiceQueryService.recordPayment(invoiceId, request));
     }
 
-    @PreAuthorize("hasAnyRole('CASHIER','ADMIN','PATIENT')")
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
     @PostMapping("/{invoiceId}/cancel")
     public ApiResponse<InvoiceDetailViewResponse> cancelInvoice(@PathVariable UUID invoiceId,
                                                                 @RequestParam(required = false) String reason) {

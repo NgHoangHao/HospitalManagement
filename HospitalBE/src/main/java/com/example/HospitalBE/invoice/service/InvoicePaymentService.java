@@ -1,5 +1,8 @@
 package com.example.HospitalBE.invoice.service;
 
+import com.example.HospitalBE.appointment.entity.Appointment;
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
+import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.invoice.entity.Invoice;
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
@@ -28,9 +31,12 @@ import java.util.Map;
 public class InvoicePaymentService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final List<InvoiceStatus> TRANSFER_PAYABLE_STATUSES =
+            List.of(InvoiceStatus.PENDING, InvoiceStatus.PARTIAL);
 
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
+    private final AppointmentRepository appointmentRepository;
     private final MBBankService mbBankService;
 
 
@@ -38,7 +44,8 @@ public class InvoicePaymentService {
         LocalDate today = LocalDate.now(ZONE);
         LocalDateTime startOfDay = today.atStartOfDay();
         LocalDateTime endOfDay = today.plusDays(1).atStartOfDay();
-        return invoiceRepository.countByStatusAndCreatedAtBetween(InvoiceStatus.PENDING, startOfDay, endOfDay);
+        return invoiceRepository.countPendingBankTransferInvoicesBetween(
+                TRANSFER_PAYABLE_STATUSES, startOfDay, endOfDay);
     }
 
     @Transactional
@@ -46,9 +53,10 @@ public class InvoicePaymentService {
         LocalDate today = LocalDate.now(ZONE);
         LocalDateTime startOfDay = today.atStartOfDay();
         LocalDateTime endOfDay = today.plusDays(1).atStartOfDay();
-        log.info("Fetching PENDING invoices for reconciliation: from={} to={}", startOfDay, endOfDay);
+        log.info("Fetching BANK_TRANSFER invoices for reconciliation: from={} to={}", startOfDay, endOfDay);
         List<Invoice> pendingInvoices = invoiceRepository
-                .findByStatusAndCreatedAtBetweenWithDetails(InvoiceStatus.PENDING, startOfDay, endOfDay);
+                .findPendingBankTransferInvoicesBetweenWithDetails(
+                        TRANSFER_PAYABLE_STATUSES, startOfDay, endOfDay);
         log.info("Found {} PENDING invoice(s) for reconciliation.", pendingInvoices.size());
         if (pendingInvoices.isEmpty()) {
             return 0;
@@ -96,9 +104,12 @@ public class InvoicePaymentService {
                 continue;
             }
             long creditAmount = tx.getCreditAmountAsLong();
-            long requiredAmount = matchedInvoice.getGrandTotal() != null
-                    ? matchedInvoice.getGrandTotal().longValue()
-                    : 0L;
+            BigDecimal grandTotal = matchedInvoice.getGrandTotal() != null
+                    ? matchedInvoice.getGrandTotal() : BigDecimal.ZERO;
+            BigDecimal alreadyPaid = invoiceRepository.sumSuccessfulPaymentsForInvoice(matchedInvoice.getInvoiceId());
+            long requiredAmount = grandTotal.subtract(alreadyPaid != null ? alreadyPaid : BigDecimal.ZERO)
+                    .max(BigDecimal.ZERO)
+                    .longValue();
             if (creditAmount >= requiredAmount) {
                 matchedInvoice.setStatus(InvoiceStatus.PAID);
                 invoiceRepository.save(matchedInvoice);
@@ -112,6 +123,7 @@ public class InvoicePaymentService {
                         .status(PaymentStatus.SUCCESS)
                         .build();
                 paymentRepository.save(payment);
+                closeVisitAfterBankTransfer(matchedInvoice);
                 String transferContent = buildTransferContent(matchedInvoice);
                 invoiceByTransferContent.remove(normalizeString(transferContent));
                 paidCount++;
@@ -141,6 +153,20 @@ public class InvoicePaymentService {
                 paidCount, invoiceByTransferContent.size());
 
         return paidCount;
+    }
+
+    private void closeVisitAfterBankTransfer(Invoice invoice) {
+        Appointment appointment = invoice.getAppointment();
+        if (appointment == null || appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            return;
+        }
+        appointment.setStatus(AppointmentStatus.CLOSED);
+        appointment.setPatientConfirmedAt(LocalDateTime.now());
+        if (invoice.getPatient() != null) {
+            appointment.setConfirmedBy(invoice.getPatient().getUserId());
+        }
+        appointmentRepository.save(appointment);
+        log.info("Visit closed by bank transfer payment, appointmentId={}", appointment.getAppointmentId());
     }
 
     private String buildTransferContent(Invoice invoice) {

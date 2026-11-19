@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { doctorApiService, mapMeToProfile } from "../services/doctorApiService";
+import { doctorQueueService } from "../services/doctorQueueService";
 import { DoctorStatus } from "../types";
 
 export const doctorKeys = {
@@ -14,11 +15,11 @@ export const doctorKeys = {
   patients: (search?: string) => ["doctor", "patients", search ?? ""] as const,
 };
 
-/** Queue for a day, refreshed on an interval so several devices stay in sync. */
+/** Queue for a day (defaults to today), refreshed on an interval so several devices stay in sync. */
 export function useDoctorQueue(date?: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: doctorKeys.queue(date),
-    queryFn: () => doctorApiService.getVisitsForUi(date ? { from: date, to: date } : undefined),
+    queryFn: () => doctorQueueService.getMyQueueForUi(date),
     enabled: options?.enabled ?? true,
     refetchInterval: 20_000,
   });

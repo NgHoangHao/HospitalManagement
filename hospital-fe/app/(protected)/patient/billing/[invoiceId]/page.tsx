@@ -7,13 +7,13 @@ import { InvoiceQRPaymentCard } from "@/features/patient/components/billing/Invo
 export default function InvoiceQRCodePaymentPage() {
   const {
     qrCodeUrl,
+    status,
+    preferredMethod,
     loading,
-    cancelling,
     error,
     displayCode,
     displayAmount,
     transferContent,
-    handleCancelInvoice,
   } = useInvoiceQRPayment();
 
   return (
@@ -22,10 +22,10 @@ export default function InvoiceQRCodePaymentPage() {
       displayAmount={displayAmount}
       transferContent={transferContent}
       qrCodeUrl={qrCodeUrl}
+      status={status}
+      preferredMethod={preferredMethod}
       loading={loading}
-      cancelling={cancelling}
       error={error}
-      onCancelInvoice={handleCancelInvoice}
     />
   );
 }

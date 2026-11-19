@@ -20,11 +20,13 @@ public class InvoiceResponse {
     private UUID invoiceId;
     private String invoiceCode;
     private UUID patientId;
+    private UUID appointmentId;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;
     private BigDecimal vat;
     private BigDecimal grandTotal;
     private InvoiceStatus status;
+    private String preferredPaymentMethod;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private List<PaymentResponse> payments;

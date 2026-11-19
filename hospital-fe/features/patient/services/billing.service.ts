@@ -100,6 +100,13 @@ export const billingService = {
     };
   },
 
+  async getMyInvoiceDetail(invoiceId: string): Promise<PatientInvoiceDTO> {
+    const res = await api.get<ApiResponse<PatientInvoiceDTO>>(
+      `/invoices/my/${encodeURIComponent(invoiceId)}`
+    );
+    return res.data.data;
+  },
+
   async getInvoiceQRCode(invoiceId: string): Promise<string> {
     const res = await api.get<ApiResponse<string>>(
       `/invoices/${encodeURIComponent(invoiceId)}/qr-code`

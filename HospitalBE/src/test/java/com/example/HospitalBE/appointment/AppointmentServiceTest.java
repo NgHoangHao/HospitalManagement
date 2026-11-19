@@ -268,7 +268,7 @@ class AppointmentServiceTest {
     @Test
     void testGetSlotsByDepartmentAndDateRange_DeduplicatesAndGroupsByShift() {
         UUID departmentId = UUID.randomUUID();
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate tomorrow = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1);
         UUID roomId1 = UUID.randomUUID();
         UUID roomId2 = UUID.randomUUID();
 
@@ -286,8 +286,8 @@ class AppointmentServiceTest {
         when(zsetOps.rangeByScore(eq("appointment:slots:room:" + roomId2), anyDouble(), anyDouble()))
                 .thenReturn(Set.of(slot3));
 
-        LocalDateTime morningTime = today.atTime(8, 0);
-        LocalDateTime afternoonTime = today.atTime(13, 0);
+        LocalDateTime morningTime = tomorrow.atTime(8, 0);
+        LocalDateTime afternoonTime = tomorrow.atTime(13, 0);
 
         // slot1: 08:00 morning, AVAILABLE
         Map<Object, Object> h1 = new HashMap<>();
@@ -333,7 +333,7 @@ class AppointmentServiceTest {
         when(hashOps.entries("appointment:slot:" + slot3)).thenReturn(h3);
 
         Map<String, List<SlotResponse>> result =
-                appointmentService.getSlotsByDepartmentAndDateRange(today, today, departmentId);
+                appointmentService.getSlotsByDepartmentAndDateRange(tomorrow, tomorrow, departmentId);
 
         assertNotNull(result);
         assertTrue(result.containsKey("MORNING"));
@@ -357,7 +357,7 @@ class AppointmentServiceTest {
         UUID departmentId = UUID.randomUUID();
         UUID doctorId1 = UUID.randomUUID();
         UUID roomId1 = UUID.randomUUID();
-        LocalDateTime targetTime = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).atTime(10, 0);
+        LocalDateTime targetTime = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1).atTime(10, 0);
 
         when(redis.opsForSet()).thenReturn(setOps);
         when(redis.opsForZSet()).thenReturn(zsetOps);
@@ -429,6 +429,117 @@ class AppointmentServiceTest {
                 appointmentService.getAppointmentBySlotId("invalid-slot")
         );
         assertEquals(ErrorCode.SLOT_NOT_FOUND, ex.getErrorCode());
+    }
+
+    @Test
+    void testGetSlotsByDepartmentAndDateRange_ExcludesPastSlots() {
+        UUID departmentId = UUID.randomUUID();
+        UUID roomId = UUID.randomUUID();
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        LocalDateTime now = LocalDateTime.now(zone);
+        LocalDateTime pastTime = now.minusMinutes(30);
+        LocalDateTime futureTime = now.plusHours(1);
+
+        when(redis.opsForSet()).thenReturn(setOps);
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(redis.opsForHash()).thenReturn(hashOps);
+        when(setOps.members("appointment:slots:rooms")).thenReturn(Set.of(roomId.toString()));
+        when(zsetOps.rangeByScore(eq("appointment:slots:room:" + roomId), anyDouble(), anyDouble()))
+                .thenReturn(Set.of("past-slot", "future-slot"));
+
+        Map<Object, Object> pastHash = new HashMap<>();
+        pastHash.put("slotId", "past-slot");
+        pastHash.put("scheduleId", scheduleId.toString());
+        pastHash.put("roomId", roomId.toString());
+        pastHash.put("doctorId", UUID.randomUUID().toString());
+        pastHash.put("departmentId", departmentId.toString());
+        pastHash.put("startTime", pastTime.toString());
+        pastHash.put("endTime", pastTime.plusMinutes(15).toString());
+        pastHash.put("queueNumber", "1");
+        pastHash.put("status", AppointmentStatus.AVAILABLE.name());
+
+        Map<Object, Object> futureHash = new HashMap<>();
+        futureHash.put("slotId", "future-slot");
+        futureHash.put("scheduleId", scheduleId.toString());
+        futureHash.put("roomId", roomId.toString());
+        futureHash.put("doctorId", UUID.randomUUID().toString());
+        futureHash.put("departmentId", departmentId.toString());
+        futureHash.put("startTime", futureTime.toString());
+        futureHash.put("endTime", futureTime.plusMinutes(15).toString());
+        futureHash.put("queueNumber", "2");
+        futureHash.put("status", AppointmentStatus.AVAILABLE.name());
+
+        when(hashOps.entries("appointment:slot:past-slot")).thenReturn(pastHash);
+        when(hashOps.entries("appointment:slot:future-slot")).thenReturn(futureHash);
+
+        Map<String, List<SlotResponse>> result = appointmentService.getSlotsByDepartmentAndDateRange(
+                pastTime.toLocalDate(), futureTime.toLocalDate(), departmentId);
+
+        List<SlotResponse> allReturned = result.values().stream().flatMap(List::stream).toList();
+        assertEquals(1, allReturned.size());
+        assertEquals(futureTime, allReturned.get(0).getStartTime());
+    }
+
+    @Test
+    void testBookSlot_PastSlotThrowsSlotNotAvailable() {
+        LocalDateTime pastStart = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusMinutes(15);
+        Map<Object, Object> slotData = new HashMap<>();
+        slotData.put("slotId", slotId);
+        slotData.put("status", AppointmentStatus.AVAILABLE.name());
+        slotData.put("startTime", pastStart.toString());
+        slotData.put("endTime", pastStart.plusMinutes(15).toString());
+        slotData.put("queueNumber", "1");
+
+        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(slotData);
+
+        BookSlotRequest request = BookSlotRequest.builder().slotId(slotId).build();
+        AppException ex = assertThrows(AppException.class, () -> appointmentService.bookSlot(request, patientId1));
+        assertEquals(ErrorCode.SLOT_NOT_AVAILABLE, ex.getErrorCode());
+        verify(hashOps, never()).put(eq("appointment:slot:" + slotId), eq("status"), any());
+        verify(lock).unlock();
+    }
+
+    @Test
+    void testConfirmPayment_DoesNotMarkBankRefProcessedWhenDbSaveFails() {
+        String transferContent = "BK261119FAIL";
+        Map<Object, Object> slotData = new HashMap<>();
+        slotData.put("slotId", slotId);
+        slotData.put("scheduleId", scheduleId.toString());
+        slotData.put("status", AppointmentStatus.LOCKED.name());
+        slotData.put("lockedByPatientId", patientId1.toString());
+        slotData.put("lockExpiresAt", String.valueOf(System.currentTimeMillis() + 200000));
+        slotData.put("startTime", LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusHours(2).toString());
+        slotData.put("endTime", LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusHours(2).plusMinutes(15).toString());
+        slotData.put("queueNumber", "2");
+        slotData.put("transferContent", transferContent);
+        slotData.put("amount", "2000");
+
+        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(slotData);
+
+        MBTransaction tx = MBTransaction.builder()
+                .refNo("FT26323FAILTEST")
+                .description("CHUYEN TIEN " + transferContent)
+                .creditAmount("2000")
+                .build();
+        when(mbBankService.fetchTodayTransactions()).thenReturn(List.of(tx));
+
+        ScheduleAssignment schedule = new ScheduleAssignment();
+        schedule.setId(scheduleId);
+        when(scheduleRepository.findByIdWithDetails(scheduleId)).thenReturn(Optional.of(schedule));
+
+        Patient patient = new Patient();
+        patient.setUserId(patientId1);
+        when(patientRepository.findById(patientId1)).thenReturn(Optional.of(patient));
+
+        when(appointmentRepository.save(any(Appointment.class)))
+                .thenThrow(new RuntimeException("Simulated DB insert failure"));
+
+        ConfirmPaymentRequest request = ConfirmPaymentRequest.builder().slotId(slotId).build();
+        assertThrows(RuntimeException.class,
+                () -> appointmentService.confirmPaymentAndCreateAppointment(request, patientId1));
+
+        verify(setOps, never()).add("appointment:bank:processed_refs", "FT26323FAILTEST");
+        verify(lock).unlock();
     }
 }
 

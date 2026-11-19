@@ -57,6 +57,8 @@ public enum ErrorCode {
     INVOICE_NOT_AWAITING_CASH(HttpStatus.BAD_REQUEST, "Invoice is not awaiting a cash payment"),
     INVOICE_PAYMENT_METHOD_NOT_CASH(HttpStatus.BAD_REQUEST,
             "Cashier can only confirm a cash payment for this invoice"),
+    INVOICE_PAYMENT_METHOD_NOT_BANK_TRANSFER(HttpStatus.BAD_REQUEST,
+            "QR code is only available after the cashier selects bank transfer"),
 
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),
@@ -100,6 +102,8 @@ public enum ErrorCode {
     MEDICAL_RECORD_NOT_EDITABLE(HttpStatus.BAD_REQUEST, "Medical record can only be updated while in DRAFT status"),
     MEDICAL_RECORD_ALREADY_CONFIRMED(HttpStatus.BAD_REQUEST, "Medical record is already confirmed"),
     MEDICAL_RECORD_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "Medical record is already cancelled"),
+    MEDICAL_RECORD_HAS_INCOMPLETE_SERVICES(HttpStatus.BAD_REQUEST,
+            "Cannot confirm medical record while ordered services are still pending or in progress"),
     MEDICAL_RECORD_DOCTOR_REQUIRED(HttpStatus.BAD_REQUEST, "Doctor is required when no appointment is provided"),
     MEDICAL_RECORD_PATIENT_REQUIRED(HttpStatus.BAD_REQUEST, "Patient is required when no appointment is provided"),
     MEDICAL_RECORD_DOCTOR_MISMATCH(HttpStatus.FORBIDDEN, "Doctor can only create medical records assigned to themselves"),

@@ -14,6 +14,8 @@ import {
   useRoomWork,
   useStartService,
 } from "@/features/medical-record/hooks/useServiceRequests";
+import { serviceRequestService } from "@/features/medical-record/services/serviceRequest.service";
+import { toast } from "sonner";
 import {
   SERVICE_REQUEST_STATUS_LABEL,
   SERVICE_REQUEST_STATUS_STYLE,
@@ -60,12 +62,30 @@ export default function ServiceRoomQueuePage() {
     void queryClient.invalidateQueries({ queryKey: ["service-requests"] });
   };
 
-  const complete = (request: ServiceRequest) => {
+  const [completingDirectId, setCompletingDirectId] = useState<string | null>(null);
+
+  const complete = async (request: ServiceRequest) => {
     const notes = window.prompt(
-      `Completion notes for ${request.serviceName} (${request.patientName ?? "patient"}):`,
+      `Ghi chú hoàn thành cho ${request.serviceName} (${request.patientName ?? "bệnh nhân"}):`,
       ""
     );
     if (notes === null) return;
+    if (request.status === "QUEUED") {
+      setCompletingDirectId(request.recordServiceId);
+      try {
+        await serviceRequestService.start(request.recordServiceId);
+        await serviceRequestService.complete(request.recordServiceId, {
+          completionNotes: notes.trim() || undefined,
+        });
+        toast.success(`Đã đánh dấu hoàn thành: ${request.serviceName}`);
+        refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Không thể hoàn thành dịch vụ");
+      } finally {
+        setCompletingDirectId(null);
+      }
+      return;
+    }
     completeMutation.mutate({
       requestId: request.recordServiceId,
       payload: { completionNotes: notes.trim() || undefined },
@@ -85,6 +105,7 @@ export default function ServiceRoomQueuePage() {
   };
 
   const busy =
+    Boolean(completingDirectId) ||
     startMutation.isPending ||
     completeMutation.isPending ||
     holdMutation.isPending ||
@@ -205,6 +226,14 @@ export default function ServiceRoomQueuePage() {
                       onClick={() => startMutation.mutate(request.recordServiceId)}
                     >
                       <Play /> Call in
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void complete(request)}
+                      className="bg-emerald-600 text-white hover:bg-emerald-500"
+                    >
+                      <CheckCircle2 /> Complete
                     </Button>
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => hold(request)}>
                       <Pause /> Hold

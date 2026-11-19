@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { MedicalRecordStatusBadge } from "@/features/medical-record/components/MedicalRecordStatusBadge";
 import { MedicalRecordFormModal } from "@/features/medical-record/components/MedicalRecordFormModal";
 import { CancelReasonDialog } from "@/features/medical-record/components/CancelReasonDialog";
+import { OrderedServicesPanel } from "@/features/medical-record/components/OrderedServicesPanel";
 import { TestResultPanel } from "@/features/medical-record/components/TestResultPanel";
 import {
   useCancelMedicalRecord,
@@ -159,6 +160,11 @@ export default function DoctorMedicalRecordDetailPage() {
           </div>
         </div>
       </section>
+
+      <OrderedServicesPanel
+        recordId={record.recordId}
+        recordStatus={record.status}
+      />
 
       <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
         <TestResultPanel

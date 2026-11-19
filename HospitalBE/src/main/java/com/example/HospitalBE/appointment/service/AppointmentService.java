@@ -182,22 +182,29 @@ public class AppointmentService {
             if (currentStatus != AppointmentStatus.AVAILABLE) {
                 throw new AppException(ErrorCode.SLOT_NOT_AVAILABLE);
             }
+            LocalDateTime startTime = LocalDateTime.parse((String) slotData.get("startTime"));
+            LocalDateTime endTime = LocalDateTime.parse((String) slotData.get("endTime"));
+            if (!startTime.isAfter(LocalDateTime.now(ZONE))) {
+                throw new AppException(ErrorCode.SLOT_NOT_AVAILABLE);
+            }
             long nowMillis = System.currentTimeMillis();
             long lockExpiresAtMillis = nowMillis + TimeUnit.MINUTES.toMillis(PAYMENT_TIMEOUT_MINUTES);
+            long requiredAmount = defaultAmount != null ? defaultAmount : 2000L;
+            String transferContent = "Booking" + slotId;
             redis.opsForHash().put(slotKey, "status", AppointmentStatus.LOCKED.name());
             redis.opsForHash().put(slotKey, "lockedByPatientId", patientId.toString());
             redis.opsForHash().put(slotKey, "lockedAt", String.valueOf(nowMillis));
             redis.opsForHash().put(slotKey, "lockExpiresAt", String.valueOf(lockExpiresAtMillis));
+            redis.opsForHash().put(slotKey, "transferContent", transferContent);
+            redis.opsForHash().put(slotKey, "amount", String.valueOf(requiredAmount));
             if (request.getReason() != null && !request.getReason().isBlank()) {
                 redis.opsForHash().put(slotKey, "reason", request.getReason());
             }
             redis.opsForZSet().add(LOCKED_SLOTS_ZSET, slotId, (double) lockExpiresAtMillis);
-            LocalDateTime startTime = LocalDateTime.parse((String) slotData.get("startTime"));
-            LocalDateTime endTime = LocalDateTime.parse((String) slotData.get("endTime"));
             Integer queueNumber = Integer.valueOf((String) slotData.get("queueNumber"));
             String qrCodeUrl = null;
             try {
-                qrCodeUrl = qrCodeService.generateQRCodeDataUrl(2000L, "Booking" + slotId);
+                qrCodeUrl = qrCodeService.generateQRCodeDataUrl(requiredAmount, transferContent);
                 if (qrCodeUrl != null) {
                     redis.opsForHash().put(slotKey, "qrCodeUrl", qrCodeUrl);
                 }
@@ -207,7 +214,7 @@ public class AppointmentService {
 
             log.info("Slot {} successfully locked by patient {}. Payment expected within {} mins.",
                     slotId, patientId, PAYMENT_TIMEOUT_MINUTES);
-            return appointmentMapper.toBookSlotResponse(
+            BookSlotResponse response = appointmentMapper.toBookSlotResponse(
                     slotId,
                     AppointmentStatus.LOCKED,
                     patientId,
@@ -219,6 +226,9 @@ public class AppointmentService {
                     "Slot locked successfully. Please complete online payment within 7 minutes!",
                     qrCodeUrl
             );
+            response.setTransferContent(transferContent);
+            response.setAmount(requiredAmount);
+            return response;
         } finally {
             if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -325,7 +335,6 @@ public class AppointmentService {
                 throw new BusinessException("No valid transfer transaction found from MBBank for code '" + transferContent + "'. Please try again in a few seconds!");
             }
             String refNo = matchedTx.getRefNo();
-            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
             String reason = request.getReason();
             if (reason == null || reason.isBlank()) {
                 reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
@@ -386,7 +395,6 @@ public class AppointmentService {
                         }
                         if (matchedTx != null) {
                             String refNo = matchedTx.getRefNo();
-                            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
                             String reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
                             AppointmentResponse resp = executeConfirmAndCreateAppointment(slotId, slotKey, slotData, patientId, reason, refNo);
                             confirmedList.add(resp);
@@ -516,6 +524,9 @@ public class AppointmentService {
                 queueNumber
         );
         Appointment savedAppointment = appointmentRepository.save(appointment);
+        if (refNo != null) {
+            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
+        }
         appointmentReminderService.scheduleReminder(savedAppointment.getAppointmentId(), startTime);
         redis.opsForHash().put(slotKey, "status", AppointmentStatus.BOOKED.name());
         redis.opsForHash().put(slotKey, "appointmentId", savedAppointment.getAppointmentId().toString());
@@ -529,7 +540,7 @@ public class AppointmentService {
         return appointmentMapper.toAppointmentResponse(savedAppointment);
     }
 
-    public void cancelSlot(UUID slotId, UUID patientId) {
+    public void cancelSlot(String slotId, UUID patientId) {
         String lockKey = LOCK_SLOT_PREFIX + slotId;
         RLock lock = redissonClient.getLock(lockKey);
         try {
@@ -661,8 +672,12 @@ public class AppointmentService {
             return Collections.emptyMap();
         }
 
-        double minScore = toEpoch(startDate.atStartOfDay());
+        LocalDateTime now = LocalDateTime.now(ZONE);
+        double minScore = Math.max(toEpoch(startDate.atStartOfDay()), toEpoch(now));
         double maxScore = toEpoch(endDate.atTime(LocalTime.MAX));
+        if (maxScore < minScore) {
+            return Collections.emptyMap();
+        }
 
         Set<String> matchedSlotIds = new HashSet<>();
         for (String roomId : roomIds) {
@@ -690,7 +705,7 @@ public class AppointmentService {
             }
             AppointmentStatus status = resolveSlotStatus(h);
             AppointmentSlot slot = appointmentMapper.toAppointmentSlot(h, status);
-            if (slot != null) {
+            if (slot != null && slot.getStartTime() != null && slot.getStartTime().isAfter(now)) {
                 slots.add(slot);
             }
         }
@@ -742,6 +757,9 @@ public class AppointmentService {
         }
         if (startTime == null) {
             throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+        if (!startTime.isAfter(LocalDateTime.now(ZONE))) {
+            return Collections.emptyList();
         }
         Set<String> roomIds = redis.opsForSet().members(ROOMS_KEY);
         if (roomIds == null || roomIds.isEmpty()) {

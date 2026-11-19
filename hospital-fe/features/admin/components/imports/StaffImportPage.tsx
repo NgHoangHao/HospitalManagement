@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   FileUp,
   Receipt,
+  Stethoscope,
 } from "lucide-react";
 
 const CARDS: Array<{
@@ -20,6 +21,14 @@ const CARDS: Array<{
   icon: React.ElementType;
   accent: string;
 }> = [
+  {
+    entity: "doctors",
+    title: "Doctors",
+    subtitle:
+      "Bulk-create doctor accounts with specialty, license number, monthly target hours, and department.",
+    icon: Stethoscope,
+    accent: "bg-teal-50 border-teal-100 text-teal-600",
+  },
   {
     entity: "cashiers",
     title: "Cashiers",
@@ -55,7 +64,7 @@ export function StaffImportPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {CARDS.map((card) => {
           const spec = IMPORT_SPECS[card.entity];
           const Icon = card.icon;

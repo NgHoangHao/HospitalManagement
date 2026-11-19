@@ -135,10 +135,23 @@ public class InvoiceQueryService {
         return toDetail(invoice);
     }
 
-    /** Sum of the grand total of every PENDING invoice of one patient. */
+    @Transactional(readOnly = true)
+    public InvoiceDetailViewResponse getMyInvoice(UUID invoiceId, UUID patientId) {
+        Invoice invoice = invoiceRepository.findDetailById(invoiceId)
+                .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
+        UUID ownerId = invoice.getPatient() != null ? invoice.getPatient().getUserId() : null;
+        if (patientId == null || !patientId.equals(ownerId)) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        return toDetail(invoice);
+    }
+
+    /** Sum of the grand total of every unpaid (PENDING, AWAITING_CASH, PARTIAL) invoice of one patient. */
     @Transactional(readOnly = true)
     public BigDecimal getPendingGrandTotal(UUID patientId) {
-        return toBigDecimal(invoiceRepository.sumGrandTotalByStatusAndPatient(InvoiceStatus.PENDING, patientId));
+        return toBigDecimal(invoiceRepository.sumGrandTotalByStatusInAndPatient(
+                List.of(InvoiceStatus.PENDING, InvoiceStatus.AWAITING_CASH, InvoiceStatus.PARTIAL),
+                patientId));
     }
 
     @Transactional(readOnly = true)
@@ -152,7 +165,7 @@ public class InvoiceQueryService {
 
             stats.setTotalInvoices(stats.getTotalInvoices() + count);
             switch (status) {
-                case PENDING, PARTIAL -> {
+                case PENDING, AWAITING_CASH, PARTIAL -> {
                     stats.setPendingInvoices(stats.getPendingInvoices() + count);
                     stats.setTotalOutstanding(stats.getTotalOutstanding().add(sum));
                 }
@@ -348,9 +361,11 @@ public class InvoiceQueryService {
         }
 
         invoice.setPreferredPaymentMethod(chosen.name());
-        invoice.setStatus(chosen == PaymentMethod.CASH
-                ? InvoiceStatus.AWAITING_CASH
-                : InvoiceStatus.PENDING);
+        if (invoice.getStatus() != InvoiceStatus.PARTIAL) {
+            invoice.setStatus(chosen == PaymentMethod.CASH
+                    ? InvoiceStatus.AWAITING_CASH
+                    : InvoiceStatus.PENDING);
+        }
         Invoice saved = invoiceRepository.save(invoice);
         log.info("Invoice {} payment method set to {}, status={}",
                 invoiceId, chosen, saved.getStatus());

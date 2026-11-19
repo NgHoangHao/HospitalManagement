@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   Users,
@@ -18,48 +17,38 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useDoctorMe, useDoctorQueue } from '@/features/doctor/hooks/useDoctorData';
-import { doctorKeys } from '@/features/doctor/hooks/useDoctorData';
-import { doctorQueueService } from '@/features/doctor/services/doctorQueueService';
 import { QueuePatient } from '@/features/doctor/types';
 
 export default function DoctorDashboardPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { data: me } = useDoctorMe();
   const { data: queue = [], isLoading, isError } = useDoctorQueue();
-  const [calling, setCalling] = useState(false);
   const profile = me?.profile;
 
   const waitingPatients = useMemo(() => queue.filter((p) => p.status === 'waiting'), [queue]);
+  const consultingPatients = useMemo(
+    () => queue.filter((p) => p.status === 'in_consultation'),
+    [queue]
+  );
   const emergencyCount = useMemo(
     () => waitingPatients.filter((p) => p.priority === 'emergency').length,
     [waitingPatients]
   );
   const completedCount = queue.filter((p) => p.status === 'completed').length;
 
-  // The visit the doctor is consulting now: the earliest ticket already opened
-  // (medical record drafted) but not finished, or the head of the queue.
+  // The visit the doctor is consulting now: an active draft consultation or the head of the queue.
   const currentPatient: QueuePatient | null = useMemo(() => {
-    const opened = queue.find((p) => p.medicalRecordId && p.status !== 'completed');
-    return opened ?? waitingPatients[0] ?? null;
-  }, [queue, waitingPatients]);
+    return consultingPatients[0] ?? waitingPatients[0] ?? null;
+  }, [consultingPatients, waitingPatients]);
 
   const departmentName = profile?.department ?? '';
 
-  const handleCallNext = async () => {
+  // Calling the next patient opens their consultation desk without completing the appointment early.
+  const handleCallNext = () => {
     const next = waitingPatients[0];
     if (!next) return;
-    setCalling(true);
-    try {
-      await doctorQueueService.completeAppointment(next.ticketId);
-      queryClient.invalidateQueries({ queryKey: doctorKeys.all });
-      toast.success(`Opened consultation for ${next.patientName}`);
-      router.push(`/doctor/consultation/${next.ticketId}`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not open the consultation');
-    } finally {
-      setCalling(false);
-    }
+    toast.success(`Mở phiếu khám cho ${next.patientName} (${next.ticketNumber})`);
+    router.push(`/doctor/consultation/${next.ticketId}`);
   };
 
   return (
@@ -76,7 +65,12 @@ export default function DoctorDashboardPage() {
               Welcome back, {profile?.name ?? 'Doctor'}
             </h1>
             <p className="text-sm text-muted-foreground mt-1.5 max-w-xl">
-              You have <span className="text-foreground font-semibold">{waitingPatients.length} patients</span> waiting in queue.
+              You have <span className="text-foreground font-semibold">{waitingPatients.length} patients</span> waiting in queue
+              {consultingPatients.length > 0 && (
+                <span>
+                  {' '}and <span className="text-emerald-600 font-semibold">{consultingPatients.length} in progress / awaiting results</span>
+                </span>
+              )}.
               {emergencyCount > 0 && (
                 <span className="text-rose-600 font-semibold ml-1">
                   ({emergencyCount} emergency triage cases require immediate attention)
@@ -89,11 +83,11 @@ export default function DoctorDashboardPage() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={handleCallNext}
-              disabled={waitingPatients.length === 0 || calling}
+              disabled={waitingPatients.length === 0}
               className="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold text-sm shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <PhoneCall className="w-4 h-4 animate-bounce" />
-              <span>{calling ? 'Opening...' : 'Call Next Patient'}</span>
+              <span>Call Next Patient</span>
             </button>
             <Link
               href="/doctor/consultation"

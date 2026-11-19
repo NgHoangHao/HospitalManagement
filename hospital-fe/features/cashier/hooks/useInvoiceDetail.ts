@@ -17,28 +17,48 @@ export const useInvoiceDetail = (invoiceId: string) => {
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
-    const load = useCallback(async () => {
+    const load = useCallback(async (silent = false) => {
         if (!invoiceId) {
-            setLoading(false);
+            if (!silent) setLoading(false);
             return;
         }
-        setLoading(true);
-        setError(null);
+        if (!silent) {
+            setLoading(true);
+            setError(null);
+        }
         try {
             setInvoice(await invoiceService.getById(invoiceId));
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load the invoice');
-            setInvoice(null);
+            if (!silent) {
+                setError(err instanceof Error ? err.message : 'Failed to load the invoice');
+                setInvoice(null);
+            }
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
     }, [invoiceId]);
 
     useEffect(() => {
         // State is only set inside the async callback, never synchronously in this effect.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        void load();
+        void load(false);
     }, [load]);
+
+    // Gently poll while waiting for a bank-transfer QR payment so the cashier sees PAID automatically
+    useEffect(() => {
+        if (
+            !invoice ||
+            invoice.status === 'PAID' ||
+            invoice.status === 'CANCELLED' ||
+            invoice.preferredPaymentMethod !== 'BANK_TRANSFER'
+        ) {
+            return;
+        }
+        const timer = setInterval(() => {
+            void load(true);
+        }, 5_000);
+        return () => clearInterval(timer);
+    }, [invoice, load]);
 
     const confirmCashPayment = useCallback(
         async (payload: PaymentPayload) => {

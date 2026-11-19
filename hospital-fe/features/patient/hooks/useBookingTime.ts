@@ -9,11 +9,18 @@ import { hhmm, toDateKey } from "../data/booking";
 
 const RANGE_DAYS = 60;
 
+function isFutureSlot(startTime: string | undefined, nowMs: number): boolean {
+  if (!startTime) return false;
+  const parsed = new Date(startTime).getTime();
+  return !Number.isNaN(parsed) && parsed > nowMs;
+}
+
 export function useBookingTime() {
   const router = useRouter();
   const { departmentId, departmentName, startTime, setTime } =
     useBookingStore();
-  const [slots, setSlots] = useState<SlotsByDate>({});
+  const [rawSlots, setRawSlots] = useState<SlotsByDate>({});
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [month, setMonth] = useState(() => {
@@ -24,6 +31,12 @@ export function useBookingTime() {
     startTime ? startTime.slice(0, 10) : null
   );
   const [selected, setSelected] = useState<BookingSlot | null>(null);
+
+  // Periodically advance current time so past slots drop off if the tab stays open
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (!departmentId) {
@@ -36,18 +49,20 @@ export function useBookingTime() {
     bookingService
       .getSlots(departmentId, toDateKey(today), toDateKey(end))
       .then((data) => {
-        // Regroup by the slot's own startTime date (map keys may use another format)
+        const now = Date.now();
+        setNowMs(now);
+        // Regroup by the slot's own startTime date and drop slots already in the past
         const grouped: SlotsByDate = {};
         Object.values(data ?? {})
           .flat()
           .forEach((s) => {
-            if (!s?.startTime) return;
+            if (!isFutureSlot(s?.startTime, now)) return;
             const k = s.startTime.slice(0, 10);
             (grouped[k] ||= []).push(s);
           });
-        setSlots(grouped);
+        setRawSlots(grouped);
         const keys = Object.keys(grouped).sort();
-        if (!dateKey && keys.length) {
+        if ((!dateKey || !grouped[dateKey]?.length) && keys.length) {
           setDateKey(keys[0]);
           const [y, m] = keys[0].split("-").map(Number);
           if (y && m) setMonth(new Date(y, m - 1, 1));
@@ -57,6 +72,22 @@ export function useBookingTime() {
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [departmentId]);
+
+  const slots = useMemo<SlotsByDate>(() => {
+    const next: SlotsByDate = {};
+    for (const [k, list] of Object.entries(rawSlots)) {
+      const future = list.filter((s) => isFutureSlot(s.startTime, nowMs));
+      if (future.length > 0) next[k] = future;
+    }
+    return next;
+  }, [rawSlots, nowMs]);
+
+  // Clear selection if the chosen slot has passed while staying on this page
+  useEffect(() => {
+    if (selected && !isFutureSlot(selected.startTime, nowMs)) {
+      setSelected(null);
+    }
+  }, [selected, nowMs]);
 
   // restore previously selected slot
   useEffect(() => {

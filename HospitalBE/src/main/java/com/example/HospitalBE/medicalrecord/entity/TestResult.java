@@ -49,7 +49,7 @@ public class TestResult {
     @Column(length = 1000)
     private String interpretation;
 
-    @Column(name = "test_result_url", nullable = false)
+    @Column(name = "test_result_url")
     private String testResultUrl;
 
     @Column(nullable = false)

@@ -17,6 +17,34 @@ import java.util.UUID;
 public interface InvoiceRepository extends JpaRepository<Invoice, UUID>,
         JpaSpecificationExecutor<Invoice> {
 
+    @Query("SELECT COUNT(i) FROM Invoice i WHERE i.status IN :statuses " +
+            "AND UPPER(COALESCE(i.preferredPaymentMethod, '')) = 'BANK_TRANSFER' " +
+            "AND i.createdAt >= :startOfDay AND i.createdAt < :endOfDay")
+    long countPendingBankTransferInvoicesBetween(
+            @Param("statuses") List<InvoiceStatus> statuses,
+            @Param("startOfDay") LocalDateTime startOfDay,
+            @Param("endOfDay") LocalDateTime endOfDay
+    );
+
+    @Query("SELECT DISTINCT i FROM Invoice i " +
+            "LEFT JOIN FETCH i.patient " +
+            "LEFT JOIN FETCH i.appointment " +
+            "LEFT JOIN FETCH i.details d " +
+            "LEFT JOIN FETCH d.service " +
+            "WHERE i.status IN :statuses " +
+            "AND UPPER(COALESCE(i.preferredPaymentMethod, '')) = 'BANK_TRANSFER' " +
+            "AND i.createdAt >= :startOfDay AND i.createdAt < :endOfDay")
+    List<Invoice> findPendingBankTransferInvoicesBetweenWithDetails(
+            @Param("statuses") List<InvoiceStatus> statuses,
+            @Param("startOfDay") LocalDateTime startOfDay,
+            @Param("endOfDay") LocalDateTime endOfDay
+    );
+
+    @Query("SELECT COALESCE(SUM(i.grandTotal), 0) FROM Invoice i " +
+            "WHERE i.status IN :statuses AND i.patient.userId = :patientId")
+    java.math.BigDecimal sumGrandTotalByStatusInAndPatient(@Param("statuses") List<InvoiceStatus> statuses,
+                                                           @Param("patientId") UUID patientId);
+
     @Query("SELECT COUNT(i) FROM Invoice i WHERE i.status = :status AND i.createdAt >= :startOfDay AND i.createdAt < :endOfDay")
     long countByStatusAndCreatedAtBetween(
             @Param("status") InvoiceStatus status,

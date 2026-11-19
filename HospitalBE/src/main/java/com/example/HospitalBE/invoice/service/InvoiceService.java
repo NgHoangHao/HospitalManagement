@@ -13,8 +13,10 @@ import com.example.HospitalBE.invoice.entity.InvoiceDetail;
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
 import com.example.HospitalBE.invoice.mapper.InvoiceMapper;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
+import com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
+import com.example.HospitalBE.payment.enums.PaymentMethod;
 import com.example.HospitalBE.utils.QRCodeService;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -43,6 +45,7 @@ public class InvoiceService {
     private final InvoiceServiceSupport invoiceServiceSupport;
     private final InvoiceMapper invoiceMapper;
     private final QRCodeService qrCodeService;
+    private final MedicalRecordAccessService accessService;
 
     /**
      * Creates the invoice for a signed visit. Services were already recorded on the
@@ -139,7 +142,32 @@ public class InvoiceService {
     public String generateInvoiceQRCode(UUID invoiceId) {
         Invoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
-        Long amount = invoice.getTotalAmount() != null ? invoice.getTotalAmount().longValue() : 0L;
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_PAID);
+        }
+        if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_CANCELLED);
+        }
+        // Only generate VietQR once the cashier has routed this invoice to BANK_TRANSFER.
+        if (!PaymentMethod.BANK_TRANSFER.name().equalsIgnoreCase(invoice.getPreferredPaymentMethod())) {
+            throw new AppException(ErrorCode.INVOICE_PAYMENT_METHOD_NOT_BANK_TRANSFER);
+        }
+        // Patients may only fetch a QR code for their own invoices.
+        if (accessService.hasAuthority(MedicalRecordAccessService.PATIENT_AUTHORITY)
+                && !accessService.isAdmin()
+                && !accessService.hasAuthority("ROLE_CASHIER")) {
+            UUID ownerId = invoice.getPatient() != null ? invoice.getPatient().getUserId() : null;
+            if (!accessService.currentUserId().equals(ownerId)) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
+        java.math.BigDecimal grandTotal = invoice.getGrandTotal() != null
+                ? invoice.getGrandTotal()
+                : (invoice.getTotalAmount() != null ? invoice.getTotalAmount() : java.math.BigDecimal.ZERO);
+        java.math.BigDecimal paid = invoiceRepository.sumSuccessfulPaymentsForInvoice(invoiceId);
+        java.math.BigDecimal remaining = grandTotal.subtract(paid != null ? paid : java.math.BigDecimal.ZERO)
+                .max(java.math.BigDecimal.ZERO);
+        Long amount = remaining.longValue();
         String addInfo = "HD " + invoiceId.toString().substring(0, 8);
         log.info("Generating QR code for invoice id={}, amount={}", invoiceId, amount);
         return qrCodeService.generateQRCodeDataUrl(amount, addInfo);

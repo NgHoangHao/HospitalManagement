@@ -1,80 +1,94 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect, useCallback } from "react";
+import { useParams } from "next/navigation";
 import { billingService } from "../services/billing.service";
 import { PatientInvoiceDTO } from "../types";
 
+const POLL_INTERVAL_MS = 4_000;
+
 export function useInvoiceQRPayment() {
   const params = useParams();
-  const router = useRouter();
   const invoiceId = params.invoiceId as string;
 
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
-  const [invoiceInfo, setInvoiceInfo] = useState<PatientInvoiceDTO | null>(
-    null
-  );
+  const [invoiceInfo, setInvoiceInfo] = useState<PatientInvoiceDTO | null>(null);
   const [loading, setLoading] = useState(true);
-  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadQrCode() {
-      setLoading(true);
-      setError(null);
+  const loadInvoiceAndQr = useCallback(
+    async (silent = false) => {
+      if (!invoiceId) return;
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       try {
-        if (typeof window !== "undefined") {
-          const cachedInfo = sessionStorage.getItem(
-            `invoice_info_${invoiceId}`
-          );
-          if (cachedInfo) {
-            try {
-              setInvoiceInfo(JSON.parse(cachedInfo));
-            } catch {
-              /* ignore invalid json */
-            }
-          }
+        const detail = await billingService.getMyInvoiceDetail(invoiceId);
+        setInvoiceInfo(detail);
 
-          const cachedQr = sessionStorage.getItem(`invoice_qr_${invoiceId}`);
-          if (cachedQr) {
-            setQrCodeUrl(cachedQr);
-            setLoading(false);
-            return;
-          }
+        const status = (detail.status || "").toUpperCase();
+        if (status === "PAID" || status === "CANCELLED" || status === "AWAITING_CASH") {
+          setQrCodeUrl(null);
+          setError(null);
+          return;
         }
 
-        const url = await billingService.getInvoiceQRCode(invoiceId);
-        setQrCodeUrl(url);
+        if (detail.preferredPaymentMethod !== "BANK_TRANSFER") {
+          setQrCodeUrl(null);
+          setError(null);
+          return;
+        }
+
+        // Only fetch QR if we don't have one yet
+        setQrCodeUrl((current) => current);
+        const cachedQr =
+          typeof window !== "undefined"
+            ? sessionStorage.getItem(`invoice_qr_${invoiceId}`)
+            : null;
+        if (cachedQr) {
+          setQrCodeUrl(cachedQr);
+        } else {
+          const url = await billingService.getInvoiceQRCode(invoiceId);
+          setQrCodeUrl(url);
+          if (typeof window !== "undefined" && url) {
+            sessionStorage.setItem(`invoice_qr_${invoiceId}`, url);
+          }
+        }
+        setError(null);
       } catch (err) {
-        console.error("Failed to fetch invoice QR code:", err);
-        setError("Could not load QR code for this invoice.");
+        if (!silent) {
+          console.error("Failed to fetch invoice QR code:", err);
+          setError("Không thể tải mã QR cho hóa đơn này.");
+        }
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
+      }
+    },
+    [invoiceId]
+  );
+
+  useEffect(() => {
+    if (!invoiceId) return;
+    if (typeof window !== "undefined") {
+      const cachedInfo = sessionStorage.getItem(`invoice_info_${invoiceId}`);
+      if (cachedInfo) {
+        try {
+          setInvoiceInfo(JSON.parse(cachedInfo));
+        } catch {
+          /* ignore */
+        }
       }
     }
+    void loadInvoiceAndQr(false);
+    const timer = setInterval(() => {
+      void loadInvoiceAndQr(true);
+    }, POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [invoiceId, loadInvoiceAndQr]);
 
-    if (invoiceId) {
-      void loadQrCode();
-    }
-  }, [invoiceId]);
-
-  const handleCancelInvoice = async () => {
-    setCancelling(true);
-    try {
-      await billingService.cancelInvoice(invoiceId);
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem(`invoice_qr_${invoiceId}`);
-        sessionStorage.removeItem(`invoice_info_${invoiceId}`);
-      }
-      router.push("/patient/billing");
-    } catch (err) {
-      console.error("Failed to cancel invoice:", err);
-      alert("Failed to cancel the invoice. Please try again.");
-    } finally {
-      setCancelling(false);
-    }
-  };
-
+  const status = (invoiceInfo?.status || "").toUpperCase();
+  const preferredMethod = invoiceInfo?.preferredPaymentMethod ?? null;
   const displayCode =
     invoiceInfo?.invoiceCode ||
     (invoiceId ? `INV-${invoiceId.slice(0, 8).toUpperCase()}` : "—");
@@ -86,13 +100,12 @@ export function useInvoiceQRPayment() {
     invoiceId,
     qrCodeUrl,
     invoiceInfo,
+    status,
+    preferredMethod,
     loading,
-    cancelling,
     error,
     displayCode,
     displayAmount,
     transferContent,
-    handleCancelInvoice,
   };
 }
-

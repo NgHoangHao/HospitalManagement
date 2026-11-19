@@ -92,10 +92,11 @@ public class ServiceRequestService {
             throw new AppException(ErrorCode.MEDICAL_RECORD_NOT_EDITABLE);
         }
         MedicalRecordServiceItem item = orderOne(record, request);
-        medicalRecordRepository.save(record);
+        MedicalRecordServiceItem persisted = serviceRequestRepository.saveAndFlush(item);
+        MedicalRecordServiceItem saved = persisted != null ? persisted : item;
         log.info("Service ordered recordId={}, serviceId={}, requestId={}",
-                recordId, request.getServiceId(), item.getRecordServiceId());
-        return toResponse(item);
+                recordId, request.getServiceId(), saved.getRecordServiceId());
+        return toResponse(saved);
     }
 
     private MedicalRecordServiceItem orderOne(MedicalRecord record, ServiceOrderRequest request) {

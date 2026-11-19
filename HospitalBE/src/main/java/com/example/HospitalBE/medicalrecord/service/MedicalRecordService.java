@@ -388,6 +388,14 @@ public class MedicalRecordService {
         if (record.getStatus() == MedicalRecordStatus.CANCELLED) {
             throw new AppException(ErrorCode.MEDICAL_RECORD_ALREADY_CANCELLED);
         }
+        // Every ordered service must be finished (COMPLETED) or CANCELLED before the doctor
+        // can sign off the medical record and hand the visit over to the cashier.
+        boolean hasIncompleteServices = record.getServices() != null && record.getServices().stream()
+                .anyMatch(item -> item.getStatus() != ServiceRequestStatus.COMPLETED
+                        && item.getStatus() != ServiceRequestStatus.CANCELLED);
+        if (hasIncompleteServices) {
+            throw new AppException(ErrorCode.MEDICAL_RECORD_HAS_INCOMPLETE_SERVICES);
+        }
         String before = snapshotMedicalRecord(record);
         record.setStatus(MedicalRecordStatus.CONFIRMED);
         record.setConfirmedAt(LocalDateTime.now());
@@ -395,7 +403,7 @@ public class MedicalRecordService {
         MedicalRecord saved = medicalRecordRepository.save(record);
         logAudit(saved, RecordAuditAction.CONFIRM, accessService.currentUserId(), null, before);
 
-        // The visit now has a price: generate its invoice from the recorded services.
+        // The visit now has a price: generate its invoice from consultation fee + completed services.
         generateInvoiceIfNeeded(saved);
 
         log.info("Medical record confirmed id={}", recordId);
@@ -403,28 +411,24 @@ public class MedicalRecordService {
     }
 
     /**
-     * Creates the invoice for a confirmed visit once, when the record has at least one
-     * service. Idempotent: an existing invoice for the appointment is reused.
+     * Creates the invoice for a confirmed visit once: includes the department's
+     * consultation service (even when no extra services were ordered) plus every
+     * COMPLETED service request. Idempotent per appointment.
      */
     private void generateInvoiceIfNeeded(MedicalRecord record) {
-        if (record.getServices() == null || record.getServices().isEmpty()) {
-            return;
-        }
-        // Prefer services already marked COMPLETED; if none are completed yet when the doctor
-        // signs off the medical record, bill all non-cancelled ordered services so the patient
-        // receives a PENDING invoice immediately upon confirmation.
-        List<UUID> serviceIds = record.getServices().stream()
-                .filter(MedicalRecordServiceItem::isBillable)
-                .map(s -> s.getService().getServiceId())
-                .toList();
-        if (serviceIds.isEmpty()) {
-            serviceIds = record.getServices().stream()
-                    .filter(s -> s.getStatus() != ServiceRequestStatus.CANCELLED)
+        List<UUID> serviceIds = new ArrayList<>();
+        if (record.getServices() != null) {
+            record.getServices().stream()
+                    .filter(MedicalRecordServiceItem::isBillable)
                     .map(s -> s.getService().getServiceId())
-                    .toList();
+                    .forEach(serviceIds::add);
+        }
+        UUID consultationServiceId = resolveConsultationServiceId(record);
+        if (consultationServiceId != null && !serviceIds.contains(consultationServiceId)) {
+            serviceIds.add(0, consultationServiceId);
         }
         if (serviceIds.isEmpty()) {
-            log.info("No billable services for medical record id={}", record.getRecordId());
+            log.info("No billable or consultation service found for medical record id={}", record.getRecordId());
             return;
         }
         try {
@@ -440,6 +444,43 @@ public class MedicalRecordService {
             log.warn("Invoice could not be generated for medical record id={}: {}",
                     record.getRecordId(), ex.getErrorCode().getMessage());
         }
+    }
+
+    /**
+     * Resolves the active consultation fee service ("Khám ...") of the visit's department
+     * so visits without extra service orders still receive an invoice for the consultation.
+     */
+    private UUID resolveConsultationServiceId(MedicalRecord record) {
+        UUID departmentId = null;
+        if (record.getDoctor() != null && record.getDoctor().getDepartment() != null) {
+            departmentId = record.getDoctor().getDepartment().getDepartmentId();
+        } else if (record.getAppointment() != null
+                && record.getAppointment().getSchedule() != null
+                && record.getAppointment().getSchedule().getDepartment() != null) {
+            departmentId = record.getAppointment().getSchedule().getDepartment().getDepartmentId();
+        }
+
+        List<com.example.HospitalBE.service.entity.Service> candidates = departmentId != null
+                ? serviceRepository.findByDepartment_DepartmentIdAndIsActive(departmentId, true)
+                : List.of();
+        if (candidates == null || candidates.isEmpty()) {
+            candidates = serviceRepository.findByIsActive(true);
+        }
+        if (candidates == null || candidates.isEmpty()) {
+            return null;
+        }
+
+        final List<com.example.HospitalBE.service.entity.Service> resolved = candidates;
+        return resolved.stream()
+                .filter(s -> {
+                    String name = s.getServiceName() != null ? s.getServiceName().toLowerCase(Locale.ROOT) : "";
+                    return name.contains("khám") || name.contains("kham") || name.contains("consultation");
+                })
+                .min(java.util.Comparator.comparing(s -> s.getPrice() != null ? s.getPrice() : BigDecimal.ZERO))
+                .or(() -> resolved.stream()
+                        .min(java.util.Comparator.comparing(s -> s.getPrice() != null ? s.getPrice() : BigDecimal.ZERO)))
+                .map(com.example.HospitalBE.service.entity.Service::getServiceId)
+                .orElse(null);
     }
 
     @Transactional
