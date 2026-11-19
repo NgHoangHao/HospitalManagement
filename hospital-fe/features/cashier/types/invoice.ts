@@ -23,6 +23,7 @@ export interface Invoice {
     paidAmount: string;
     status: InvoiceStatus;
     paymentStatus: PaymentStatus;
+    preferredPaymentMethod: 'CASH' | 'BANK_TRANSFER' | null;
     serviceCount: number;
 }
 

@@ -60,6 +60,26 @@ export const useInvoiceDetail = (invoiceId: string) => {
         [invoiceId]
     );
 
+    const chooseMethod = useCallback(
+        async (method: 'CASH' | 'BANK_TRANSFER') => {
+            setSaving(true);
+            setError(null);
+            try {
+                const updated = await invoiceService.choosePaymentMethod(invoiceId, method);
+                setInvoice(updated);
+                return updated;
+            } catch (err) {
+                const message =
+                    err instanceof Error ? err.message : 'Failed to set the payment method';
+                setError(message);
+                throw new Error(message);
+            } finally {
+                setSaving(false);
+            }
+        },
+        [invoiceId]
+    );
+
     const cancel = useCallback(
         async (reason?: string) => {
             setSaving(true);
@@ -79,5 +99,5 @@ export const useInvoiceDetail = (invoiceId: string) => {
         [invoiceId]
     );
 
-    return { invoice, loading, error, saving, refresh: load, confirmCashPayment, cancel };
+    return { invoice, loading, error, saving, refresh: load, chooseMethod, confirmCashPayment, cancel };
 };
