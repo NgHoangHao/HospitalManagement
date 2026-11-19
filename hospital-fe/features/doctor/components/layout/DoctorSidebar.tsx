@@ -199,7 +199,7 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
         {navItems.map((item) => {
           const isActive =
             pathname === item.href ||
-            (item.href !== '/doctor/dashboard' && pathname.startsWith(item.href));
+            (item.href !== '/doctor' && pathname.startsWith(item.href));
           const Icon = item.icon;
 
           return (
