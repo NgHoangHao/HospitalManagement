@@ -32,7 +32,7 @@ interface DoctorSidebarProps {
 const navItems = [
   {
     label: 'Dashboard',
-    href: '/doctor/dashboard',
+    href: '/doctor',
     icon: LayoutDashboard,
     badge: null,
   },
