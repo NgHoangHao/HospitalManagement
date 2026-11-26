@@ -120,6 +120,24 @@ export function useCompleteService(recordId?: string) {
   });
 }
 
+export function useConfirmCompleteService(recordId?: string) {
+  const invalidate = useInvalidate(recordId);
+  return useMutation({
+    mutationFn: ({
+      requestId,
+      payload,
+    }: {
+      requestId: string;
+      payload?: ServiceCompletePayload;
+    }) => serviceRequestService.confirmComplete(requestId, payload),
+    onSuccess: () => {
+      toast.success("Service confirmed completed");
+      invalidate();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
 export function useHoldService(recordId?: string) {
   const invalidate = useInvalidate(recordId);
   return useMutation({

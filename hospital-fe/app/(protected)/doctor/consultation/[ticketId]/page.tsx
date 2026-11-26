@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { useState, useEffect, useCallback, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Stethoscope,
   Activity,
@@ -26,8 +27,14 @@ import {
 } from 'lucide-react';
 import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
 import { OrderedServicesPanel } from '@/features/medical-record/components/OrderedServicesPanel';
+import { serviceRequestKeys } from '@/features/medical-record/hooks/useServiceRequests';
 import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
+import { serviceRequestService } from '@/features/medical-record/services/serviceRequest.service';
 import { PatientVisitHistory } from '@/features/medical-record/types';
+import {
+  isServicePending,
+  ServiceRequest,
+} from '@/features/medical-record/types/serviceRequest';
 import { serviceService } from '@/features/admin/services/service.service';
 import { catalogService } from '@/features/doctor/services/catalogService';
 import {
@@ -53,6 +60,7 @@ interface HospitalServiceOption {
 export default function DoctorConsultationDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [patient, setPatient] = useState<QueuePatient | null>(null);
   const [activeTab, setActiveTab] = useState<
@@ -93,6 +101,9 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   // Real hospital services (billed on the invoice) and the patient's past visits.
   const [availableServices, setAvailableServices] = useState<HospitalServiceOption[]>([]);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [serviceSearch, setServiceSearch] = useState('');
+  const [orderedRequests, setOrderedRequests] = useState<ServiceRequest[]>([]);
+  const [pendingServiceNotice, setPendingServiceNotice] = useState<string | null>(null);
   const [patientHistory, setPatientHistory] = useState<PatientVisitHistory[]>([]);
   const [historyOpen, setHistoryOpen] = useState(true);
 
@@ -187,6 +198,25 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         if (found.status === 'COMPLETED') {
           setIsCompleted(true);
         }
+        if (found.medicalRecordId) {
+          try {
+            const existingRecord = await medicalRecordService.getById(found.medicalRecordId);
+            if (!cancelled) {
+              const existingIds = (existingRecord.services ?? [])
+                .map((s) => s.serviceId)
+                .filter((id): id is string => Boolean(id));
+              setSelectedServiceIds(existingIds);
+              if (existingRecord.notes) {
+                setDoctorNotes(existingRecord.notes);
+              }
+              if (existingRecord.status === 'CONFIRMED') {
+                setIsCompleted(true);
+              }
+            }
+          } catch {
+            // Keep ticket defaults if draft details cannot be loaded.
+          }
+        }
         if (found.patientId) {
           void loadPatientContext(found.patientId);
         }
@@ -265,6 +295,27 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     setPrescriptions((prev) => prev.filter((p) => p.id !== id));
   };
 
+  const handleOrderedRequestsChange = useCallback((reqs: ServiceRequest[]) => {
+    setOrderedRequests(reqs);
+    const activeIds = Array.from(
+      new Set(
+        reqs
+          .filter((r) => r.status !== 'CANCELLED')
+          .map((r) => r.serviceId)
+          .filter(Boolean)
+      )
+    );
+    setSelectedServiceIds(activeIds);
+    if (reqs.every((r) => !isServicePending(r.status))) {
+      setPendingServiceNotice(null);
+    }
+  }, []);
+
+  const pendingServicesCount = orderedRequests.filter((r) => isServicePending(r.status)).length;
+  const completedServiceIds = new Set(
+    orderedRequests.filter((r) => r.status === 'COMPLETED').map((r) => r.serviceId)
+  );
+
   // Shared payload builder so "Save Draft" and "Sign & Complete" store identical data.
   const buildRecordPayload = () => {
     const orderedLabs = labCatalog.filter((l) => selectedLabIds.includes(l.id));
@@ -290,7 +341,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
       orderedLabs,
       payload: {
         visitDate: new Date().toISOString(),
-        serviceIds: selectedServiceIds.length > 0 ? selectedServiceIds : undefined,
+        serviceIds: selectedServiceIds,
         symptoms: [chiefComplaint, symptomsHistory].filter(Boolean).join('\n\n') || undefined,
         clinicalFindings: [physicalExam, vitalsSummary].filter(Boolean).join('\n\n') || undefined,
         diagnosis:
@@ -314,19 +365,61 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     };
   };
 
-  // Complete Session: the medical record is persisted first, then the visit is signed off.
+  // Complete Session: updates or creates the draft, verifies all services are confirmed, then signs.
   const handleCompleteConsultation = async () => {
     if (!patient) return;
 
-    const { orderedLabs, payload } = buildRecordPayload();
+    const { payload } = buildRecordPayload();
 
     setRecordError(null);
+    setPendingServiceNotice(null);
     setSavingRecord(true);
     try {
-      const record = await medicalRecordService.create({
-        appointmentId: patient.ticketId,
-        ...payload,
+      // If the doctor selected services on a brand-new consultation without saving draft first,
+      // save the draft now so the doctor can confirm each service as completed before signing.
+      if (!existingRecordId && selectedServiceIds.length > 0) {
+        const created = await medicalRecordService.create({
+          appointmentId: patient.ticketId,
+          ...payload,
+        });
+        setExistingRecordId(created.recordId);
+        setExistingRecordCode(created.recordCode ?? null);
+        setDraftSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        await queryClient.invalidateQueries({
+          queryKey: serviceRequestKeys.byRecord(created.recordId),
+        });
+        setPendingServiceNotice(
+          `Selected services have been ordered on draft ${
+            created.recordCode ?? created.recordId.slice(0, 8)
+          }. Please click "Confirm completed" on each service below once the patient finishes it, then press Sign & Complete Visit.`
+        );
+        return;
+      }
+
+      const record = existingRecordId
+        ? await medicalRecordService.update(existingRecordId, payload)
+        : await medicalRecordService.create({
+            appointmentId: patient.ticketId,
+            ...payload,
+          });
+
+      if (!existingRecordId) {
+        setExistingRecordId(record.recordId);
+        setExistingRecordCode(record.recordCode ?? null);
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: serviceRequestKeys.byRecord(record.recordId),
       });
+
+      const latestRequests = await serviceRequestService.getByRecord(record.recordId);
+      setOrderedRequests(latestRequests);
+      if (latestRequests.some((r) => isServicePending(r.status))) {
+        setPendingServiceNotice(
+          'Please confirm completed (or cancel) all ordered services in the "Services ordered" panel below before signing & completing the visit.'
+        );
+        return;
+      }
 
       // Prescriptions go through the dedicated prescription API (owned by the medical
       // record module), not through the record payload.
@@ -344,39 +437,33 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             })),
           });
         } catch (error) {
-          setRecordError(
-            `Medical record saved, but the prescription could not be stored: ${
-              error instanceof Error ? error.message : "unknown error"
-            }`
-          );
+          const msg = error instanceof Error ? error.message : 'unknown error';
+          if (!msg.toLowerCase().includes('already exists')) {
+            setRecordError(`Medical record saved, but the prescription could not be stored: ${msg}`);
+          }
         }
       }
 
-      // Signing the visit also confirms the record, so the doctor does not have to open
-      // Medical Records and confirm it a second time.
-      // This step also generates the invoice, so a failure must stop the flow: closing the
-      // appointment without a signed record would leave a finished visit without billing.
+      // Signing the visit also confirms the record and generates the invoice.
       let signedRecord = record;
       try {
         signedRecord = await medicalRecordService.confirm(record.recordId);
       } catch (error) {
         setRecordError(
           `Sign failed, the visit was NOT closed: ${
-            error instanceof Error ? error.message : "unknown error"
+            error instanceof Error ? error.message : 'unknown error'
           }. The record is still a draft; fix the problem and press Sign again.`
         );
-        setSavingRecord(false);
         return;
       }
 
-      // Last step: move the appointment to COMPLETED so it leaves the queue. The record and
-      // its invoice already exist, so a failure here is only a warning; pressing again is safe.
+      // Last step: move the appointment to COMPLETED so it leaves the queue.
       try {
         await doctorQueueService.completeAppointment(patient.ticketId);
       } catch (error) {
         setRecordError(
           `Record signed and invoice created, but the queue could not be updated: ${
-            error instanceof Error ? error.message : "unknown error"
+            error instanceof Error ? error.message : 'unknown error'
           }. Press Sign & Complete again to retry.`
         );
       }
@@ -395,18 +482,19 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   };
 
   /**
-   * Save Draft: stores the record with status DRAFT so the doctor can leave the page,
-   * look at lab results and come back. The appointment stays BOOKED in the queue and no
-   * invoice is created, because nothing has been signed yet.
+   * Save Draft: stores the record with status DRAFT so the doctor can order services,
+   * confirm them as the patient finishes them, and come back to sign later.
    */
   const handleSaveDraft = async () => {
     if (!patient) return;
 
     setRecordError(null);
+    setPendingServiceNotice(null);
     setSavingRecord(true);
     try {
       const { payload } = buildRecordPayload();
 
+      let targetRecordId = existingRecordId;
       if (existingRecordId) {
         await medicalRecordService.update(existingRecordId, payload);
       } else {
@@ -414,14 +502,21 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
           appointmentId: patient.ticketId,
           ...payload,
         });
+        targetRecordId = created.recordId;
         setExistingRecordId(created.recordId);
         setExistingRecordCode(created.recordCode ?? null);
+      }
+
+      if (targetRecordId) {
+        await queryClient.invalidateQueries({
+          queryKey: serviceRequestKeys.byRecord(targetRecordId),
+        });
       }
 
       setDraftSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     } catch (error) {
       setRecordError(
-        `Could not save the draft: ${error instanceof Error ? error.message : "unknown error"}`
+        `Could not save the draft: ${error instanceof Error ? error.message : 'unknown error'}`
       );
     } finally {
       setSavingRecord(false);
@@ -490,11 +585,22 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
           </button>
           <button
             onClick={handleCompleteConsultation}
-            disabled={savingRecord || isCompleted}
+            disabled={savingRecord || isCompleted || (Boolean(existingRecordId) && pendingServicesCount > 0)}
+            title={
+              existingRecordId && pendingServicesCount > 0
+                ? 'Please confirm completed or cancel all ordered services below before signing'
+                : undefined
+            }
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-900/30 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{savingRecord ? 'Saving medical record...' : 'Sign & Complete Visit'}</span>
+            <span>
+              {savingRecord
+                ? 'Saving medical record...'
+                : existingRecordId && pendingServicesCount > 0
+                ? `Awaiting ${pendingServicesCount} Service(s)`
+                : 'Sign & Complete Visit'}
+            </span>
           </button>
         </div>
       </div>
@@ -504,6 +610,13 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
           Draft saved at {draftSavedAt}. The appointment stays in the queue and no invoice has
           been created yet — press <strong>Sign &amp; Complete Visit</strong> when the visit is
           finished.
+        </div>
+      )}
+
+      {pendingServiceNotice && !isCompleted && (
+        <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-900 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+          <span>{pendingServiceNotice}</span>
         </div>
       )}
 
@@ -591,55 +704,100 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         </section>
       )}
 
-      {/* Billable services performed in this visit */}      {availableServices.length > 0 && !isCompleted && (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-          <h3 className="text-sm font-bold text-foreground">
-            Services performed ({selectedServiceIds.length})
-          </h3>
-          <p className="mb-3 text-[11px] text-muted-foreground">
-            Selected services are recorded on the medical record and billed on the invoice.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {availableServices.map((service) => {
-              const checked = selectedServiceIds.includes(service.serviceId);
-              return (
-                <label
-                  key={service.serviceId}
-                  className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-                    checked ? 'border-teal-400 bg-teal-50' : 'border-border'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setSelectedServiceIds((prev) =>
-                          prev.includes(service.serviceId)
-                            ? prev.filter((id) => id !== service.serviceId)
-                            : [...prev, service.serviceId]
-                        )
-                      }
-                    />
-                    {service.serviceName}
-                  </span>
-                  <span className="font-semibold text-muted-foreground">
-                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                      service.price
-                    )}
-                  </span>
-                </label>
-              );
-            })}
+      {/* Billable services performed in this visit */}
+      {availableServices.length > 0 && !isCompleted && (
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-foreground">
+                Hospital services for this visit ({selectedServiceIds.length})
+              </h3>
+              <p className="text-[11px] text-muted-foreground">
+                Select services and click <strong>Save Selected Services</strong>, then confirm each
+                service below once the patient finishes it.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={savingRecord}
+              className="flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{existingRecordId ? 'Update Selected Services' : 'Save Selected Services'}</span>
+            </button>
+          </div>
+
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={serviceSearch}
+              onChange={(e) => setServiceSearch(e.target.value)}
+              placeholder="Filter hospital services by name..."
+              className="w-full rounded-xl border border-border bg-background py-2 pl-8 pr-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2 max-h-64 overflow-y-auto pr-1">
+            {availableServices
+              .filter((service) =>
+                serviceSearch.trim().length === 0
+                  ? true
+                  : service.serviceName.toLowerCase().includes(serviceSearch.trim().toLowerCase())
+              )
+              .map((service) => {
+                const checked = selectedServiceIds.includes(service.serviceId);
+                const alreadyCompleted = completedServiceIds.has(service.serviceId);
+                return (
+                  <label
+                    key={service.serviceId}
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                      alreadyCompleted
+                        ? 'border-emerald-300 bg-emerald-50'
+                        : checked
+                        ? 'border-teal-400 bg-teal-50'
+                        : 'border-border'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={alreadyCompleted}
+                        onChange={() =>
+                          setSelectedServiceIds((prev) =>
+                            prev.includes(service.serviceId)
+                              ? prev.filter((id) => id !== service.serviceId)
+                              : [...prev, service.serviceId]
+                          )
+                        }
+                      />
+                      <span>{service.serviceName}</span>
+                      {alreadyCompleted && (
+                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          Completed
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-semibold text-muted-foreground shrink-0">
+                      {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                        service.price
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
           </div>
         </section>
       )}
 
-      {/* Services ordered for this visit, with room queue status and results */}
+      {/* Services ordered for this visit, with doctor confirmation controls */}
       {existingRecordId && (
         <OrderedServicesPanel
           recordId={existingRecordId}
-          recordStatus={isCompleted ? "CONFIRMED" : "DRAFT"}
+          recordStatus={isCompleted ? 'CONFIRMED' : 'DRAFT'}
+          onRequestsChange={handleOrderedRequestsChange}
         />
       )}
 

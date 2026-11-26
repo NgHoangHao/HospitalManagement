@@ -100,6 +100,7 @@ public enum ErrorCode {
     MEDICAL_RECORD_NOT_EDITABLE(HttpStatus.BAD_REQUEST, "Medical record can only be updated while in DRAFT status"),
     MEDICAL_RECORD_ALREADY_CONFIRMED(HttpStatus.BAD_REQUEST, "Medical record is already confirmed"),
     MEDICAL_RECORD_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "Medical record is already cancelled"),
+    MEDICAL_RECORD_SERVICES_NOT_COMPLETED(HttpStatus.BAD_REQUEST, "All ordered services must be confirmed completed or cancelled before signing the medical record"),
     MEDICAL_RECORD_DOCTOR_REQUIRED(HttpStatus.BAD_REQUEST, "Doctor is required when no appointment is provided"),
     MEDICAL_RECORD_PATIENT_REQUIRED(HttpStatus.BAD_REQUEST, "Patient is required when no appointment is provided"),
     MEDICAL_RECORD_DOCTOR_MISMATCH(HttpStatus.FORBIDDEN, "Doctor can only create medical records assigned to themselves"),

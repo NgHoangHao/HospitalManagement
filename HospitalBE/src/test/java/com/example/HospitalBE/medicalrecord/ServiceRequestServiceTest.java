@@ -433,5 +433,63 @@ class ServiceRequestServiceTest {
                     () -> serviceRequestService.start(REQUEST_ID));
             assertEquals(ErrorCode.SERVICE_REQUEST_NOT_FOUND, ex.getErrorCode());
         }
+
+        @Test
+        @DisplayName("doctor can confirm-complete directly from ORDERED or QUEUED")
+        void doctorConfirmCompleteFromOrderedAndQueued() {
+            MedicalRecordServiceItem ordered = persistedRequest(ServiceRequestStatus.ORDERED);
+            ordered.setRoom(null);
+
+            ServiceActionRequest action = new ServiceActionRequest();
+            action.setCompletionNotes("Patient finished ECG");
+
+            ServiceRequestResponse response = serviceRequestService.confirmComplete(REQUEST_ID, action);
+
+            assertEquals(ServiceRequestStatus.COMPLETED, response.getStatus());
+            assertEquals("Patient finished ECG", response.getCompletionNotes());
+            assertNotNull(response.getStartedAt());
+            assertNotNull(response.getCompletedAt());
+            assertTrue(response.isBillable());
+        }
+
+        @Test
+        @DisplayName("foreign doctor cannot confirm-complete another doctor's service request")
+        void doctorConfirmCompleteDeniedForOtherDoctor() {
+            persistedRequest(ServiceRequestStatus.QUEUED);
+            doThrow(new AppException(ErrorCode.RECORD_ACCESS_DENIED))
+                    .when(accessService).requireManageAccess(record);
+
+            AppException ex = assertThrows(AppException.class,
+                    () -> serviceRequestService.confirmComplete(REQUEST_ID, null));
+            assertEquals(ErrorCode.RECORD_ACCESS_DENIED, ex.getErrorCode());
+        }
+
+        @Test
+        @DisplayName("syncServices avoids duplicates on repeated draft saves and cancels unchecked services")
+        void syncServicesDeduplicatesAndCancelsRemoved() {
+            UUID service2Id = UUID.randomUUID();
+            Service service2 = Service.builder()
+                    .serviceId(service2Id)
+                    .serviceName("Chest X-Ray")
+                    .price(new BigDecimal("250000.00"))
+                    .isActive(true)
+                    .build();
+            when(serviceRepository.findById(service2Id)).thenReturn(Optional.of(service2));
+
+            serviceRequestService.syncServices(record, List.of(SERVICE_ID, service2Id));
+            assertEquals(2, record.getServices().size());
+
+            // Saving draft again with the same two services must not duplicate rows.
+            serviceRequestService.syncServices(record, List.of(SERVICE_ID, service2Id));
+            assertEquals(2, record.getServices().size());
+
+            // Unchecking service2 cancels it while keeping SERVICE_ID active.
+            serviceRequestService.syncServices(record, List.of(SERVICE_ID));
+            assertEquals(2, record.getServices().size());
+            long activeCount = record.getServices().stream()
+                    .filter(s -> s.getStatus() != ServiceRequestStatus.CANCELLED)
+                    .count();
+            assertEquals(1L, activeCount);
+        }
     }
 }

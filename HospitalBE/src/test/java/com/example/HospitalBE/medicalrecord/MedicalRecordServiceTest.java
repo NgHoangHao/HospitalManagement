@@ -89,6 +89,7 @@ class MedicalRecordServiceTest {
     @Mock private com.example.HospitalBE.service.repository.ServiceRepository serviceRepository;
     @Mock private com.example.HospitalBE.invoice.repository.InvoiceRepository invoiceRepository;
     @Mock private com.example.HospitalBE.invoice.service.InvoiceService invoiceService;
+    @Mock private com.example.HospitalBE.medicalrecord.service.ServiceRequestService serviceRequestService;
     @Mock private MedicalRecordAccessService accessService;
 
     @Spy private MedicalRecordMapper medicalRecordMapper = Mappers.getMapper(MedicalRecordMapper.class);
@@ -641,6 +642,23 @@ class MedicalRecordServiceTest {
 
             AppException ex = assertThrows(AppException.class, () -> medicalRecordService.confirm(RECORD_ID));
             assertEquals(ErrorCode.MEDICAL_RECORD_ALREADY_CANCELLED, ex.getErrorCode());
+        }
+
+        @Test
+        @DisplayName("confirm is blocked while any ordered service is not yet completed or cancelled")
+        void confirmBlockedWhenPendingServicesExist() {
+            MedicalRecord record = persistedRecord(MedicalRecordStatus.DRAFT);
+            com.example.HospitalBE.medicalrecord.entity.MedicalRecordServiceItem pending =
+                    com.example.HospitalBE.medicalrecord.entity.MedicalRecordServiceItem.builder()
+                            .recordServiceId(UUID.randomUUID())
+                            .medicalRecord(record)
+                            .status(com.example.HospitalBE.medicalrecord.enums.ServiceRequestStatus.QUEUED)
+                            .build();
+            record.setServices(new ArrayList<>(List.of(pending)));
+            when(medicalRecordRepository.findDetailById(RECORD_ID)).thenReturn(Optional.of(record));
+
+            AppException ex = assertThrows(AppException.class, () -> medicalRecordService.confirm(RECORD_ID));
+            assertEquals(ErrorCode.MEDICAL_RECORD_SERVICES_NOT_COMPLETED, ex.getErrorCode());
         }
 
         @Test

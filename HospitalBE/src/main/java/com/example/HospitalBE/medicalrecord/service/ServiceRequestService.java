@@ -82,6 +82,53 @@ public class ServiceRequestService {
         return created;
     }
 
+    /**
+     * Synchronizes the selected serviceIds on a DRAFT medical record without duplicating
+     * already ordered/completed services, and cancels unperformed services that the doctor
+     * unchecked.
+     */
+    @Transactional
+    public List<MedicalRecordServiceItem> syncServices(MedicalRecord record, List<UUID> serviceIds) {
+        if (serviceIds == null) {
+            return List.of();
+        }
+        java.util.Set<UUID> desired = new java.util.LinkedHashSet<>();
+        for (UUID id : serviceIds) {
+            if (id != null) {
+                desired.add(id);
+            }
+        }
+        if (record.getServices() == null) {
+            record.setServices(new ArrayList<>());
+        }
+
+        java.util.Set<UUID> existingActiveOrCompleted = new java.util.HashSet<>();
+        for (MedicalRecordServiceItem item : record.getServices()) {
+            if (item.getStatus() == ServiceRequestStatus.CANCELLED) {
+                continue;
+            }
+            UUID itemServiceId = item.getService() != null ? item.getService().getServiceId() : null;
+            if (itemServiceId == null || !desired.contains(itemServiceId)) {
+                if (!item.getStatus().isFinal()) {
+                    item.transitionTo(ServiceRequestStatus.CANCELLED);
+                    item.setCancelReason("Removed by doctor during consultation");
+                }
+            } else {
+                existingActiveOrCompleted.add(itemServiceId);
+            }
+        }
+
+        List<MedicalRecordServiceItem> created = new ArrayList<>();
+        for (UUID serviceId : desired) {
+            if (!existingActiveOrCompleted.contains(serviceId)) {
+                ServiceOrderRequest order = new ServiceOrderRequest();
+                order.setServiceId(serviceId);
+                created.add(orderOne(record, order));
+            }
+        }
+        return created;
+    }
+
     /** Order one more service on a record that is still editable. */
     @Transactional
     public ServiceRequestResponse order(UUID recordId, ServiceOrderRequest request) {
@@ -265,6 +312,56 @@ public class ServiceRequestService {
 
         MedicalRecordServiceItem saved = serviceRequestRepository.save(item);
         log.info("Service request {} completed", requestId);
+        return toResponse(saved);
+    }
+
+    /**
+     * Direct confirmation by the responsible doctor (or admin) that the patient has
+     * finished this service, advancing through any intermediate queue states safely.
+     */
+    @Transactional
+    public ServiceRequestResponse confirmComplete(UUID requestId, ServiceActionRequest request) {
+        MedicalRecordServiceItem item = requireRequest(requestId);
+        accessService.requireManageAccess(item.getMedicalRecord());
+        if (item.getStatus().isFinal()) {
+            throw new AppException(ErrorCode.SERVICE_REQUEST_INVALID_TRANSITION);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (item.getStatus() == ServiceRequestStatus.ORDERED) {
+            if (item.getRoom() == null && item.getService() != null) {
+                findAvailableRoom(item.getService()).ifPresent(room -> {
+                    item.setRoom(room);
+                    item.setAssignedAt(now);
+                });
+            }
+            item.transitionTo(ServiceRequestStatus.QUEUED);
+        }
+        if (item.getStatus() == ServiceRequestStatus.ON_HOLD) {
+            item.setHoldReason(null);
+            item.transitionTo(ServiceRequestStatus.IN_PROGRESS);
+        }
+        if (item.getStatus() == ServiceRequestStatus.QUEUED) {
+            item.transitionTo(ServiceRequestStatus.IN_PROGRESS);
+        }
+        if (item.getStartedAt() == null) {
+            item.setStartedAt(now);
+        }
+
+        item.transitionTo(ServiceRequestStatus.COMPLETED);
+        item.setCompletedAt(now);
+        item.setPerformedBy(accessService.currentUserId());
+        if (request != null && request.getCompletionNotes() != null && !request.getCompletionNotes().isBlank()) {
+            item.setCompletionNotes(request.getCompletionNotes().trim());
+        }
+
+        if (request != null && request.hasTestResult()) {
+            TestResult result = createTestResult(item, request);
+            item.setTestResultId(result.getTestResultId());
+        }
+
+        MedicalRecordServiceItem saved = serviceRequestRepository.save(item);
+        log.info("Service request {} confirmed completed by doctor {}", requestId, item.getPerformedBy());
         return toResponse(saved);
     }
 

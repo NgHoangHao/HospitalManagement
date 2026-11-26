@@ -86,12 +86,20 @@ public class ServiceRequestController {
                 serviceRequestService.getUnassigned());
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
+    @PreAuthorize("hasAnyRole('DOCTOR','ADMIN','DEPARTMENT_MANAGER')")
     @PostMapping("/{id}/assign")
     public ApiResponse<ServiceRequestResponse> assignRoom(@PathVariable UUID id,
                                                           @Valid @RequestBody AssignServiceRoomRequest request) {
         return ApiResponse.success(HttpStatus.OK.value(), "Service request assigned successfully",
                 serviceRequestService.assignRoom(id, request.getRoomId()));
+    }
+
+    @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
+    @PostMapping("/{id}/confirm-complete")
+    public ApiResponse<ServiceRequestResponse> confirmComplete(@PathVariable UUID id,
+                                                               @Valid @RequestBody(required = false) ServiceActionRequest request) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Service confirmed completed successfully",
+                serviceRequestService.confirmComplete(id, request));
     }
 
     @PreAuthorize("hasAnyRole('DOCTOR','ADMIN','DEPARTMENT_MANAGER')")

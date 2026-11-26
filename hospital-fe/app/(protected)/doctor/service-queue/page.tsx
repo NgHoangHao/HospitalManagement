@@ -9,6 +9,7 @@ import { roomService } from "@/features/admin/services/room.service";
 import {
   useCancelService,
   useCompleteService,
+  useConfirmCompleteService,
   useHoldService,
   useResumeService,
   useRoomWork,
@@ -51,6 +52,7 @@ export default function ServiceRoomQueuePage() {
 
   const startMutation = useStartService();
   const completeMutation = useCompleteService();
+  const confirmCompleteMutation = useConfirmCompleteService();
   const holdMutation = useHoldService();
   const resumeMutation = useResumeService();
   const cancelMutation = useCancelService();
@@ -66,6 +68,13 @@ export default function ServiceRoomQueuePage() {
       ""
     );
     if (notes === null) return;
+    if (request.status === "QUEUED" || request.status === "ORDERED") {
+      confirmCompleteMutation.mutate({
+        requestId: request.recordServiceId,
+        payload: { completionNotes: notes.trim() || undefined },
+      });
+      return;
+    }
     completeMutation.mutate({
       requestId: request.recordServiceId,
       payload: { completionNotes: notes.trim() || undefined },
@@ -87,6 +96,7 @@ export default function ServiceRoomQueuePage() {
   const busy =
     startMutation.isPending ||
     completeMutation.isPending ||
+    confirmCompleteMutation.isPending ||
     holdMutation.isPending ||
     resumeMutation.isPending ||
     cancelMutation.isPending;
@@ -205,6 +215,14 @@ export default function ServiceRoomQueuePage() {
                       onClick={() => startMutation.mutate(request.recordServiceId)}
                     >
                       <Play /> Call in
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      className="bg-emerald-600 text-white hover:bg-emerald-500"
+                      onClick={() => complete(request)}
+                    >
+                      <CheckCircle2 /> Confirm completed
                     </Button>
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => hold(request)}>
                       <Pause /> Hold

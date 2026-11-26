@@ -92,6 +92,10 @@ export interface MedicalRecord extends MedicalRecordSummary {
   confirmedAt: string | null;
   confirmedBy: string | null;
   cancelledBy: string | null;
+  invoiceId?: string | null;
+  invoiceCode?: string | null;
+  services?: MedicalRecordServiceEntry[];
+  prescriptions?: PrescriptionEntry[];
   testResults: TestResult[];
   history: MedicalRecordHistoryEntry[];
 }

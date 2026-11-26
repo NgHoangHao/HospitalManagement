@@ -142,6 +142,21 @@ export const serviceRequestService = {
     }
   },
 
+  async confirmComplete(
+    requestId: string,
+    payload: ServiceCompletePayload = {}
+  ): Promise<ServiceRequest> {
+    try {
+      const res = await api.post<ApiResponse<ServiceRequest>>(
+        `/service-requests/${encodeURIComponent(requestId)}/confirm-complete`,
+        payload
+      );
+      return res.data.data;
+    } catch (error) {
+      throw new Error(extractApiError(error, "Failed to confirm service completion"));
+    }
+  },
+
   async hold(requestId: string, reason: string): Promise<ServiceRequest> {
     try {
       const res = await api.post<ApiResponse<ServiceRequest>>(

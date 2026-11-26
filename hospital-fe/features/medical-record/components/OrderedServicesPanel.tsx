@@ -1,25 +1,33 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ban, CheckCircle2, Loader2, Play, Plus, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { serviceService } from "@/features/admin/services/service.service";
 import { HospitalService } from "@/features/admin/types/service";
 import { useQuery } from "@tanstack/react-query";
-import { useOrderService, useServiceRequests } from "../hooks/useServiceRequests";
 import {
-  ACTIVE_SERVICE_STATUSES,
+  useCancelService,
+  useConfirmCompleteService,
+  useOrderService,
+  useServiceRequests,
+} from "../hooks/useServiceRequests";
+import {
+  isServicePending,
   SERVICE_REQUEST_STATUS_LABEL,
   SERVICE_REQUEST_STATUS_STYLE,
   ServiceRequest,
   ServiceRequestStatus,
 } from "../types/serviceRequest";
 
+const EMPTY_REQUESTS: ServiceRequest[] = [];
+
 interface OrderedServicesPanelProps {
   recordId: string;
   recordStatus: "DRAFT" | "CONFIRMED" | "CANCELLED";
   readOnly?: boolean;
+  onRequestsChange?: (requests: ServiceRequest[]) => void;
 }
 
 function formatMoney(value: number | null | undefined): string {
@@ -56,15 +64,28 @@ export function OrderedServicesPanel({
   recordId,
   recordStatus,
   readOnly = false,
+  onRequestsChange,
 }: OrderedServicesPanelProps) {
-  const { data: requests = [], isLoading } = useServiceRequests(recordId);
+  const { data, isLoading } = useServiceRequests(recordId);
+  const requests = data ?? EMPTY_REQUESTS;
   const orderMutation = useOrderService(recordId);
+  const confirmCompleteMutation = useConfirmCompleteService(recordId);
+  const cancelMutation = useCancelService(recordId);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<HospitalService | null>(null);
   const [reason, setReason] = useState("");
   const [instructions, setInstructions] = useState("");
+
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [completionNotes, setCompletionNotes] = useState("");
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+
+  useEffect(() => {
+    onRequestsChange?.(requests);
+  }, [requests, onRequestsChange]);
 
   const { data: catalog = [] } = useQuery({
     queryKey: ["services", "catalog"],
@@ -291,16 +312,149 @@ export function OrderedServicesPanel({
                   Cancelled{request.cancelReason ? `: ${request.cancelReason}` : ""} — not billed
                 </p>
               )}
+
+              {!readOnly && recordStatus !== "CANCELLED" && isServicePending(request.status) && (
+                <div className="mt-3 space-y-2 border-t border-border/70 pt-2.5">
+                  {confirmingId === request.recordServiceId ? (
+                    <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5">
+                      <label className="block text-[11px] font-semibold text-emerald-900">
+                        Completion / result notes (optional)
+                        <input
+                          value={completionNotes}
+                          onChange={(e) => setCompletionNotes(e.target.value)}
+                          maxLength={2000}
+                          placeholder="e.g. Patient completed service, normal findings..."
+                          className="mt-1 w-full rounded-lg border border-emerald-300 bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        />
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          disabled={confirmCompleteMutation.isPending}
+                          className="bg-emerald-600 text-white hover:bg-emerald-500"
+                          onClick={() =>
+                            confirmCompleteMutation.mutate(
+                              {
+                                requestId: request.recordServiceId,
+                                payload: {
+                                  completionNotes: completionNotes.trim() || undefined,
+                                },
+                              },
+                              {
+                                onSuccess: () => {
+                                  setConfirmingId(null);
+                                  setCompletionNotes("");
+                                },
+                              }
+                            )
+                          }
+                        >
+                          {confirmCompleteMutation.isPending ? (
+                            <Loader2 className="animate-spin" />
+                          ) : (
+                            <CheckCircle2 />
+                          )}
+                          Confirm done
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={confirmCompleteMutation.isPending}
+                          onClick={() => {
+                            setConfirmingId(null);
+                            setCompletionNotes("");
+                          }}
+                        >
+                          Close
+                        </Button>
+                      </div>
+                    </div>
+                  ) : cancellingId === request.recordServiceId ? (
+                    <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/60 p-2.5">
+                      <label className="block text-[11px] font-semibold text-rose-900">
+                        Cancellation reason
+                        <input
+                          value={cancelReason}
+                          onChange={(e) => setCancelReason(e.target.value)}
+                          maxLength={500}
+                          placeholder="Reason for cancelling this service"
+                          className="mt-1 w-full rounded-lg border border-rose-300 bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-rose-500/20"
+                        />
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={cancelMutation.isPending || !cancelReason.trim()}
+                          onClick={() =>
+                            cancelMutation.mutate(
+                              {
+                                requestId: request.recordServiceId,
+                                reason: cancelReason.trim(),
+                              },
+                              {
+                                onSuccess: () => {
+                                  setCancellingId(null);
+                                  setCancelReason("");
+                                },
+                              }
+                            )
+                          }
+                        >
+                          {cancelMutation.isPending ? <Loader2 className="animate-spin" /> : <Ban />}
+                          Confirm cancel
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={cancelMutation.isPending}
+                          onClick={() => {
+                            setCancellingId(null);
+                            setCancelReason("");
+                          }}
+                        >
+                          Close
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        className="bg-emerald-600 text-white hover:bg-emerald-500"
+                        onClick={() => {
+                          setConfirmingId(request.recordServiceId);
+                          setCompletionNotes("");
+                          setCancellingId(null);
+                        }}
+                      >
+                        <CheckCircle2 /> Confirm completed
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setCancellingId(request.recordServiceId);
+                          setCancelReason("Cancelled by doctor");
+                          setConfirmingId(null);
+                        }}
+                      >
+                        <Ban /> Cancel service
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ol>
       )}
 
-      {requests.some((request) => ACTIVE_SERVICE_STATUSES.includes(request.status)) &&
+      {requests.some((request) => isServicePending(request.status)) &&
         recordStatus === "DRAFT" && (
           <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-            Some services are still in progress. Signing the record now bills only the
-            completed ones; the rest stay in the room queue.
+            Please confirm completed (or cancel) all ordered services above once the patient
+            finishes them before signing &amp; completing the visit.
           </p>
         )}
     </section>

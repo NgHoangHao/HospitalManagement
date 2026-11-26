@@ -366,15 +366,7 @@ public class MedicalRecordService {
         if (serviceIds == null) {
             return;
         }
-        List<ServiceOrderRequest> orders = new ArrayList<>();
-        for (UUID serviceId : serviceIds) {
-            ServiceOrderRequest order = new ServiceOrderRequest();
-            order.setServiceId(serviceId);
-            orders.add(order);
-        }
-        // Delegated to ServiceRequestService so the request gets its status, room and
-        // price snapshot exactly like a service ordered later during the visit.
-        serviceRequestService.orderServices(record, orders);
+        serviceRequestService.syncServices(record, serviceIds);
     }
 
 
@@ -387,6 +379,13 @@ public class MedicalRecordService {
         }
         if (record.getStatus() == MedicalRecordStatus.CANCELLED) {
             throw new AppException(ErrorCode.MEDICAL_RECORD_ALREADY_CANCELLED);
+        }
+        if (record.getServices() != null) {
+            boolean hasPendingServices = record.getServices().stream()
+                    .anyMatch(item -> item.getStatus() != null && !item.getStatus().isFinal());
+            if (hasPendingServices) {
+                throw new AppException(ErrorCode.MEDICAL_RECORD_SERVICES_NOT_COMPLETED);
+            }
         }
         String before = snapshotMedicalRecord(record);
         record.setStatus(MedicalRecordStatus.CONFIRMED);
@@ -556,6 +555,9 @@ public class MedicalRecordService {
             return entries;
         }
         for (MedicalRecordServiceItem item : record.getServices()) {
+            if (item.getStatus() == ServiceRequestStatus.CANCELLED) {
+                continue;
+            }
             PatientVisitHistoryResponse.ServiceEntry entry = new PatientVisitHistoryResponse.ServiceEntry();
             entry.setServiceId(item.getService() != null ? item.getService().getServiceId() : null);
             entry.setServiceName(item.getService() != null ? item.getService().getServiceName() : null);

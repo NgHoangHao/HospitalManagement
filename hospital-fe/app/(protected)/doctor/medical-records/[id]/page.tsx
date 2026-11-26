@@ -18,7 +18,9 @@ import { Button } from "@/components/ui/button";
 import { MedicalRecordStatusBadge } from "@/features/medical-record/components/MedicalRecordStatusBadge";
 import { MedicalRecordFormModal } from "@/features/medical-record/components/MedicalRecordFormModal";
 import { CancelReasonDialog } from "@/features/medical-record/components/CancelReasonDialog";
+import { OrderedServicesPanel } from "@/features/medical-record/components/OrderedServicesPanel";
 import { TestResultPanel } from "@/features/medical-record/components/TestResultPanel";
+import { isServicePending } from "@/features/medical-record/types/serviceRequest";
 import {
   useCancelMedicalRecord,
   useConfirmMedicalRecord,
@@ -55,6 +57,7 @@ export default function DoctorMedicalRecordDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [pendingServicesCount, setPendingServicesCount] = useState(0);
 
   if (isLoading) {
     return (
@@ -96,11 +99,16 @@ export default function DoctorMedicalRecordDetailPage() {
             <Button
               size="sm"
               variant="secondary"
-              disabled={confirmMutation.isPending}
+              disabled={confirmMutation.isPending || pendingServicesCount > 0}
+              title={
+                pendingServicesCount > 0
+                  ? "Confirm completed or cancel all ordered services before signing the record"
+                  : undefined
+              }
               onClick={() => confirmMutation.mutate()}
             >
               {confirmMutation.isPending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
-              Confirm
+              Confirm{pendingServicesCount > 0 ? ` (${pendingServicesCount} pending)` : ""}
             </Button>
           )}
           {isRecordCancellable(record.status) && (
@@ -159,6 +167,14 @@ export default function DoctorMedicalRecordDetailPage() {
           </div>
         </div>
       </section>
+
+      <OrderedServicesPanel
+        recordId={record.recordId}
+        recordStatus={record.status}
+        onRequestsChange={(reqs) =>
+          setPendingServicesCount(reqs.filter((r) => isServicePending(r.status)).length)
+        }
+      />
 
       <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
         <TestResultPanel

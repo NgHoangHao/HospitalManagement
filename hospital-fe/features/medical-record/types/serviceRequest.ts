@@ -101,3 +101,15 @@ export const ACTIVE_SERVICE_STATUSES: ServiceRequestStatus[] = [
   "IN_PROGRESS",
   "ON_HOLD",
 ];
+
+/** Every status that has not yet been confirmed completed or cancelled. */
+export const PENDING_SERVICE_STATUSES: ServiceRequestStatus[] = [
+  "ORDERED",
+  "QUEUED",
+  "IN_PROGRESS",
+  "ON_HOLD",
+];
+
+export function isServicePending(status: ServiceRequestStatus): boolean {
+  return PENDING_SERVICE_STATUSES.includes(status);
+}

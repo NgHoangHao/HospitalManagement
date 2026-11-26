@@ -19,13 +19,13 @@ import java.util.UUID;
 public class RoomController {
     private final RoomService roomService;
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'CASHIER', 'DEPARTMENT_MANAGER')")
     @GetMapping("/get-all")
     public ResponseEntity<ApiResponse<List<RoomResponse>>> getAllRooms(){
         return ResponseEntity.ok(roomService.getAllRooms());
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'CASHIER', 'DEPARTMENT_MANAGER')")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<RoomResponse>> getRoomById(@PathVariable("id") UUID roomId){
         return ResponseEntity.ok(roomService.getRoomById(roomId));
