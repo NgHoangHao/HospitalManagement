@@ -430,5 +430,103 @@ class AppointmentServiceTest {
         );
         assertEquals(ErrorCode.SLOT_NOT_FOUND, ex.getErrorCode());
     }
+
+    @Test
+    void testGenerateSlots_SkipsSlotsAlreadyInDbAndPreservesQueueNumbers() {
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        LocalDate today = LocalDate.now(zone);
+        UUID roomId = UUID.randomUUID();
+        UUID departmentId = UUID.randomUUID();
+        UUID doctorId = UUID.randomUUID();
+
+        com.example.HospitalBE.room.entity.Room room = new com.example.HospitalBE.room.entity.Room();
+        room.setRoomId(roomId);
+        room.setRoomName("Room 201");
+
+        com.example.HospitalBE.department.entity.Department department = new com.example.HospitalBE.department.entity.Department();
+        department.setDepartmentId(departmentId);
+        department.setDepartmentName("General Medicine");
+
+        com.example.HospitalBE.user.entity.User docUser = new com.example.HospitalBE.user.entity.User();
+        docUser.setFullName("Dr. Tran");
+
+        com.example.HospitalBE.doctor.entity.Doctor doctor = new com.example.HospitalBE.doctor.entity.Doctor();
+        doctor.setUserId(doctorId);
+        doctor.setUser(docUser);
+
+        com.example.HospitalBE.shift.entity.Shift shift = new com.example.HospitalBE.shift.entity.Shift();
+        shift.setStartTime(java.time.LocalTime.of(8, 0));
+        shift.setDurationMinutes(30); // 2 slots: 08:00 and 08:15
+
+        ScheduleAssignment schedule = new ScheduleAssignment();
+        schedule.setId(scheduleId);
+        schedule.setWorkDate(today);
+        schedule.setRoom(room);
+        schedule.setDepartment(department);
+        schedule.setDoctor(doctor);
+        schedule.setShift(shift);
+
+        LocalDateTime slot1Start = today.atTime(8, 0);
+        LocalDateTime slot2Start = today.atTime(8, 15);
+        long slot1Epoch = slot1Start.atZone(zone).toEpochSecond();
+        long slot2Epoch = slot2Start.atZone(zone).toEpochSecond();
+        String bookedSlotId = scheduleId + ":" + slot1Epoch;
+        String availableSlotId = scheduleId + ":" + slot2Epoch;
+
+        // Slot 08:00 is already booked in DB before server startup
+        Appointment bookedInDb = Appointment.builder()
+                .appointmentId(UUID.randomUUID())
+                .schedule(schedule)
+                .startTime(slot1Start)
+                .endTime(slot1Start.plusMinutes(15))
+                .status(AppointmentStatus.BOOKED)
+                .queueNumber(1)
+                .build();
+
+        when(scheduleRepository.findForSlotGeneration(
+                eq(com.example.HospitalBE.schedule.generation.enums.AssignmentType.ROOM_ASSIGNED),
+                eq(today),
+                eq(today.plusDays(2))
+        )).thenReturn(List.of(schedule));
+
+        when(appointmentRepository.findAllInTimeRangeWithSchedule(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of(bookedInDb));
+
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(zsetOps.count(eq("appointment:slots:room:" + roomId), eq((double) slot2Epoch), eq((double) slot2Epoch)))
+                .thenReturn(0L);
+
+        ZSetOperations.TypedTuple<String> slot2Tuple = new org.springframework.data.redis.core.DefaultTypedTuple<>(
+                availableSlotId, (double) slot2Epoch
+        );
+        when(zsetOps.rangeByScoreWithScores(eq("appointment:slots:room:" + roomId), anyDouble(), anyDouble()))
+                .thenReturn(Set.of(slot2Tuple));
+
+        appointmentService.generateSlots();
+
+        // Booked slot (08:00) must NOT be created in Redis
+        verify(hashOps, never()).putAll(eq("appointment:slot:" + bookedSlotId), anyMap());
+        verify(zsetOps, never()).add(eq("appointment:slots:room:" + roomId), eq(bookedSlotId), anyDouble());
+
+        // Unbooked slot (08:15) MUST be created in Redis and receive queueNumber = 2
+        verify(hashOps).putAll(eq("appointment:slot:" + availableSlotId), anyMap());
+        verify(zsetOps).add("appointment:slots:room:" + roomId, availableSlotId, (double) slot2Epoch);
+        verify(hashOps).put("appointment:slot:" + availableSlotId, "queueNumber", "2");
+    }
+
+    @Test
+    void testAppointmentScheduler_RunsGenerateAppointmentOnStartup() {
+        AppointmentService mockedAppointmentService = mock(AppointmentService.class);
+        com.example.HospitalBE.appointment.service.AppointmentReminderService mockedReminderService =
+                mock(com.example.HospitalBE.appointment.service.AppointmentReminderService.class);
+        com.example.HospitalBE.appointment.scheduler.AppointmentScheduler scheduler =
+                new com.example.HospitalBE.appointment.scheduler.AppointmentScheduler(
+                        mockedAppointmentService, mockedReminderService
+                );
+
+        scheduler.generateAppointmentOnStartup();
+
+        verify(mockedAppointmentService).generateSlots();
+    }
 }
 
