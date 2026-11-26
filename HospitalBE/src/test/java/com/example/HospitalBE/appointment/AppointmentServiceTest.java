@@ -483,7 +483,7 @@ class AppointmentServiceTest {
         when(scheduleRepository.findForSlotGeneration(any(), any(), any())).thenReturn(List.of(sa));
         when(redis.opsForZSet()).thenReturn(zsetOps);
         when(zsetOps.count(anyString(), anyDouble(), anyDouble())).thenReturn(0L);
-        when(zsetOps.rangeByScore(anyString(), anyDouble(), anyDouble())).thenReturn(Collections.emptySet());
+        lenient().when(zsetOps.rangeByScoreWithScores(anyString(), anyDouble(), anyDouble())).thenReturn(Collections.emptySet());
 
         Patient patient = Patient.builder().userId(patientId1).build();
         LocalDateTime bookedStart = LocalDateTime.of(today, java.time.LocalTime.of(8, 15));
@@ -562,7 +562,7 @@ class AppointmentServiceTest {
         when(scheduleRepository.findForSlotGeneration(any(), any(), any())).thenReturn(List.of(sa));
         when(redis.opsForZSet()).thenReturn(zsetOps);
         when(zsetOps.count(anyString(), anyDouble(), anyDouble())).thenReturn(1L);
-        when(zsetOps.rangeByScore(anyString(), anyDouble(), anyDouble())).thenReturn(Collections.emptySet());
+        lenient().when(zsetOps.rangeByScoreWithScores(anyString(), anyDouble(), anyDouble())).thenReturn(Collections.emptySet());
 
         LocalDateTime start = LocalDateTime.of(today, java.time.LocalTime.of(9, 0));
         long score = start.atZone(zone).toEpochSecond();

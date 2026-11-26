@@ -93,6 +93,8 @@ public class AppointmentService {
         List<ScheduleAssignment> schedules = scheduleRepository
                 .findForSlotGeneration(AssignmentType.ROOM_ASSIGNED, from, to);
         Map<String, Appointment> bookedByScheduleAndStart = new HashMap<>();
+        // roomId -> date -> set of epoch-seconds for DB-booked appointments
+        Map<UUID, Map<LocalDate, Set<Long>>> dbEpochsByRoomAndDate = new HashMap<>();
         if (!schedules.isEmpty()) {
             List<UUID> scheduleIds = schedules.stream()
                     .map(ScheduleAssignment::getId)
@@ -109,6 +111,16 @@ public class AppointmentService {
                                 slotLookupKey(appt.getSchedule().getId(), appt.getStartTime()),
                                 appt
                         );
+                        // Track the epoch so reassignQueueNumbers includes DB-booked slots
+                        if (appt.getSchedule().getRoom() != null) {
+                            UUID roomId = appt.getSchedule().getRoom().getRoomId();
+                            LocalDate day = appt.getStartTime().toLocalDate();
+                            long epoch = (long) toEpoch(appt.getStartTime());
+                            dbEpochsByRoomAndDate
+                                    .computeIfAbsent(roomId, k -> new HashMap<>())
+                                    .computeIfAbsent(day, k -> new HashSet<>())
+                                    .add(epoch);
+                        }
                     }
                 }
             }
