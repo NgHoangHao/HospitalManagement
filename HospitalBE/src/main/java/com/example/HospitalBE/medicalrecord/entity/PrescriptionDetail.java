@@ -28,6 +28,6 @@ public class PrescriptionDetail {
     @Column(nullable = false)
     private Integer quantity;
 
-    @Column(length = 1000,columnDefinition = "nvarchar(255)")
+    @Column(length = 1000, columnDefinition = "nvarchar(1000)")
     private String instruction;
 }

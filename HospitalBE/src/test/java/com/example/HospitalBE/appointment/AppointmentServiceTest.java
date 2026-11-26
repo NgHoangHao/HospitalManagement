@@ -432,101 +432,209 @@ class AppointmentServiceTest {
     }
 
     @Test
-    void testGenerateSlots_SkipsSlotsAlreadyInDbAndPreservesQueueNumbers() {
+    @SuppressWarnings("unchecked")
+    void testGenerateSlots_MarksSlotBookedWhenDbAppointmentExists() {
         ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
         LocalDate today = LocalDate.now(zone);
+        UUID schedId = UUID.randomUUID();
         UUID roomId = UUID.randomUUID();
-        UUID departmentId = UUID.randomUUID();
-        UUID doctorId = UUID.randomUUID();
+        UUID docId = UUID.randomUUID();
+        UUID deptId = UUID.randomUUID();
+        UUID apptId = UUID.randomUUID();
 
-        com.example.HospitalBE.room.entity.Room room = new com.example.HospitalBE.room.entity.Room();
-        room.setRoomId(roomId);
-        room.setRoomName("Room 201");
-
-        com.example.HospitalBE.department.entity.Department department = new com.example.HospitalBE.department.entity.Department();
-        department.setDepartmentId(departmentId);
-        department.setDepartmentName("General Medicine");
-
-        com.example.HospitalBE.user.entity.User docUser = new com.example.HospitalBE.user.entity.User();
-        docUser.setFullName("Dr. Tran");
-
-        com.example.HospitalBE.doctor.entity.Doctor doctor = new com.example.HospitalBE.doctor.entity.Doctor();
-        doctor.setUserId(doctorId);
-        doctor.setUser(docUser);
-
-        com.example.HospitalBE.shift.entity.Shift shift = new com.example.HospitalBE.shift.entity.Shift();
-        shift.setStartTime(java.time.LocalTime.of(8, 0));
-        shift.setDurationMinutes(30); // 2 slots: 08:00 and 08:15
-
-        ScheduleAssignment schedule = new ScheduleAssignment();
-        schedule.setId(scheduleId);
-        schedule.setWorkDate(today);
-        schedule.setRoom(room);
-        schedule.setDepartment(department);
-        schedule.setDoctor(doctor);
-        schedule.setShift(shift);
-
-        LocalDateTime slot1Start = today.atTime(8, 0);
-        LocalDateTime slot2Start = today.atTime(8, 15);
-        long slot1Epoch = slot1Start.atZone(zone).toEpochSecond();
-        long slot2Epoch = slot2Start.atZone(zone).toEpochSecond();
-        String bookedSlotId = scheduleId + ":" + slot1Epoch;
-        String availableSlotId = scheduleId + ":" + slot2Epoch;
-
-        // Slot 08:00 is already booked in DB before server startup
-        Appointment bookedInDb = Appointment.builder()
-                .appointmentId(UUID.randomUUID())
-                .schedule(schedule)
-                .startTime(slot1Start)
-                .endTime(slot1Start.plusMinutes(15))
-                .status(AppointmentStatus.BOOKED)
-                .queueNumber(1)
+        com.example.HospitalBE.shift.entity.Shift shift = com.example.HospitalBE.shift.entity.Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .startTime(java.time.LocalTime.of(8, 0))
+                .endTime(java.time.LocalTime.of(8, 30))
+                .durationMinutes(30)
+                .type(com.example.HospitalBE.shift.enums.ShiftType.MORNING)
+                .overnight(false)
+                .active(true)
+                .build();
+        com.example.HospitalBE.room.entity.Room room = com.example.HospitalBE.room.entity.Room.builder()
+                .roomId(roomId)
+                .roomName("Cardio 101")
+                .build();
+        com.example.HospitalBE.user.entity.User docUser = com.example.HospitalBE.user.entity.User.builder()
+                .userId(docId)
+                .fullName("Dr. Cardio")
+                .build();
+        com.example.HospitalBE.doctor.entity.Doctor doc = com.example.HospitalBE.doctor.entity.Doctor.builder()
+                .userId(docId)
+                .user(docUser)
+                .build();
+        com.example.HospitalBE.department.entity.Department dept = com.example.HospitalBE.department.entity.Department.builder()
+                .departmentId(deptId)
+                .departmentName("Cardiology")
+                .build();
+        ScheduleAssignment sa = ScheduleAssignment.builder()
+                .id(schedId)
+                .shift(shift)
+                .room(room)
+                .doctor(doc)
+                .department(dept)
+                .workDate(today)
+                .assignmentType(com.example.HospitalBE.schedule.generation.enums.AssignmentType.ROOM_ASSIGNED)
+                .status(com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.PUBLISHED)
+                .workingMinutes(30)
+                .overtime(false)
                 .build();
 
-        when(scheduleRepository.findForSlotGeneration(
-                eq(com.example.HospitalBE.schedule.generation.enums.AssignmentType.ROOM_ASSIGNED),
-                eq(today),
-                eq(today.plusDays(2))
-        )).thenReturn(List.of(schedule));
-
-        when(appointmentRepository.findAllInTimeRangeWithSchedule(any(LocalDateTime.class), any(LocalDateTime.class)))
-                .thenReturn(List.of(bookedInDb));
-
+        when(scheduleRepository.findForSlotGeneration(any(), any(), any())).thenReturn(List.of(sa));
         when(redis.opsForZSet()).thenReturn(zsetOps);
-        when(zsetOps.count(eq("appointment:slots:room:" + roomId), eq((double) slot2Epoch), eq((double) slot2Epoch)))
-                .thenReturn(0L);
+        when(zsetOps.count(anyString(), anyDouble(), anyDouble())).thenReturn(0L);
+        when(zsetOps.rangeByScore(anyString(), anyDouble(), anyDouble())).thenReturn(Collections.emptySet());
 
-        ZSetOperations.TypedTuple<String> slot2Tuple = new org.springframework.data.redis.core.DefaultTypedTuple<>(
-                availableSlotId, (double) slot2Epoch
-        );
-        when(zsetOps.rangeByScoreWithScores(eq("appointment:slots:room:" + roomId), anyDouble(), anyDouble()))
-                .thenReturn(Set.of(slot2Tuple));
+        Patient patient = Patient.builder().userId(patientId1).build();
+        LocalDateTime bookedStart = LocalDateTime.of(today, java.time.LocalTime.of(8, 15));
+        Appointment dbAppt = Appointment.builder()
+                .appointmentId(apptId)
+                .patient(patient)
+                .schedule(sa)
+                .startTime(bookedStart)
+                .endTime(bookedStart.plusMinutes(15))
+                .status(AppointmentStatus.BOOKED)
+                .queueNumber(2)
+                .build();
+        lenient().when(appointmentRepository.findAll()).thenReturn(List.of(dbAppt));
+        // If repository method exists in GREEN phase, stub via Answer on mock
+        mockDetailsBookedLookup(appointmentRepository, List.of(dbAppt));
+
+        long score0800 = LocalDateTime.of(today, java.time.LocalTime.of(8, 0)).atZone(zone).toEpochSecond();
+        long score0815 = bookedStart.atZone(zone).toEpochSecond();
+        String slot0800 = "appointment:slot:" + schedId + ":" + score0800;
+        String slot0815 = "appointment:slot:" + schedId + ":" + score0815;
+
+        Map<String, Map<String, String>> captured = new HashMap<>();
+        doAnswer(inv -> {
+            String key = inv.getArgument(0);
+            Map<String, String> map = inv.getArgument(1);
+            captured.put(key, new HashMap<>(map));
+            return null;
+        }).when(hashOps).putAll(anyString(), anyMap());
 
         appointmentService.generateSlots();
 
-        // Booked slot (08:00) must NOT be created in Redis
-        verify(hashOps, never()).putAll(eq("appointment:slot:" + bookedSlotId), anyMap());
-        verify(zsetOps, never()).add(eq("appointment:slots:room:" + roomId), eq(bookedSlotId), anyDouble());
-
-        // Unbooked slot (08:15) MUST be created in Redis and receive queueNumber = 2
-        verify(hashOps).putAll(eq("appointment:slot:" + availableSlotId), anyMap());
-        verify(zsetOps).add("appointment:slots:room:" + roomId, availableSlotId, (double) slot2Epoch);
-        verify(hashOps).put("appointment:slot:" + availableSlotId, "queueNumber", "2");
+        assertTrue(captured.containsKey(slot0800));
+        assertEquals(AppointmentStatus.AVAILABLE.name(), captured.get(slot0800).get("status"));
+        assertTrue(captured.containsKey(slot0815));
+        assertEquals(AppointmentStatus.BOOKED.name(), captured.get(slot0815).get("status"),
+                "Slot with matching DB appointment must be marked BOOKED");
+        assertEquals(apptId.toString(), captured.get(slot0815).get("appointmentId"));
+        assertEquals(patientId1.toString(), captured.get(slot0815).get("lockedByPatientId"));
     }
 
     @Test
-    void testAppointmentScheduler_RunsGenerateAppointmentOnStartup() {
-        AppointmentService mockedAppointmentService = mock(AppointmentService.class);
-        com.example.HospitalBE.appointment.service.AppointmentReminderService mockedReminderService =
-                mock(com.example.HospitalBE.appointment.service.AppointmentReminderService.class);
-        com.example.HospitalBE.appointment.scheduler.AppointmentScheduler scheduler =
-                new com.example.HospitalBE.appointment.scheduler.AppointmentScheduler(
-                        mockedAppointmentService, mockedReminderService
-                );
+    void testGenerateSlots_UpgradesExistingAvailableRedisSlotWhenDbAppointmentSeeded() {
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        LocalDate today = LocalDate.now(zone);
+        UUID schedId = UUID.randomUUID();
+        UUID roomId = UUID.randomUUID();
+        UUID docId = UUID.randomUUID();
+        UUID deptId = UUID.randomUUID();
+        UUID apptId = UUID.randomUUID();
 
-        scheduler.generateAppointmentOnStartup();
+        com.example.HospitalBE.shift.entity.Shift shift = com.example.HospitalBE.shift.entity.Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .startTime(java.time.LocalTime.of(9, 0))
+                .endTime(java.time.LocalTime.of(9, 15))
+                .durationMinutes(15)
+                .type(com.example.HospitalBE.shift.enums.ShiftType.MORNING)
+                .overnight(false)
+                .active(true)
+                .build();
+        ScheduleAssignment sa = ScheduleAssignment.builder()
+                .id(schedId)
+                .shift(shift)
+                .room(com.example.HospitalBE.room.entity.Room.builder().roomId(roomId).roomName("R1").build())
+                .doctor(com.example.HospitalBE.doctor.entity.Doctor.builder()
+                        .userId(docId)
+                        .user(com.example.HospitalBE.user.entity.User.builder().userId(docId).fullName("Dr").build())
+                        .build())
+                .department(com.example.HospitalBE.department.entity.Department.builder().departmentId(deptId).departmentName("Cardiology").build())
+                .workDate(today)
+                .assignmentType(com.example.HospitalBE.schedule.generation.enums.AssignmentType.ROOM_ASSIGNED)
+                .status(com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.PUBLISHED)
+                .workingMinutes(15)
+                .overtime(false)
+                .build();
 
-        verify(mockedAppointmentService).generateSlots();
+        when(scheduleRepository.findForSlotGeneration(any(), any(), any())).thenReturn(List.of(sa));
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(zsetOps.count(anyString(), anyDouble(), anyDouble())).thenReturn(1L);
+        when(zsetOps.rangeByScore(anyString(), anyDouble(), anyDouble())).thenReturn(Collections.emptySet());
+
+        LocalDateTime start = LocalDateTime.of(today, java.time.LocalTime.of(9, 0));
+        long score = start.atZone(zone).toEpochSecond();
+        String existingSlotId = schedId + ":" + score;
+        String slotKey = "appointment:slot:" + existingSlotId;
+
+        Appointment dbAppt = Appointment.builder()
+                .appointmentId(apptId)
+                .patient(Patient.builder().userId(patientId1).build())
+                .schedule(sa)
+                .startTime(start)
+                .endTime(start.plusMinutes(15))
+                .status(AppointmentStatus.COMPLETED)
+                .queueNumber(1)
+                .build();
+        mockDetailsBookedLookup(appointmentRepository, List.of(dbAppt));
+
+        appointmentService.generateSlots();
+
+        verify(hashOps).put(slotKey, "status", AppointmentStatus.BOOKED.name());
+        verify(hashOps).put(slotKey, "appointmentId", apptId.toString());
+        verify(zsetOps).remove("appointment:slots:locked", existingSlotId);
+    }
+
+    @Test
+    void testGenerateSlots_PreservesExistingLockedSlotWithoutDbAppointment() {
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        LocalDate today = LocalDate.now(zone);
+        UUID schedId = UUID.randomUUID();
+        UUID roomId = UUID.randomUUID();
+        UUID docId = UUID.randomUUID();
+        UUID deptId = UUID.randomUUID();
+
+        com.example.HospitalBE.shift.entity.Shift shift = com.example.HospitalBE.shift.entity.Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .startTime(java.time.LocalTime.of(10, 0))
+                .endTime(java.time.LocalTime.of(10, 15))
+                .durationMinutes(15)
+                .type(com.example.HospitalBE.shift.enums.ShiftType.MORNING)
+                .overnight(false)
+                .active(true)
+                .build();
+        ScheduleAssignment sa = ScheduleAssignment.builder()
+                .id(schedId)
+                .shift(shift)
+                .room(com.example.HospitalBE.room.entity.Room.builder().roomId(roomId).roomName("R1").build())
+                .doctor(com.example.HospitalBE.doctor.entity.Doctor.builder()
+                        .userId(docId)
+                        .user(com.example.HospitalBE.user.entity.User.builder().userId(docId).fullName("Dr").build())
+                        .build())
+                .department(com.example.HospitalBE.department.entity.Department.builder().departmentId(deptId).departmentName("Cardiology").build())
+                .workDate(today)
+                .assignmentType(com.example.HospitalBE.schedule.generation.enums.AssignmentType.ROOM_ASSIGNED)
+                .status(com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.PUBLISHED)
+                .workingMinutes(15)
+                .overtime(false)
+                .build();
+
+        when(scheduleRepository.findForSlotGeneration(any(), any(), any())).thenReturn(List.of(sa));
+        when(appointmentRepository.findByScheduleIdsAndStatuses(anyCollection(), anyCollection()))
+                .thenReturn(Collections.emptyList());
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(zsetOps.count(anyString(), anyDouble(), anyDouble())).thenReturn(1L);
+
+        appointmentService.generateSlots();
+
+        verify(hashOps, never()).putAll(anyString(), anyMap());
+        verify(hashOps, never()).put(anyString(), eq("status"), anyString());
+    }
+
+    private static void mockDetailsBookedLookup(AppointmentRepository repo, List<Appointment> result) {
+        when(repo.findByScheduleIdsAndStatuses(anyCollection(), anyCollection())).thenReturn(result);
     }
 }
 

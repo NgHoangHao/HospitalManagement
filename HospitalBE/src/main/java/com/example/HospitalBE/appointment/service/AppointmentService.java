@@ -92,45 +92,36 @@ public class AppointmentService {
 
         List<ScheduleAssignment> schedules = scheduleRepository
                 .findForSlotGeneration(AssignmentType.ROOM_ASSIGNED, from, to);
-        if (schedules.isEmpty()) {
-            log.info("Generated 0 slots from 0 schedules ({} -> {})", from, to);
-            return;
-        }
-
-        List<Appointment> existingAppointments = appointmentRepository
-                .findAllInTimeRangeWithSchedule(from.atStartOfDay(), to.plusDays(2).atStartOfDay());
-
-        Set<String> bookedSlotKeys = new HashSet<>();
-        Set<String> bookedRoomSlotKeys = new HashSet<>();
-        Map<UUID, Map<LocalDate, Set<Long>>> dbEpochsByRoomAndDate = new HashMap<>();
-
-        if (existingAppointments != null) {
-            for (Appointment appointment : existingAppointments) {
-                if (appointment.getSchedule() == null || appointment.getStartTime() == null) {
-                    continue;
-                }
-                long epoch = (long) toEpoch(appointment.getStartTime());
-                UUID schedId = appointment.getSchedule().getId();
-                if (schedId != null) {
-                    bookedSlotKeys.add(schedId + ":" + epoch);
-                }
-                if (appointment.getSchedule().getRoom() != null
-                        && appointment.getSchedule().getRoom().getRoomId() != null) {
-                    UUID roomId = appointment.getSchedule().getRoom().getRoomId();
-                    bookedRoomSlotKeys.add(roomId + ":" + epoch);
-                    dbEpochsByRoomAndDate
-                            .computeIfAbsent(roomId, k -> new HashMap<>())
-                            .computeIfAbsent(appointment.getStartTime().toLocalDate(), k -> new HashSet<>())
-                            .add(epoch);
+        Map<String, Appointment> bookedByScheduleAndStart = new HashMap<>();
+        if (!schedules.isEmpty()) {
+            List<UUID> scheduleIds = schedules.stream()
+                    .map(ScheduleAssignment::getId)
+                    .filter(Objects::nonNull)
+                    .toList();
+            List<Appointment> dbAppointments = appointmentRepository.findByScheduleIdsAndStatuses(
+                    scheduleIds,
+                    EnumSet.of(AppointmentStatus.BOOKED, AppointmentStatus.COMPLETED, AppointmentStatus.CLOSED)
+            );
+            if (dbAppointments != null) {
+                for (Appointment appt : dbAppointments) {
+                    if (appt.getSchedule() != null && appt.getSchedule().getId() != null && appt.getStartTime() != null) {
+                        bookedByScheduleAndStart.put(
+                                slotLookupKey(appt.getSchedule().getId(), appt.getStartTime()),
+                                appt
+                        );
+                    }
                 }
             }
         }
-
         Map<UUID, Set<LocalDate>> touched = new HashMap<>();
         int created = 0;
 
         for (ScheduleAssignment schedule : schedules) {
+<<<<<<< HEAD
+            created += createSlotsForSchedule(schedule, touched, bookedByScheduleAndStart);
+=======
             created += createSlotsForSchedule(schedule, touched, bookedSlotKeys, bookedRoomSlotKeys);
+>>>>>>> origin/main
         }
         touched.forEach((roomId, dates) ->
                 dates.forEach(date -> {
@@ -143,11 +134,22 @@ public class AppointmentService {
                 created, schedules.size(), from, to);
     }
 
+<<<<<<< HEAD
+    private static String slotLookupKey(UUID scheduleId, LocalDateTime startTime) {
+        return scheduleId + "|" + startTime.truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
+    }
+
+    private int createSlotsForSchedule(
+            ScheduleAssignment schedule,
+            Map<UUID, Set<LocalDate>> touched,
+            Map<String, Appointment> bookedByScheduleAndStart
+=======
     private int createSlotsForSchedule(
             ScheduleAssignment schedule,
             Map<UUID, Set<LocalDate>> touched,
             Set<String> bookedSlotKeys,
             Set<String> bookedRoomSlotKeys
+>>>>>>> origin/main
     ) {
         Shift shift = schedule.getShift();
         UUID roomId = schedule.getRoom().getRoomId();
@@ -159,13 +161,30 @@ public class AppointmentService {
             LocalDateTime start = shiftStart.plusMinutes((long) i * SLOT_MINUTES);
             LocalDateTime end = start.plusMinutes(SLOT_MINUTES);
             double score = toEpoch(start);
+<<<<<<< HEAD
+            String slotId = schedule.getId() + ":" + (long) score;
+            String slotKey = SLOT_HASH + slotId;
+            Appointment matchedAppointment = bookedByScheduleAndStart.get(slotLookupKey(schedule.getId(), start));
+
+=======
             long scoreLong = (long) score;
             String slotId = schedule.getId() + ":" + scoreLong;
             if (bookedSlotKeys.contains(slotId) || bookedRoomSlotKeys.contains(roomId + ":" + scoreLong)) {
                 continue;
             }
+>>>>>>> origin/main
             Long existing = redis.opsForZSet().count(zsetKey, score, score);
             if (existing != null && existing > 0) {
+                if (matchedAppointment != null) {
+                    redis.opsForHash().put(slotKey, "status", AppointmentStatus.BOOKED.name());
+                    redis.opsForHash().put(slotKey, "appointmentId", matchedAppointment.getAppointmentId().toString());
+                    if (matchedAppointment.getPatient() != null && matchedAppointment.getPatient().getUserId() != null) {
+                        redis.opsForHash().put(slotKey, "lockedByPatientId", matchedAppointment.getPatient().getUserId().toString());
+                    }
+                    redis.opsForHash().delete(slotKey, "lockedAt", "lockExpiresAt", "qrCodeUrl");
+                    redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
+                    touched.computeIfAbsent(roomId, k -> new HashSet<>()).add(start.toLocalDate());
+                }
                 continue;
             }
             Map<String, String> data = new HashMap<>();
@@ -186,13 +205,21 @@ public class AppointmentService {
             data.put("startTime", start.toString());
             data.put("endTime", end.toString());
             data.put("queueNumber", "0");
-            data.put("status", AppointmentStatus.AVAILABLE.name());
+            if (matchedAppointment != null) {
+                data.put("status", AppointmentStatus.BOOKED.name());
+                data.put("appointmentId", matchedAppointment.getAppointmentId().toString());
+                if (matchedAppointment.getPatient() != null && matchedAppointment.getPatient().getUserId() != null) {
+                    data.put("lockedByPatientId", matchedAppointment.getPatient().getUserId().toString());
+                }
+            } else {
+                data.put("status", AppointmentStatus.AVAILABLE.name());
+            }
             String shiftTypeName = shift.getType() != null ? shift.getType().name() : "";
             if ("NIGHT".equalsIgnoreCase(shiftTypeName)) {
                 shiftTypeName = "EVENING";
             }
             data.put("shiftType", shiftTypeName);
-            redis.opsForHash().putAll(SLOT_HASH + slotId, data);
+            redis.opsForHash().putAll(slotKey, data);
             redis.opsForZSet().add(zsetKey, slotId, score);
             redis.opsForSet().add(ROOMS_KEY, roomId.toString());
             touched.computeIfAbsent(roomId, k -> new HashSet<>()).add(start.toLocalDate());

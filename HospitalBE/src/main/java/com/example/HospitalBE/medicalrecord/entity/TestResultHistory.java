@@ -30,7 +30,7 @@ public class TestResultHistory {
     @Column(name = "actor_id")
     private UUID actorId;
 
-    @Column(length = 500)
+    @Column(length = 500, columnDefinition = "nvarchar(500)")
     private String reason;
 
     @Column(name = "snapshot_json", columnDefinition = "nvarchar(max)")
