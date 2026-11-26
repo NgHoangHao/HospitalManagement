@@ -265,4 +265,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     List<Appointment> findAllWithPatientByDoctorId(@Param("doctorId") UUID doctorId);
 
     boolean existsByPatient_UserIdAndSchedule_Doctor_UserId(UUID patientId, UUID doctorId);
+
+    @Query("""
+        SELECT a FROM Appointment a
+        JOIN FETCH a.schedule s
+        LEFT JOIN FETCH s.room
+        WHERE a.startTime >= :from
+          AND a.startTime < :to
+    """)
+    List<Appointment> findAllInTimeRangeWithSchedule(
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
+    );
 }
