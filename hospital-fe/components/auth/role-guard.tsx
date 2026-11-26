@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 
 import { Role } from "@/features/auth/types/auth";
@@ -13,27 +13,31 @@ interface RoleGuardProps {
   children: React.ReactNode;
 }
 
+const emptySubscribe = () => () => {};
+
 export function RoleGuard({
   allowedRoles,
   children,
 }: RoleGuardProps) {
   const router = useRouter();
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const {
     user: storeUser,
     isAuthenticated,
   } = useAuthStore();
-  const { data: meResponse, isLoading } = useCurrentUser();
+  const { data: meResponse, isPending, isFetching } = useCurrentUser();
 
   const user = meResponse?.data ?? storeUser;
-  const hasTokens = tokenManager.hasAccessToken() && tokenManager.hasRefreshToken();
+  const hasTokens = mounted && tokenManager.hasAccessToken() && tokenManager.hasRefreshToken();
+  const isResolvingUser = !mounted || (hasTokens && !meResponse?.data && (isPending || isFetching));
   const hasPermission =
     user?.roles?.some((role) =>
       allowedRoles.includes(role)
     ) ?? false;
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isResolvingUser) return;
 
     if (!hasTokens && !isAuthenticated) {
       router.replace("/login");
@@ -41,7 +45,7 @@ export function RoleGuard({
       router.replace("/forbidden");
     }
   }, [
-    isLoading,
+    isResolvingUser,
     hasTokens,
     isAuthenticated,
     user,
@@ -49,7 +53,7 @@ export function RoleGuard({
     router,
   ]);
 
-  if (isLoading || !user) {
+  if (isResolvingUser || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         Loading...

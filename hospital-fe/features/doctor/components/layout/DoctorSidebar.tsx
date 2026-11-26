@@ -125,7 +125,7 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
     <aside className="w-64 border-r border-border bg-card flex flex-col h-screen sticky top-0 z-30 select-none">
       {/* Brand Header */}
       <div className="p-5 border-b border-border">
-        <Link href="/doctor/dashboard" className="flex items-center gap-3 group">
+        <Link href="/doctor" className="flex items-center gap-3 group">
           <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-md shadow-primary/20 group-hover:scale-105 transition-transform">
             <HeartPulse className="w-6 h-6" />
           </div>
