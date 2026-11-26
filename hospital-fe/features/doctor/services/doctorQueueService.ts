@@ -11,6 +11,8 @@ export interface DoctorQueueItem {
   endTime: string | null;
   status: QueueStatus;
   reason: string | null;
+  /** Server triage bucket: EMERGENCY, PRIORITY, SCHEDULED or WALK_IN. */
+  priority?: string | null;
   patientId: string | null;
   patientName: string | null;
   patientPhone: string | null;
@@ -37,6 +39,22 @@ function extractApiError(error: unknown, fallback: string): string {
 }
 
 /**
+ * Converts the server triage bucket into the UI priority label.
+ */
+export function toQueuePriority(priority: string | null | undefined): QueuePatient["priority"] {
+  switch ((priority ?? "").toUpperCase()) {
+    case "EMERGENCY":
+      return "emergency";
+    case "PRIORITY":
+      return "priority";
+    case "WALK_IN":
+      return "walk_in";
+    default:
+      return "scheduled";
+  }
+}
+
+/**
  * Converts an API queue item into the shape the queue / consultation screens render.
  * The ticket id is the appointment id so medical records always link to an appointment.
  */
@@ -58,7 +76,9 @@ export function toQueuePatient(item: DoctorQueueItem): QueuePatient {
     : 0;
 
   const gender: QueuePatient["patientGender"] =
-    item.patientGender === "MALE" ? "Male" : item.patientGender === "FEMALE" ? "Female" : "Other";  // A ticket is finished when the appointment is COMPLETED, or when a medical record already
+    item.patientGender === "MALE" ? "Male" : item.patientGender === "FEMALE" ? "Female" : "Other";
+
+  // A ticket is finished when the appointment is COMPLETED, or when a medical record already
   // exists for the visit (the consultation was signed off).
   const isFinished = item.status === "COMPLETED" || Boolean(item.medicalRecordId);
 
@@ -70,7 +90,7 @@ export function toQueuePatient(item: DoctorQueueItem): QueuePatient {
     patientAge: age,
     patientGender: gender,
     patientPhone: item.patientPhone ?? "",
-    priority: "scheduled",
+    priority: toQueuePriority(item.priority),
     status: isFinished ? "completed" : "waiting",
     checkInTime,
     appointmentTime: checkInTime,

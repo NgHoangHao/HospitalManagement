@@ -5,7 +5,7 @@ import { Phone, Mail, MapPin, HeartHandshake, ShieldCheck } from "lucide-react";
 import { PatientDetail } from "@/features/admin/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DEFAULT_AVATAR } from "@/features/admin/services/patient.service";
+import { DEFAULT_AVATAR } from "@/lib/avatar";
 
 interface PatientProfileHeaderProps {
   patient: PatientDetail;

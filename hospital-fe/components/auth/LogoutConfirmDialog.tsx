@@ -41,7 +41,7 @@ export function LogoutConfirmDialog({
               </DialogTitle>
             </div>
             <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-2">
-              Are you sure you want to log out of your administrator account? Your current session will end, and you will be redirected to the login page.
+              Are you sure you want to log out of your account? Your current session will end, and you will be redirected to the login page.
             </DialogDescription>
           </DialogHeader>
 

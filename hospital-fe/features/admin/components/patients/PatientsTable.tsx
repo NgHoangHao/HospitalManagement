@@ -7,7 +7,7 @@ import { PatientListItem } from "@/features/admin/types/patient";
 import { PatientStatusBadge } from "./PatientStatusBadge";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DEFAULT_AVATAR } from "@/features/admin/services/patient.service";
+import { DEFAULT_AVATAR } from "@/lib/avatar";
 
 interface PatientsTableProps {
   patients: PatientListItem[];

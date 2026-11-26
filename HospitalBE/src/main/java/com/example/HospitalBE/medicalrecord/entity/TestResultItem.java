@@ -25,7 +25,7 @@ public class TestResultItem {
     @EqualsAndHashCode.Exclude
     private TestResult testResult;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 100,columnDefinition = "nvarchar(255)")
     private String name;
 
     @Column(name = "item_value", length = 100)

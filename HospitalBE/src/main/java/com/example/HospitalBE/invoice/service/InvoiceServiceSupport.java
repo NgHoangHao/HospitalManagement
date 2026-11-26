@@ -68,33 +68,4 @@ public class InvoiceServiceSupport {
         invoice.setGrandTotal(total.subtract(safeDiscount).add(safeVat));
     }
 
-    /**
-     * Recomputes an invoice, optionally replacing its service lines.
-     * Used by the update endpoint to keep totals consistent with the stored lines.
-     */
-    public void recalculate(Invoice invoice, BigDecimal discount, BigDecimal vat,
-                            List<UUID> serviceIds, List<InvoiceDetail> replacement) {
-        List<InvoiceDetail> details;
-        if (replacement != null) {
-            details = replacement;
-        } else if (serviceIds != null && !serviceIds.isEmpty()) {
-            details = buildDetails(invoice, serviceIds);
-        } else {
-            details = invoice.getDetails() != null ? invoice.getDetails() : List.of();
-        }
-
-        if (replacement != null || (serviceIds != null && !serviceIds.isEmpty())) {
-            if (invoice.getDetails() == null) {
-                invoice.setDetails(new ArrayList<>());
-            } else {
-                invoice.getDetails().clear();
-            }
-            invoice.getDetails().addAll(details);
-        }
-
-        invoice.setTotalAmount(totalOf(invoice.getDetails() != null ? invoice.getDetails() : List.of()));
-        applyDiscountAndVat(invoice,
-                discount != null ? discount : invoice.getDiscountAmount(),
-                vat != null ? vat : invoice.getVat());
-    }
 }

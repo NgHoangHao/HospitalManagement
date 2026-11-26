@@ -25,12 +25,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { patientService } from "@/features/patient/services/patientService";
+import { notificationService } from "@/features/patient/services/notification.service";
 import { NotificationItem } from "@/features/patient/types";
-import { useBookingStore } from "@/features/patient/booking/store";
+import { useBookingStore } from "@/features/patient/hooks/useBookingStore";
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
-import { resolveImageUrl } from "@/features/patient/booking/utils";
+import { resolveImageUrl } from "@/features/patient/data/booking";
+import { useLogout } from "@/features/auth/hooks/useAuth";
+import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 
 interface PatientMeHeader {
   userId: string;
@@ -43,21 +45,32 @@ interface PatientMeHeader {
 
 interface PatientHeaderProps {
   onMenuClick?: () => void;
+  onLogout?: () => void;
 }
 
-export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
+export function PatientHeader({ onMenuClick, onLogout }: PatientHeaderProps) {
   const router = useRouter();
   const { searchQuery, setSearchQuery } = useBookingStore();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [profile, setProfile] = useState<PatientMeHeader | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const { mutate: defaultLogout, isPending } = useLogout();
+
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+    } else {
+      setShowConfirm(true);
+    }
+  };
 
   useEffect(() => {
     api
       .get<ApiResponse<PatientMeHeader>>("/user/getme")
       .then((res) => setProfile(res.data.data))
       .catch(() => {});
-    patientService.getNotifications().then(setNotifications);
+    notificationService.getNotifications().then(setNotifications);
 
     const onProfileUpdated = (e: Event) => {
       const detail = (e as CustomEvent<PatientMeHeader>).detail;
@@ -101,7 +114,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
         {/* Right: Notifications, Settings, Profile */}
         <div className="flex items-center gap-2">
           {/* Notifications */}
-          <Link href="/patient/notifications">
+          {/* <Link href="/patient/notifications">
             <Button
               variant="ghost"
               size="icon"
@@ -113,7 +126,7 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
                 <span className="absolute top-1.5 right-1.5 flex h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white animate-pulse" />
               )}
             </Button>
-          </Link>
+          </Link> */}
 
           {/* Profile / Settings link */}
           <Link href="/patient/profile">
@@ -199,11 +212,12 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border" />
                   <DropdownMenuItem
-                    onClick={() => router.push("/login")}
+                    onClick={handleLogout}
+                    disabled={isPending}
                     className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 rounded-lg cursor-pointer px-2 py-1.5 text-xs font-semibold flex items-center"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
-                    <span>Sign Out</span>
+                    <span>{isPending ? "Signing Out..." : "Sign Out"}</span>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -211,6 +225,15 @@ export function PatientHeader({ onMenuClick }: PatientHeaderProps) {
           </div>
         </div>
       </div>
+
+      {!onLogout && (
+        <LogoutConfirmDialog
+          open={showConfirm}
+          onClose={() => setShowConfirm(false)}
+          onConfirm={() => defaultLogout()}
+          isLoading={isPending}
+        />
+      )}
     </header>
   );
 }

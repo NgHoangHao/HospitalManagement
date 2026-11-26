@@ -11,6 +11,7 @@ import com.example.HospitalBE.doctor.repository.DoctorRepository;
 import com.example.HospitalBE.medicalrecord.dto.request.CancelRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordCreateRequest;
 import com.example.HospitalBE.medicalrecord.dto.request.MedicalRecordUpdateRequest;
+import com.example.HospitalBE.medicalrecord.dto.request.ServiceOrderRequest;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.MedicalRecordSummaryResponse;
 import com.example.HospitalBE.medicalrecord.dto.response.RecordResponse;
@@ -29,6 +30,7 @@ import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
 import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
 import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.ServiceRequestStatus;
 import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.invoice.dto.response.InvoiceResponse;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
@@ -43,6 +45,7 @@ import com.example.HospitalBE.medicalrecord.entity.TestResultHistory;
 import com.example.HospitalBE.medicalrecord.entity.TestResultItem;
 import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import com.example.HospitalBE.medicalrecord.enums.RecordAuditAction;
+import com.example.HospitalBE.medicalrecord.enums.ServiceRequestStatus;
 import com.example.HospitalBE.medicalrecord.enums.TestStatus;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
@@ -94,6 +97,7 @@ public class MedicalRecordService {
     private final TestResultMapper testResultMapper;
     private final ServiceRepository serviceRepository;
     private final InvoiceService invoiceService;
+    private final ServiceRequestService serviceRequestService;
     private final InvoiceRepository invoiceRepository;
 
     // ------------------------------------------------------------------ create
@@ -362,21 +366,15 @@ public class MedicalRecordService {
         if (serviceIds == null) {
             return;
         }
-        if (record.getServices() == null) {
-            record.setServices(new ArrayList<>());
-        } else {
-            record.getServices().clear();
-        }
+        List<ServiceOrderRequest> orders = new ArrayList<>();
         for (UUID serviceId : serviceIds) {
-            com.example.HospitalBE.service.entity.Service service = serviceRepository.findById(serviceId)
-                    .orElseThrow(() -> new AppException(ErrorCode.SERVICE_NOT_FOUND));
-            record.getServices().add(MedicalRecordServiceItem.builder()
-                    .medicalRecord(record)
-                    .service(service)
-                    .quantity(1)
-                    .unitPrice(service.getPrice() != null ? service.getPrice() : BigDecimal.ZERO)
-                    .build());
+            ServiceOrderRequest order = new ServiceOrderRequest();
+            order.setServiceId(serviceId);
+            orders.add(order);
         }
+        // Delegated to ServiceRequestService so the request gets its status, room and
+        // price snapshot exactly like a service ordered later during the visit.
+        serviceRequestService.orderServices(record, orders);
     }
 
 
@@ -412,9 +410,23 @@ public class MedicalRecordService {
         if (record.getServices() == null || record.getServices().isEmpty()) {
             return;
         }
+        // Prefer services already marked COMPLETED; if none are completed yet when the doctor
+        // signs off the medical record, bill all non-cancelled ordered services so the patient
+        // receives a PENDING invoice immediately upon confirmation.
         List<UUID> serviceIds = record.getServices().stream()
+                .filter(MedicalRecordServiceItem::isBillable)
                 .map(s -> s.getService().getServiceId())
                 .toList();
+        if (serviceIds.isEmpty()) {
+            serviceIds = record.getServices().stream()
+                    .filter(s -> s.getStatus() != ServiceRequestStatus.CANCELLED)
+                    .map(s -> s.getService().getServiceId())
+                    .toList();
+        }
+        if (serviceIds.isEmpty()) {
+            log.info("No billable services for medical record id={}", record.getRecordId());
+            return;
+        }
         try {
             InvoiceResponse invoice = invoiceService.createForAppointment(
                     record.getAppointment() != null ? record.getAppointment().getAppointmentId() : null,

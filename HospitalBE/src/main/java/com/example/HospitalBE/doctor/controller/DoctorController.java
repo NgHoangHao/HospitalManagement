@@ -5,6 +5,7 @@ import com.example.HospitalBE.department_manager.service.CurrentDepartmentManage
 import com.example.HospitalBE.doctor.dto.request.DoctorCreateRequest;
 import com.example.HospitalBE.doctor.dto.request.DoctorUpdateRequest;
 import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
+import com.example.HospitalBE.doctor.dto.response.DoctorPatientSummaryResponse;
 import com.example.HospitalBE.doctor.dto.response.DoctorQueueItemResponse;
 import com.example.HospitalBE.doctor.dto.response.DoctorScheduleResponse;
 import com.example.HospitalBE.doctor.service.DoctorQueueService;
@@ -68,6 +69,46 @@ public class DoctorController {
             @PathVariable UUID appointmentId) {
         return ApiResponse.success(HttpStatus.OK.value(), "Visit completed",
                 doctorQueueService.completeAppointment(jwt.getSubject(), appointmentId));
+    }
+
+    /** Every visit of the logged-in doctor, newest first. */
+    @PreAuthorize("hasRole('DOCTOR')")
+    @GetMapping("/me/visits")
+    public ApiResponse<List<DoctorQueueItemResponse>> getMyVisits(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Success",
+                doctorQueueService.getMyVisits(jwt.getSubject(), from, to, status));
+    }
+
+    /** Patients treated by the logged-in doctor, aggregated from their visits. */
+    @PreAuthorize("hasRole('DOCTOR')")
+    @GetMapping("/me/patients")
+    public ApiResponse<List<DoctorPatientSummaryResponse>> getMyPatients(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String search) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Success",
+                doctorQueueService.getMyPatients(jwt.getSubject(), search));
+    }
+
+    /** Current availability broadcast by the logged-in doctor. */
+    @PreAuthorize("hasRole('DOCTOR')")
+    @GetMapping("/me/status")
+    public ApiResponse<String> getMyStatus(@AuthenticationPrincipal Jwt jwt) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Success",
+                doctorQueueService.getMyStatus(jwt.getSubject()));
+    }
+
+    /** Updates the availability broadcast by the logged-in doctor. */
+    @PreAuthorize("hasRole('DOCTOR')")
+    @PatchMapping("/me/status")
+    public ApiResponse<String> updateMyStatus(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam String status) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Status updated",
+                doctorQueueService.updateMyStatus(jwt.getSubject(), status));
     }
 
     @PreAuthorize(ADMIN_OR_DEPARTMENT_MANAGER)

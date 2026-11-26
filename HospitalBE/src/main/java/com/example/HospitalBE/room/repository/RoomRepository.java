@@ -12,4 +12,6 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
     boolean existsByRoomNameOrRoomNumber(String roomName, String roomNumber);
 
     List<Room> findByStatusAndDepartmentNotNull(RoomStatus status);
+
+    List<Room> findByDepartment_DepartmentId(java.util.UUID departmentId);
 }

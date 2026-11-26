@@ -6,6 +6,7 @@ import com.example.HospitalBE.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import com.example.HospitalBE.common.constant.ErrorCode;
@@ -33,6 +34,7 @@ public class AdminController {
         }
     }
 
+//    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping( consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Void> createAdmin(@Valid @ModelAttribute AdminCreateRequest request) {
 //        checkAdminRole();

@@ -48,11 +48,11 @@ export function StatCard({
       </p>
 
       <div className="flex items-center gap-1.5">
-        {isPositive ? (
+        {change.startsWith("+") ? (
           <TrendingUp className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-        ) : (
+        ) : change.startsWith("-") ? (
           <TrendingDown className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
-        )}
+        ) : null}
         <span className={cn("text-xs font-semibold", trendColor)}>
           {change}
         </span>

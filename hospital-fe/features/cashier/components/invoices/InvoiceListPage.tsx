@@ -1,9 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 
-import { InvoiceStatus, PaymentStatus } from "@/features/cashier/types/invoice";
+import { InvoiceStatus } from "@/features/cashier/types/invoice";
 import { InvoiceFilters } from "@/features/cashier/components/invoices/InvoiceFilters";
 import { InvoiceTable } from "@/features/cashier/components/invoices/InvoiceTable";
 import { useInvoices } from "@/features/cashier/hooks/useInvoices";
@@ -17,10 +16,10 @@ const STATUS_TO_SERVER: Record<InvoiceStatus, string> = {
   Refunded: "REFUNDED",
   Failed: "FAILED",
   Overdue: "PENDING",
+  "Awaiting cash": "AWAITING_CASH",
 };
 
 export function InvoiceListPage() {
-  const router = useRouter();
   const {
     invoices,
     loading,
@@ -34,6 +33,10 @@ export function InvoiceListPage() {
     setSearch,
     status: serverStatus,
     setStatus: setServerStatus,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
     totalElements,
     totalPages,
   } = useInvoices();
@@ -51,8 +54,15 @@ export function InvoiceListPage() {
     setPage(1);
   };
 
-  const handleGenerateInvoice = () => {
-    router.push("/cashier/invoice-management/create");
+  const hasFilters =
+    search.trim() !== "" || serverStatus !== "All" || fromDate !== "" || toDate !== "";
+
+  const clearFilters = () => {
+    setSearch("");
+    setServerStatus("All");
+    setFromDate("");
+    setToDate("");
+    setPage(1);
   };
 
   return (
@@ -60,26 +70,43 @@ export function InvoiceListPage() {
       <div className="mx-auto w-full max-w-[1200px]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[22px] font-bold text-foreground">Invoice List</h2>
-          <button
-            onClick={() => void refresh()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            {hasFilters && (
+              <button
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+              >
+                Clear filters
+              </button>
+            )}
+            <button
+              onClick={() => void refresh()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh
+            </button>
+          </div>
         </div>
 
         <InvoiceFilters
           search={search}
           status={status}
-          paymentStatus={"All" as PaymentStatus | "All"}
+          fromDate={fromDate}
+          toDate={toDate}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
           onStatusChange={handleStatusChange}
-          onPaymentStatusChange={() => undefined}
-          onGenerateInvoice={handleGenerateInvoice}
+          onFromDateChange={(value) => {
+            setFromDate(value);
+            setPage(1);
+          }}
+          onToDateChange={(value) => {
+            setToDate(value);
+            setPage(1);
+          }}
         />
 
         {error && (
@@ -98,7 +125,9 @@ export function InvoiceListPage() {
             <div className="rounded-2xl border border-dashed border-border px-5 py-14 text-center">
               <p className="text-sm font-semibold text-foreground">No invoices found</p>
               <p className="text-xs text-muted-foreground">
-                Create an invoice for a patient visit to get started.
+                {hasFilters
+                  ? "No invoices match the current filters."
+                  : "Invoices appear here after a doctor confirms a patient visit."}
               </p>
             </div>
           ) : (

@@ -23,7 +23,7 @@ interface OtpModalProps {
   onSuccess?: () => void;
 }
 
-const INITIAL_TIMER_SECONDS = 120;
+const INITIAL_TIMER_SECONDS = 300;
 
 export function OtpModal({ isOpen, onClose, email, type, onSuccess }: OtpModalProps) {
   const router = useRouter();

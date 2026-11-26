@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Search, Bell, Settings, User, ChevronDown, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,11 +15,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { useAuthStore } from "@/stores/auth-store";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
+import { resolveAvatar } from "@/lib/avatar";
 
 interface DashboardHeaderProps {
   onMenuClick?: () => void;
@@ -26,10 +28,12 @@ interface DashboardHeaderProps {
 }
 
 export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps) {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const currentUser = useAuthStore((state) => state.user);
+  const avatar = resolveAvatar(currentUser?.avatar);
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
   const { mutate: defaultLogout, isPending } = useLogout();
 
@@ -109,6 +113,9 @@ export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps)
 
           <div className="flex items-center gap-3 ml-2 pl-3 border-l border-border">
             <Avatar>
+              {avatar ? (
+                <AvatarImage src={avatar} alt={currentUser?.fullName || "Admin"} />
+              ) : null}
               <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">
                 {currentUser?.fullName
                   ? currentUser.fullName
@@ -152,7 +159,10 @@ export function DashboardHeader({ onMenuClick, onLogout }: DashboardHeaderProps)
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-border" />
-                  <DropdownMenuItem className="focus:bg-muted focus:text-foreground">
+                  <DropdownMenuItem
+                    onClick={() => router.push("/admin/profile")}
+                    className="cursor-pointer focus:bg-muted focus:text-foreground"
+                  >
                     <User
                       className="mr-2 h-4 w-4 text-primary"
                       aria-hidden="true"

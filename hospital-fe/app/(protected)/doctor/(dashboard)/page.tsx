@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   Users,
-  Clock,
   AlertTriangle,
   FileCheck,
   Stethoscope,
@@ -13,44 +15,52 @@ import {
   Calendar,
   Activity,
   ArrowRight,
-  Sparkles,
   ShieldAlert,
-  CheckCircle2,
 } from 'lucide-react';
-import { doctorService } from '@/features/doctor/services/doctorService';
-import { QueuePatient, DoctorAppointment } from '@/features/doctor/types';
+import { useDoctorMe, useDoctorQueue } from '@/features/doctor/hooks/useDoctorData';
+import { doctorKeys } from '@/features/doctor/hooks/useDoctorData';
+import { doctorQueueService } from '@/features/doctor/services/doctorQueueService';
+import { QueuePatient } from '@/features/doctor/types';
 
 export default function DoctorDashboardPage() {
-  const [queue, setQueue] = useState<QueuePatient[]>([]);
-  const [currentPatient, setCurrentPatient] = useState<QueuePatient | null>(null);
-  const [appointments, setAppointments] = useState<DoctorAppointment[]>([]);
-  const [callSuccessMsg, setCallSuccessMsg] = useState<string | null>(null);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: me } = useDoctorMe();
+  const { data: queue = [], isLoading, isError } = useDoctorQueue();
+  const [calling, setCalling] = useState(false);
+  const profile = me?.profile;
 
-  const loadData = () => {
-    const q = doctorService.getQueue();
-    setQueue(q);
-    setCurrentPatient(doctorService.getCurrentPatient());
-    setAppointments(doctorService.getAppointments());
-  };
+  const waitingPatients = useMemo(() => queue.filter((p) => p.status === 'waiting'), [queue]);
+  const emergencyCount = useMemo(
+    () => waitingPatients.filter((p) => p.priority === 'emergency').length,
+    [waitingPatients]
+  );
+  const completedCount = queue.filter((p) => p.status === 'completed').length;
 
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(loadData, 4000);
-    return () => clearInterval(interval);
-  }, []);
+  // The visit the doctor is consulting now: the earliest ticket already opened
+  // (medical record drafted) but not finished, or the head of the queue.
+  const currentPatient: QueuePatient | null = useMemo(() => {
+    const opened = queue.find((p) => p.medicalRecordId && p.status !== 'completed');
+    return opened ?? waitingPatients[0] ?? null;
+  }, [queue, waitingPatients]);
 
-  const handleCallNext = () => {
-    const nextPatient = doctorService.callNextPatient();
-    loadData();
-    if (nextPatient) {
-      setCallSuccessMsg(`Calling Ticket ${nextPatient.ticketNumber} (${nextPatient.patientName}) to Room 302`);
-      setTimeout(() => setCallSuccessMsg(null), 5000);
+  const departmentName = profile?.department ?? '';
+
+  const handleCallNext = async () => {
+    const next = waitingPatients[0];
+    if (!next) return;
+    setCalling(true);
+    try {
+      await doctorQueueService.completeAppointment(next.ticketId);
+      queryClient.invalidateQueries({ queryKey: doctorKeys.all });
+      toast.success(`Opened consultation for ${next.patientName}`);
+      router.push(`/doctor/consultation/${next.ticketId}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not open the consultation');
+    } finally {
+      setCalling(false);
     }
   };
-
-  const waitingPatients = queue.filter((p) => p.status === 'waiting');
-  const emergencyCount = waitingPatients.filter((p) => p.priority === 'emergency').length;
-  const completedCount = queue.filter((p) => p.status === 'completed').length;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -59,11 +69,11 @@ export default function DoctorDashboardPage() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Cardiology & Internal Medicine Clinic</span>
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>{departmentName || profile?.specialty || 'Doctor Workspace'}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Welcome back, Dr. Alexander Hayes
+              Welcome back, {profile?.name ?? 'Doctor'}
             </h1>
             <p className="text-sm text-muted-foreground mt-1.5 max-w-xl">
               You have <span className="text-foreground font-semibold">{waitingPatients.length} patients</span> waiting in queue.
@@ -79,11 +89,11 @@ export default function DoctorDashboardPage() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={handleCallNext}
-              disabled={waitingPatients.length === 0}
+              disabled={waitingPatients.length === 0 || calling}
               className="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold text-sm shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <PhoneCall className="w-4 h-4 animate-bounce" />
-              <span>Call Next Patient</span>
+              <span>{calling ? 'Opening...' : 'Call Next Patient'}</span>
             </button>
             <Link
               href="/doctor/consultation"
@@ -94,15 +104,12 @@ export default function DoctorDashboardPage() {
             </Link>
           </div>
         </div>
-
-        {/* Live Call Feedback Banner */}
-        {callSuccessMsg && (
-          <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>{callSuccessMsg}</span>
-          </div>
-        )}
       </div>
+      {isError && (
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-xs text-destructive">
+          Unable to load today&apos;s queue. Please refresh the page.
+        </div>
+      )}
 
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -110,7 +117,7 @@ export default function DoctorDashboardPage() {
           <div>
             <p className="text-xs text-muted-foreground font-medium">Patients Completed</p>
             <h3 className="text-2xl font-bold text-foreground mt-1">{completedCount}</h3>
-            <span className="text-[11px] text-emerald-600 font-medium">Today's Shift</span>
+            <span className="text-[11px] text-emerald-600 font-medium">Today&apos;s Shift</span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
             <FileCheck className="w-6 h-6" />
@@ -121,7 +128,9 @@ export default function DoctorDashboardPage() {
           <div>
             <p className="text-xs text-muted-foreground font-medium">Waiting in Queue</p>
             <h3 className="text-2xl font-bold text-foreground mt-1">{waitingPatients.length}</h3>
-            <span className="text-[11px] text-primary font-medium">Avg wait: 12 mins</span>
+            <span className="text-[11px] text-primary font-medium">
+              {queue.length} tickets scheduled today
+            </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
             <Users className="w-6 h-6" />
@@ -142,8 +151,10 @@ export default function DoctorDashboardPage() {
         <div className="p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Scheduled Appointments</p>
-            <h3 className="text-2xl font-bold text-foreground mt-1">{appointments.length}</h3>
-            <span className="text-[11px] text-muted-foreground font-medium">Floor 3 - Room 302</span>
+            <h3 className="text-2xl font-bold text-foreground mt-1">{queue.length}</h3>
+            <span className="text-[11px] text-muted-foreground font-medium">
+              {profile?.room || 'Room not assigned'}
+            </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
             <Calendar className="w-6 h-6" />
@@ -167,30 +178,43 @@ export default function DoctorDashboardPage() {
               )}
             </div>
 
-            {currentPatient ? (
+            {isLoading ? (
+              <div className="space-y-3 animate-pulse">
+                <div className="h-14 rounded-2xl bg-muted" />
+                <div className="h-16 rounded-2xl bg-muted" />
+              </div>
+            ) : currentPatient ? (
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={currentPatient.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop'}
-                    alt={currentPatient.patientName}
-                    className="w-14 h-14 rounded-2xl object-cover ring-2 ring-primary/20"
-                  />
+                  {currentPatient.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={currentPatient.avatarUrl}
+                      alt={currentPatient.patientName}
+                      className="w-14 h-14 rounded-2xl object-cover ring-2 ring-primary/20"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center ring-2 ring-primary/20">
+                      <Users className="w-6 h-6" />
+                    </div>
+                  )}
                   <div>
                     <h3 className="font-bold text-base text-foreground">{currentPatient.patientName}</h3>
                     <p className="text-xs text-muted-foreground">
-                      {currentPatient.patientGender}, {currentPatient.patientAge} yrs • Blood: {currentPatient.bloodType || 'O+'}
+                      {currentPatient.patientGender}, {currentPatient.patientAge} yrs
+                      {currentPatient.bloodType ? ` • Blood: ${currentPatient.bloodType}` : ''}
                     </p>
                     <p className="text-xs font-mono text-primary mt-0.5">{currentPatient.patientId}</p>
                   </div>
                 </div>
 
-                {/* Chief Complaint */}
-                <div className="p-3 rounded-2xl bg-muted/60 border border-border/80 text-xs">
-                  <p className="font-semibold text-foreground mb-1">Chief Complaint:</p>
-                  <p className="text-muted-foreground italic">"{currentPatient.chiefComplaint}"</p>
-                </div>
+                {currentPatient.chiefComplaint && (
+                  <div className="p-3 rounded-2xl bg-muted/60 border border-border/80 text-xs">
+                    <p className="font-semibold text-foreground mb-1">Chief Complaint:</p>
+                    <p className="text-muted-foreground italic">&ldquo;{currentPatient.chiefComplaint}&rdquo;</p>
+                  </div>
+                )}
 
-                {/* Allergies Alert */}
                 {currentPatient.allergies.length > 0 && (
                   <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-400">
                     <div className="flex items-center gap-1.5 font-bold mb-1">
@@ -215,7 +239,7 @@ export default function DoctorDashboardPage() {
                 </div>
                 <p className="text-sm font-semibold text-foreground">No Active Patient</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Click "Call Next Patient" to invite the next ticket to your consultation room.
+                  Click &ldquo;Call Next Patient&rdquo; to invite the next ticket to your consultation room.
                 </p>
               </div>
             )}
@@ -223,7 +247,7 @@ export default function DoctorDashboardPage() {
 
           <div className="mt-6 pt-4 border-t border-border">
             <Link
-              href="/doctor/consultation"
+              href={currentPatient ? `/doctor/consultation/${currentPatient.ticketId}` : '/doctor/consultation'}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 transition-all"
             >
               <span>Open Full Clinical Desk</span>
@@ -237,7 +261,9 @@ export default function DoctorDashboardPage() {
           <div className="flex items-center justify-between pb-4 border-b border-border mb-4">
             <div>
               <h2 className="text-base font-bold text-foreground">Live Waiting Queue</h2>
-              <p className="text-xs text-muted-foreground">Patients currently checked-in at Room 302</p>
+              <p className="text-xs text-muted-foreground">
+                Patients currently checked-in{profile?.department ? ` at ${profile.department}` : ''}
+              </p>
             </div>
             <Link
               href="/doctor/queue"
@@ -304,7 +330,7 @@ export default function DoctorDashboardPage() {
                 {waitingPatients.length === 0 && (
                   <tr>
                     <td colSpan={6} className="text-center py-6 text-muted-foreground">
-                      No patients waiting in queue.
+                      {isLoading ? 'Loading queue...' : 'No patients waiting in queue.'}
                     </td>
                   </tr>
                 )}

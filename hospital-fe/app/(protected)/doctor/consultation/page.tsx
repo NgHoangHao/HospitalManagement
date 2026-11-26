@@ -1,27 +1,27 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import {
   Stethoscope,
-  Users,
   ArrowRight,
   PhoneCall,
-  Clock,
-  ShieldAlert,
 } from 'lucide-react';
-import { doctorService } from '@/features/doctor/services/doctorService';
-import { QueuePatient } from '@/features/doctor/types';
+import { useDoctorQueue, useDoctorMe } from '@/features/doctor/hooks/useDoctorData';
 
 export default function DoctorConsultationIndexPage() {
-  const [queue, setQueue] = useState<QueuePatient[]>([]);
+  const { data: queue = [], isLoading } = useDoctorQueue();
+  const { data: me } = useDoctorMe();
 
-  useEffect(() => {
-    setQueue(doctorService.getQueue());
-  }, []);
+  const waitingPatients = useMemo(() => queue.filter((p) => p.status === 'waiting'), [queue]);
 
-  const activePatient = queue.find((p) => p.status === 'in_consultation');
-  const waitingPatients = queue.filter((p) => p.status === 'waiting');
+  // The patient already opened (medical record started) and not finished yet.
+  const activePatient = useMemo(
+    () => queue.find((p) => p.medicalRecordId && p.status !== 'completed') ?? null,
+    [queue]
+  );
+
+  const roomLabel = me?.profile?.room || '';
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -42,21 +42,21 @@ export default function DoctorConsultationIndexPage() {
         <div className="rounded-3xl bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-card border border-emerald-500/30 p-6 sm:p-8 shadow-md">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <img
-                src={activePatient.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop'}
-                alt={activePatient.patientName}
-                className="w-16 h-16 rounded-2xl object-cover ring-2 ring-emerald-500/40"
-              />
+              <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center font-bold text-lg ring-2 ring-emerald-500/40">
+                {activePatient.patientName.charAt(0).toUpperCase()}
+              </div>
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  ● Active in Consultation Room 302
+                  ● Active in Consultation{roomLabel ? ` – ${roomLabel}` : ''}
                 </span>
                 <h2 className="text-xl font-bold text-foreground mt-0.5">
                   {activePatient.patientName} ({activePatient.ticketNumber})
                 </h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Complaint: "{activePatient.chiefComplaint}"
-                </p>
+                {activePatient.chiefComplaint && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Complaint: &ldquo;{activePatient.chiefComplaint}&rdquo;
+                  </p>
+                )}
               </div>
             </div>
 
@@ -74,7 +74,9 @@ export default function DoctorConsultationIndexPage() {
           <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
             <Stethoscope className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-foreground">No Consultation In Progress</h2>
+          <h2 className="text-lg font-bold text-foreground">
+            {isLoading ? 'Loading queue...' : 'No Consultation In Progress'}
+          </h2>
           <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
             Choose a waiting patient below or head to the Live Queue Controller to announce the next ticket.
           </p>
@@ -103,11 +105,15 @@ export default function DoctorConsultationIndexPage() {
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-mono font-bold text-primary text-sm">{patient.ticketNumber}</span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-background border border-border text-muted-foreground">
-                    {patient.priority}
+                    {patient.priority.replace('_', '-')}
                   </span>
                 </div>
                 <h4 className="font-bold text-foreground text-sm">{patient.patientName}</h4>
-                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">"{patient.chiefComplaint}"</p>
+                {patient.chiefComplaint && (
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                    &ldquo;{patient.chiefComplaint}&rdquo;
+                  </p>
+                )}
               </div>
 
               <div className="mt-4 pt-3 border-t border-border flex items-center justify-between">
@@ -123,7 +129,7 @@ export default function DoctorConsultationIndexPage() {
           ))}
           {waitingPatients.length === 0 && (
             <div className="col-span-full py-8 text-center text-xs text-muted-foreground">
-              No patients currently waiting.
+              {isLoading ? 'Loading queue...' : 'No patients currently waiting.'}
             </div>
           )}
         </div>

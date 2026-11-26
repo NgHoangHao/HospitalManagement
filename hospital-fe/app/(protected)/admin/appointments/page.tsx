@@ -42,7 +42,7 @@ export default function AppointmentsPage() {
             Appointments
           </h1>
           <p className="text-xs text-gray-500 font-medium">
-            Appointments of one department, in queue order for the selected day
+            Monitor and filter appointments across all hospital departments
           </p>
         </div>
 
@@ -54,10 +54,9 @@ export default function AppointmentsPage() {
             id="department-filter"
             value={departmentId}
             onChange={(event) => setDepartmentId(event.target.value)}
-            disabled={departments.length === 0}
             className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60"
           >
-            {departments.length === 0 && <option value="">No departments</option>}
+            <option value="ALL">All Departments</option>
             {departments.map((department) => (
               <option key={department.departmentId} value={department.departmentId}>
                 {department.departmentName}

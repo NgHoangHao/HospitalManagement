@@ -5,7 +5,8 @@ export type InvoiceStatus =
     | 'Cancelled'
     | 'Refunded'
     | 'Failed'
-    | 'Overdue';
+    | 'Overdue'
+    | 'Awaiting cash';
 
 export type PaymentStatus =
     | 'Paid'
@@ -22,12 +23,14 @@ export interface Invoice {
     paidAmount: string;
     status: InvoiceStatus;
     paymentStatus: PaymentStatus;
+    preferredPaymentMethod: 'CASH' | 'BANK_TRANSFER' | null;
     serviceCount: number;
 }
 
 /** Raw server status values (InvoiceStatus enum). */
 export type ServerInvoiceStatus =
     | 'PENDING'
+    | 'AWAITING_CASH'
     | 'PAID'
     | 'PARTIAL'
     | 'REFUNDED'
@@ -46,6 +49,7 @@ export interface InvoiceSummaryDTO {
     grandTotal: number | null;
     paidAmount: number | null;
     status: ServerInvoiceStatus;
+    preferredPaymentMethod: 'CASH' | 'BANK_TRANSFER' | null;
     serviceCount: number;
     createdAt: string | null;
     updatedAt: string | null;
@@ -76,6 +80,7 @@ export interface InvoiceDetailDTO extends Omit<InvoiceSummaryDTO, 'serviceCount'
     patientPhone: string | null;
     patientGender: string | null;
     remainingAmount: number | null;
+    note: string | null;
     details: InvoiceLineDTO[];
     payments: InvoicePaymentDTO[];
 }
@@ -98,6 +103,7 @@ export interface InvoiceStatsDTO {
 
 export const SERVER_STATUS_LABEL: Record<ServerInvoiceStatus, InvoiceStatus> = {
     PENDING: 'Pending',
+    AWAITING_CASH: 'Awaiting cash',
     PAID: 'Paid',
     PARTIAL: 'Partial',
     REFUNDED: 'Refunded',
@@ -108,4 +114,30 @@ export const SERVER_STATUS_LABEL: Record<ServerInvoiceStatus, InvoiceStatus> = {
 export function formatCurrency(value: number | null | undefined): string {
     const amount = value ?? 0;
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+}
+
+/** Formats an ISO date from the API as dd/MM/yyyy. Returns '-' for missing values. */
+export function formatInvoiceDate(value: string | null | undefined): string {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return date.toLocaleDateString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    });
+}
+
+/** Formats an ISO timestamp from the API as dd/MM/yyyy HH:mm. */
+export function formatInvoiceDateTime(value: string | null | undefined): string {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return date.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 }

@@ -21,6 +21,12 @@ public class DoctorQueueItemResponse {
     private AppointmentStatus status;
     private String reason;
 
+    /**
+     * Triage priority of the ticket: EMERGENCY, PRIORITY, SCHEDULED or WALK_IN.
+     * Derived from the appointment when the visit was booked.
+     */
+    private String priority;
+
     private UUID patientId;
     private String patientName;
     private String patientPhone;

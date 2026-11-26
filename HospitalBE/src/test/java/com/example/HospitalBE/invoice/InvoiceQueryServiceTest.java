@@ -11,7 +11,6 @@ import com.example.HospitalBE.invoice.enums.InvoiceStatus;
 import com.example.HospitalBE.invoice.mapper.InvoiceMapper;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
 import com.example.HospitalBE.invoice.service.InvoiceQueryService;
-import com.example.HospitalBE.invoice.service.InvoiceServiceSupport;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.payment.entity.Payment;
 import com.example.HospitalBE.payment.enums.PaymentMethod;
@@ -54,7 +53,7 @@ class InvoiceQueryServiceTest {
     @Mock private InvoiceRepository invoiceRepository;
     @Mock private PaymentRepository paymentRepository;
     @Mock private com.example.HospitalBE.appointment.repository.AppointmentRepository appointmentRepository;
-    @Mock private InvoiceServiceSupport invoiceServiceSupport;
+    @Mock private com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService accessService;
 
     @Spy private InvoiceMapper invoiceMapper = Mappers.getMapper(InvoiceMapper.class);
 
@@ -92,7 +91,6 @@ class InvoiceQueryServiceTest {
         when(invoiceRepository.findById(INVOICE_ID)).thenReturn(Optional.of(invoice));
         when(invoiceRepository.save(any(Invoice.class))).thenAnswer(i -> i.getArgument(0));
         when(invoiceRepository.sumSuccessfulPaymentsForInvoice(any())).thenReturn(BigDecimal.ZERO);
-        when(paymentRepository.countByInvoiceInvoiceId(any())).thenReturn(0L);
     }
 
     private InvoiceDetailViewResponse detail() {
@@ -150,44 +148,103 @@ class InvoiceQueryServiceTest {
     // =================================================================== UPDATE
 
     @Nested
-    @DisplayName("Update")
+    @DisplayName("Cash confirmation")
     class Update {
 
-        @Test
-        void pendingInvoiceIsEditable() {
-            InvoiceDetailViewResponse result = invoiceQueryService.update(INVOICE_ID, new UpdateInvoiceRequest());
+        private UpdateInvoiceRequest request(String amount) {
+            UpdateInvoiceRequest request = new UpdateInvoiceRequest();
+            request.setAmount(new BigDecimal(amount));
+            return request;
+        }
 
-            assertNotNull(result);
-            verify(invoiceRepository).save(invoice);
+        private void markAwaitingCash() {
+            invoice.setStatus(InvoiceStatus.AWAITING_CASH);
+            invoice.setPreferredPaymentMethod(PaymentMethod.CASH.name());
         }
 
         @Test
-        void paidInvoiceIsNotEditable() {
+        void cashInvoiceIsConfirmed() {
+            markAwaitingCash();
+
+            InvoiceDetailViewResponse result = invoiceQueryService.update(INVOICE_ID, request("100.00"));
+
+            assertEquals(InvoiceStatus.PARTIAL, result.getStatus());
+            ArgumentCaptor<Payment> captor = ArgumentCaptor.forClass(Payment.class);
+            verify(paymentRepository).save(captor.capture());
+            assertEquals(PaymentMethod.CASH, captor.getValue().getPaymentMethod());
+            assertEquals(new BigDecimal("100.00"), captor.getValue().getAmount());
+        }
+
+        @Test
+        void fullCashPaymentMarksInvoicePaid() {
+            markAwaitingCash();
+
+            InvoiceDetailViewResponse result = invoiceQueryService.update(INVOICE_ID, request("300.00"));
+
+            assertEquals(InvoiceStatus.PAID, result.getStatus());
+        }
+
+        @Test
+        void furtherCashPaymentAllowedWhilePartial() {
+            invoice.setStatus(InvoiceStatus.PARTIAL);
+            invoice.setPreferredPaymentMethod(PaymentMethod.CASH.name());
+
+            InvoiceDetailViewResponse result = invoiceQueryService.update(INVOICE_ID, request("100.00"));
+
+            assertEquals(InvoiceStatus.PARTIAL, result.getStatus());
+        }
+
+        @Test
+        void invoiceWithoutCashChoiceIsRejected() {
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.update(INVOICE_ID, request("10.00")));
+            assertEquals(ErrorCode.INVOICE_PAYMENT_METHOD_NOT_CASH, ex.getErrorCode());
+            verify(paymentRepository, never()).save(any());
+        }
+
+        @Test
+        void bankTransferChoiceIsRejected() {
+            invoice.setPreferredPaymentMethod(PaymentMethod.BANK_TRANSFER.name());
+
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.update(INVOICE_ID, request("10.00")));
+            assertEquals(ErrorCode.INVOICE_PAYMENT_METHOD_NOT_CASH, ex.getErrorCode());
+        }
+
+        @Test
+        void paidInvoiceIsRejected() {
             invoice.setStatus(InvoiceStatus.PAID);
 
             AppException ex = assertThrows(AppException.class,
-                    () -> invoiceQueryService.update(INVOICE_ID, new UpdateInvoiceRequest()));
+                    () -> invoiceQueryService.update(INVOICE_ID, request("10.00")));
             assertEquals(ErrorCode.INVOICE_ALREADY_PAID, ex.getErrorCode());
         }
 
         @Test
-        void cancelledInvoiceIsNotEditable() {
+        void cancelledInvoiceIsRejected() {
             invoice.setStatus(InvoiceStatus.CANCELLED);
 
             AppException ex = assertThrows(AppException.class,
-                    () -> invoiceQueryService.update(INVOICE_ID, new UpdateInvoiceRequest()));
+                    () -> invoiceQueryService.update(INVOICE_ID, request("10.00")));
             assertEquals(ErrorCode.INVOICE_ALREADY_CANCELLED, ex.getErrorCode());
         }
 
         @Test
-        void changingLinesAfterPaymentIsRejected() {
-            when(paymentRepository.countByInvoiceInvoiceId(INVOICE_ID)).thenReturn(1L);
-            UpdateInvoiceRequest request = new UpdateInvoiceRequest();
-            request.setServiceIds(List.of(UUID.randomUUID()));
+        void zeroAmountIsRejected() {
+            markAwaitingCash();
 
             AppException ex = assertThrows(AppException.class,
-                    () -> invoiceQueryService.update(INVOICE_ID, request));
-            assertEquals(ErrorCode.INVOICE_HAS_PAYMENTS, ex.getErrorCode());
+                    () -> invoiceQueryService.update(INVOICE_ID, request("0")));
+            assertEquals(ErrorCode.INVOICE_PAYMENT_AMOUNT_INVALID, ex.getErrorCode());
+        }
+
+        @Test
+        void overpaymentIsRejected() {
+            markAwaitingCash();
+
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.update(INVOICE_ID, request("300.01")));
+            assertEquals(ErrorCode.INVOICE_PAYMENT_EXCEEDS_TOTAL, ex.getErrorCode());
         }
 
         @Test
@@ -285,6 +342,84 @@ class InvoiceQueryServiceTest {
             AppException ex = assertThrows(AppException.class, () -> invoiceQueryService.recordPayment(
                     INVOICE_ID, request("10.00", RecordPaymentRequest.PaymentMethodInput.CASH)));
             assertEquals(ErrorCode.INVOICE_ALREADY_PAID, ex.getErrorCode());
+        }
+    }
+
+    // ============================================================ PAYMENT METHOD
+
+    @org.junit.jupiter.api.Nested
+    @DisplayName("Payment method choice")
+    class PaymentMethodChoice {
+
+        @Test
+        void cashMovesInvoiceToAwaitingCash() {
+            var result = invoiceQueryService.choosePaymentMethod(INVOICE_ID, "CASH");
+
+            assertEquals(InvoiceStatus.AWAITING_CASH, result.getStatus());
+            assertEquals("CASH", result.getPreferredPaymentMethod());
+        }
+
+        @Test
+        void bankTransferKeepsInvoicePending() {
+            var result = invoiceQueryService.choosePaymentMethod(INVOICE_ID, "bank_transfer");
+
+            assertEquals(InvoiceStatus.PENDING, result.getStatus());
+            assertEquals("BANK_TRANSFER", result.getPreferredPaymentMethod());
+        }
+
+        @Test
+        void unknownMethodRejected() {
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.choosePaymentMethod(INVOICE_ID, "BITCOIN"));
+            assertEquals(ErrorCode.INVOICE_PAYMENT_METHOD_INVALID, ex.getErrorCode());
+        }
+
+        @Test
+        void paidInvoiceCannotChangeMethod() {
+            invoice.setStatus(InvoiceStatus.PAID);
+
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.choosePaymentMethod(INVOICE_ID, "CASH"));
+            assertEquals(ErrorCode.INVOICE_ALREADY_PAID, ex.getErrorCode());
+        }
+
+        private RecordPaymentRequest payRequest(String amount, RecordPaymentRequest.PaymentMethodInput method) {
+            RecordPaymentRequest r = new RecordPaymentRequest();
+            r.setAmount(new BigDecimal(amount));
+            r.setPaymentMethod(method);
+            return r;
+        }
+
+        @Test
+        void cashPaymentClosesTheVisit() {
+            var appointment = com.example.HospitalBE.appointment.entity.Appointment.builder()
+                    .appointmentId(UUID.randomUUID())
+                    .status(com.example.HospitalBE.appointment.enums.AppointmentStatus.COMPLETED)
+                    .build();
+            invoice.setAppointment(appointment);
+            when(accessService.currentUserId()).thenReturn(UUID.randomUUID());
+
+            invoiceQueryService.recordPayment(INVOICE_ID,
+                    payRequest("300.00", RecordPaymentRequest.PaymentMethodInput.CASH));
+
+            assertEquals(com.example.HospitalBE.appointment.enums.AppointmentStatus.CLOSED,
+                    appointment.getStatus());
+            assertNotNull(appointment.getPatientConfirmedAt());
+        }
+
+        @Test
+        void bankTransferPaymentDoesNotCloseTheVisit() {
+            var appointment = com.example.HospitalBE.appointment.entity.Appointment.builder()
+                    .appointmentId(UUID.randomUUID())
+                    .status(com.example.HospitalBE.appointment.enums.AppointmentStatus.COMPLETED)
+                    .build();
+            invoice.setAppointment(appointment);
+
+            invoiceQueryService.recordPayment(INVOICE_ID,
+                    payRequest("300.00", RecordPaymentRequest.PaymentMethodInput.BANK_TRANSFER));
+
+            assertEquals(com.example.HospitalBE.appointment.enums.AppointmentStatus.COMPLETED,
+                    appointment.getStatus());
         }
     }
 }

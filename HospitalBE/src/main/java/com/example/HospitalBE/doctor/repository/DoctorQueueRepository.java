@@ -11,10 +11,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Read-only appointment access used by the doctor queue.
+ * Read-only appointment access used by the doctor workspace (queue, schedule and
+ * patient directory).
  *
- * Kept in the doctor module so the doctor queue feature does not depend on
- * changes to the shared appointment module.
+ * Kept in the doctor module so the doctor features do not depend on changes to the
+ * shared appointment module.
  */
 @Repository
 public interface DoctorQueueRepository extends JpaRepository<Appointment, UUID> {
@@ -41,4 +42,25 @@ public interface DoctorQueueRepository extends JpaRepository<Appointment, UUID> 
             @Param("doctorUserId") UUID doctorUserId,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
+
+    /**
+     * Every booked (non-availability) appointment of one doctor, newest first.
+     * Used by the doctor patient directory and by the appointment desk.
+     */
+    @Query("""
+        SELECT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
+        LEFT JOIN FETCH a.medicalRecord
+        WHERE doc.userId = :doctorUserId
+          AND a.status IN (com.example.HospitalBE.appointment.enums.AppointmentStatus.BOOKED,
+                           com.example.HospitalBE.appointment.enums.AppointmentStatus.COMPLETED,
+                           com.example.HospitalBE.appointment.enums.AppointmentStatus.CLOSED)
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findVisitsByDoctor(@Param("doctorUserId") UUID doctorUserId);
 }

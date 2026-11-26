@@ -1,14 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 import { authService } from "../services/auth.service";
 import { tokenManager } from "@/lib/token-manager";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth-store";
 import { useRouter } from "next/navigation";
 import { getRoleHome } from "@/config/route";
+import { CURRENT_USER_QUERY_KEY } from "./use-current-user";
 
-export const CURRENT_USER_QUERY_KEY = [
-    "current-user",
-];
+export { CURRENT_USER_QUERY_KEY };
+
+function getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof AxiosError) {
+        const msg = (error.response?.data as { message?: string } | undefined)?.message;
+        if (msg) return msg;
+    }
+    return fallback;
+}
 
 export function useLogin() {
     return useMutation({
@@ -16,14 +24,15 @@ export function useLogin() {
         onSuccess: (response) => {
             toast.success(response.message);
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || "Login failed");
+        onError: (error: unknown) => {
+            toast.error(getErrorMessage(error, "Login failed"));
         }
     })
 }
 
 export function useVerifyOTP() {
     const router = useRouter();
+    const queryClient = useQueryClient();
     const setUser = useAuthStore((state) => state.setUser)
     const setAuthenticated = useAuthStore((state) => state.setAuthenticated)
     return useMutation({
@@ -33,19 +42,46 @@ export function useVerifyOTP() {
             try {
                 const userResponse = await authService.getMe();
                 const user = userResponse.data;
+                queryClient.setQueryData(CURRENT_USER_QUERY_KEY, userResponse);
                 setUser(user)
                 setAuthenticated(true);
                 toast.success(response.message || "Verify OTP success");
-                router.replace(getRoleHome(user.roles))
-                router.refresh();
-            } catch (e: any) {
-                toast.error(e.response?.data?.message || "Cannot get user info");
+                router.replace(getRoleHome(user.roles));
+            } catch (e: unknown) {
+                toast.error(getErrorMessage(e, "Cannot get user info"));
             }
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || "Verify OTP failed");
+        onError: (error: unknown) => {
+            toast.error(getErrorMessage(error, "Verify OTP failed"));
         }
     })
+}
+
+export function useGoogleLogin() {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const setUser = useAuthStore((state) => state.setUser);
+    const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
+    return useMutation({
+        mutationFn: authService.googleLogin,
+        onSuccess: async (response) => {
+            tokenManager.setTokens(response.data.accessToken, response.data.refreshToken);
+            try {
+                const userResponse = await authService.getMe();
+                const user = userResponse.data;
+                queryClient.setQueryData(CURRENT_USER_QUERY_KEY, userResponse);
+                setUser(user);
+                setAuthenticated(true);
+                toast.success(response.message || "Login successful");
+                router.replace(getRoleHome(user.roles));
+            } catch (e: unknown) {
+                toast.error(getErrorMessage(e, "Cannot get user info"));
+            }
+        },
+        onError: (error: unknown) => {
+            toast.error(getErrorMessage(error, "Google login failed"));
+        },
+    });
 }
 
 export function useResendOTP() {
@@ -54,8 +90,8 @@ export function useResendOTP() {
         onSuccess: (response) => {
             toast.success(response.message);
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || "Resend OTP failed");
+        onError: (error: unknown) => {
+            toast.error(getErrorMessage(error, "Resend OTP failed"));
         }
     })
 }
@@ -79,8 +115,8 @@ export function useResendForgotOtp() {
         onSuccess: (response) => {
             toast.success(response.message || "OTP has been sent to your email.");
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || "Failed to send OTP.");
+        onError: (error: unknown) => {
+            toast.error(getErrorMessage(error, "Failed to send OTP."));
         },
     });
 }
@@ -91,8 +127,8 @@ export function useVerifyForgotOtp() {
         onSuccess: (response) => {
             toast.success(response.message || "OTP verified successfully.");
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || "Failed to verify OTP.");
+        onError: (error: unknown) => {
+            toast.error(getErrorMessage(error, "Failed to verify OTP."));
         },
     });
 }
@@ -103,8 +139,8 @@ export function useForgotPassword() {
         onSuccess: (response) => {
             toast.success(response.message || "Password updated successfully!");
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || "Failed to update password.");
+        onError: (error: unknown) => {
+            toast.error(getErrorMessage(error, "Failed to update password."));
         },
     });
 }
@@ -121,16 +157,14 @@ export function useLogout() {
             reset();
             queryClient.clear();
             toast.success(response?.message || "Logout successful");
-            router.push("/login");
-            router.refresh();
+            router.replace("/login");
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
             tokenManager.clearTokens();
             reset();
             queryClient.clear();
-            toast.error(error.response?.data?.message || "Logout completed");
-            router.push("/login");
-            router.refresh();
+            toast.error(getErrorMessage(error, "Logout completed"));
+            router.replace("/login");
         },
     });
 }

@@ -12,6 +12,7 @@ import {
   Stethoscope,
   DoorOpen,
   ShieldAlert,
+  ChevronLeft,
   ChevronRight,
   Phone,
 } from "lucide-react";
@@ -48,8 +49,8 @@ function calculateAge(dateOfBirth: string | null): number | null {
 function formatGender(gender: string | null): string {
   if (!gender) return "—";
   const upper = gender.toUpperCase();
-  if (upper === "MALE") return "Nam";
-  if (upper === "FEMALE") return "Nữ";
+  if (upper === "MALE") return "Male";
+  if (upper === "FEMALE") return "Female";
   if (upper === "OTHER") return "Other";
   return gender;
 }
@@ -69,14 +70,19 @@ function statusBadge(status: DepartmentPatientQueueItem["status"]) {
 
 export function PatientQueuePage() {
   const [date, setDate] = useState<string>(todayIso());
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
 
-  const { data: currentUser } = useCurrentUser();
+  const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
+  const departmentId = currentUser?.data?.departmentId ?? null;
   const departmentName = currentUser?.data?.departmentName ?? null;
 
   const { data, isLoading, isError, error, refetch, isFetching } =
-    useDepartmentPatientQueue(date);
+    useDepartmentPatientQueue(departmentId ?? undefined, date, page, size);
 
-  const patients = useMemo(() => data ?? [], [data]);
+  const patients = useMemo(() => data?.data ?? [], [data]);
+  const totalPatients = data?.totalElements ?? 0;
+  const totalPages = Math.max(data?.totalPages ?? 0, 1);
 
   const stats = useMemo(() => {
     const waiting = patients.filter((p) => p.status === "BOOKED").length;
@@ -86,7 +92,9 @@ export function PatientQueuePage() {
   }, [patients]);
 
   const axiosError = error as AxiosError<{ message?: string }> | null;
-  const isForbidden = axiosError?.response?.status === 403;
+  const isForbidden =
+    (!isUserLoading && Boolean(currentUser) && !departmentId) ||
+    axiosError?.response?.status === 403;
 
   return (
     <DepartmentManagerPageShell>
@@ -111,7 +119,10 @@ export function PatientQueuePage() {
           <input
             type="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setPage(1);
+            }}
             className="rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
             aria-label="Select date"
           />
@@ -155,10 +166,10 @@ export function PatientQueuePage() {
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: "Total patients", value: patients.length, icon: Users },
-              { label: "Waiting", value: stats.waiting, icon: Clock },
-              { label: "Completed", value: stats.done, icon: CalendarDays },
-              { label: "Doctors scheduled", value: stats.doctors, icon: Stethoscope },
+              { label: "Total patients", value: totalPatients, icon: Users },
+              { label: "Waiting on page", value: stats.waiting, icon: Clock },
+              { label: "Completed on page", value: stats.done, icon: CalendarDays },
+              { label: "Doctors on page", value: stats.doctors, icon: Stethoscope },
             ].map((stat) => (
               <div key={stat.label} className="rounded-2xl border border-border bg-card p-4 shadow-xs">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -178,7 +189,7 @@ export function PatientQueuePage() {
               <table className="w-full text-sm text-left">
                 <thead>
                   <tr className="border-b border-border bg-muted/30 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    <th className="px-4 py-3.5 w-16">STT</th>
+                    <th className="px-4 py-3.5 w-16">No.</th>
                     <th className="px-4 py-3.5">Patient</th>
                     <th className="px-4 py-3.5 hidden md:table-cell">Gender / Age</th>
                     <th className="px-4 py-3.5 hidden lg:table-cell">Contact</th>
@@ -236,7 +247,7 @@ export function PatientQueuePage() {
                           </td>
                           <td className="px-4 py-3 hidden md:table-cell text-xs text-muted-foreground">
                             {formatGender(item.patientGender)}
-                            {age !== null ? ` · ${age} tuổi` : ""}
+                            {age !== null ? ` · ${age} years` : ""}
                           </td>
                           <td className="px-4 py-3 hidden lg:table-cell">
                             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -287,6 +298,54 @@ export function PatientQueuePage() {
               </table>
             </div>
           </div>
+
+          {/* Pagination */}
+          {totalPatients > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <span>
+                  Showing {(page - 1) * size + 1}-
+                  {Math.min(page * size, totalPatients)} of {totalPatients}
+                </span>
+                <select
+                  value={size}
+                  onChange={(event) => {
+                    setSize(Number(event.target.value));
+                    setPage(1);
+                  }}
+                  className="rounded-lg border border-border bg-card px-2 py-1 cursor-pointer"
+                  aria-label="Rows per page"
+                >
+                  {[10, 20, 50, 100].map((option) => (
+                    <option key={option} value={option}>
+                      {option} / page
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setPage(Math.max(1, page - 1))}
+                  disabled={page <= 1}
+                  className="rounded-lg border border-border bg-card p-1.5 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="font-semibold text-foreground">
+                  {page} / {totalPages}
+                </span>
+                <button
+                  onClick={() => setPage(Math.min(totalPages, page + 1))}
+                  disabled={page >= totalPages}
+                  className="rounded-lg border border-border bg-card p-1.5 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  aria-label="Next page"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </DepartmentManagerPageShell>

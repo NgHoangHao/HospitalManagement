@@ -1,11 +1,11 @@
 'use client';
 
-import {
-    MoreVertical,
-} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-import { Invoice } from '@/features/cashier/types/invoice';
+import {
+    Invoice,
+    formatInvoiceDate,
+} from '@/features/cashier/types/invoice';
 
 import { InvoiceStatusBadge } from './InvoiceStatusBadge';
 
@@ -35,7 +35,7 @@ export function InvoiceTable({
 
                     <tr className="border-b border-gray-100 bg-white">
 
-                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400 w-40">
+                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400 w-48">
                             Invoice No.
                         </th>
 
@@ -48,11 +48,15 @@ export function InvoiceTable({
                         </th>
 
                         <th className="py-4 px-6 text-[13px] font-semibold text-gray-400">
-                            Department
+                            Services
                         </th>
 
-                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400">
+                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400 text-right">
                             Amount
+                        </th>
+
+                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400 text-right">
+                            Paid
                         </th>
 
                         <th className="py-4 px-6 text-[13px] font-semibold text-gray-400">
@@ -60,11 +64,11 @@ export function InvoiceTable({
                         </th>
 
                         <th className="py-4 px-6 text-[13px] font-semibold text-gray-400">
-                            Payment Status
+                            Payment
                         </th>
 
-                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400 text-center w-24">
-                            Actions
+                        <th className="py-4 px-6 text-[13px] font-semibold text-gray-400">
+                            Method
                         </th>
 
                     </tr>
@@ -83,23 +87,27 @@ export function InvoiceTable({
                         >
 
                             <td className="py-4 px-6 text-[14px] font-bold text-teal-600">
-                                {invoice.id}
+                                {invoice.invoiceCode ?? invoice.id}
                             </td>
 
                             <td className="py-4 px-6 text-[14px] text-gray-500">
-                                {invoice.date}
+                                {formatInvoiceDate(invoice.date)}
                             </td>
 
                             <td className="py-4 px-6 text-[14px] font-bold text-gray-800">
                                 {invoice.patient}
                             </td>
 
-                            <td className="py-4 px-6 text-[14px] text-gray-400">
-                                {invoice.department}
+                            <td className="py-4 px-6 text-[14px] text-gray-500">
+                                {invoice.serviceCount} {invoice.serviceCount === 1 ? 'item' : 'items'}
                             </td>
 
-                            <td className="py-4 px-6 text-[14px] font-bold text-gray-800">
+                            <td className="py-4 px-6 text-[14px] font-bold text-gray-800 text-right">
                                 {invoice.amount}
+                            </td>
+
+                            <td className="py-4 px-6 text-[14px] text-gray-500 text-right">
+                                {invoice.paidAmount}
                             </td>
 
 
@@ -122,25 +130,15 @@ export function InvoiceTable({
 
                             </td>
 
-
-                            {/* Actions */}
-                            <td className="py-4 px-6 text-center">
-
-                                <div className="flex justify-center">
-
-                                    <button
-                                        aria-label={`Actions for ${invoice.id}`}
-                                        className="text-gray-400 hover:text-gray-600 transition-colors p-1.5 rounded-md hover:bg-gray-100"
-                                    >
-
-                                        <MoreVertical
-                                            size={18}
-                                        />
-
-                                    </button>
-
-                                </div>
-
+                            {/* Preferred payment method chosen by the cashier */}
+                            <td className="py-4 px-6 text-[13px]">
+                                {invoice.preferredPaymentMethod === 'CASH' ? (
+                                    <span className="font-semibold text-teal-700">Cash</span>
+                                ) : invoice.preferredPaymentMethod === 'BANK_TRANSFER' ? (
+                                    <span className="font-semibold text-sky-700">Bank transfer</span>
+                                ) : (
+                                    <span className="text-gray-400">Not set</span>
+                                )}
                             </td>
 
                         </tr>

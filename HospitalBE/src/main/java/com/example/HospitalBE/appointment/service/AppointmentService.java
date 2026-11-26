@@ -35,6 +35,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,6 +80,7 @@ public class AppointmentService {
     private final AppointmentMapper appointmentMapper;
     private final DoctorRepository doctorRepository;
     private final DoctorMapper doctorMapper;
+    private final AppointmentReminderService appointmentReminderService;
 
     @Value("${mbbank.default-amount:2000}")
     private Long defaultAmount;
@@ -90,19 +92,63 @@ public class AppointmentService {
 
         List<ScheduleAssignment> schedules = scheduleRepository
                 .findForSlotGeneration(AssignmentType.ROOM_ASSIGNED, from, to);
+        if (schedules.isEmpty()) {
+            log.info("Generated 0 slots from 0 schedules ({} -> {})", from, to);
+            return;
+        }
+
+        List<Appointment> existingAppointments = appointmentRepository
+                .findAllInTimeRangeWithSchedule(from.atStartOfDay(), to.plusDays(2).atStartOfDay());
+
+        Set<String> bookedSlotKeys = new HashSet<>();
+        Set<String> bookedRoomSlotKeys = new HashSet<>();
+        Map<UUID, Map<LocalDate, Set<Long>>> dbEpochsByRoomAndDate = new HashMap<>();
+
+        if (existingAppointments != null) {
+            for (Appointment appointment : existingAppointments) {
+                if (appointment.getSchedule() == null || appointment.getStartTime() == null) {
+                    continue;
+                }
+                long epoch = (long) toEpoch(appointment.getStartTime());
+                UUID schedId = appointment.getSchedule().getId();
+                if (schedId != null) {
+                    bookedSlotKeys.add(schedId + ":" + epoch);
+                }
+                if (appointment.getSchedule().getRoom() != null
+                        && appointment.getSchedule().getRoom().getRoomId() != null) {
+                    UUID roomId = appointment.getSchedule().getRoom().getRoomId();
+                    bookedRoomSlotKeys.add(roomId + ":" + epoch);
+                    dbEpochsByRoomAndDate
+                            .computeIfAbsent(roomId, k -> new HashMap<>())
+                            .computeIfAbsent(appointment.getStartTime().toLocalDate(), k -> new HashSet<>())
+                            .add(epoch);
+                }
+            }
+        }
+
         Map<UUID, Set<LocalDate>> touched = new HashMap<>();
         int created = 0;
 
         for (ScheduleAssignment schedule : schedules) {
-            created += createSlotsForSchedule(schedule, touched);
+            created += createSlotsForSchedule(schedule, touched, bookedSlotKeys, bookedRoomSlotKeys);
         }
         touched.forEach((roomId, dates) ->
-                dates.forEach(date -> reassignQueueNumbers(roomId, date)));
+                dates.forEach(date -> {
+                    Set<Long> dbEpochs = dbEpochsByRoomAndDate
+                            .getOrDefault(roomId, Collections.emptyMap())
+                            .getOrDefault(date, Collections.emptySet());
+                    reassignQueueNumbers(roomId, date, dbEpochs);
+                }));
         log.info("Generated {} slots from {} schedules ({} -> {})",
                 created, schedules.size(), from, to);
     }
 
-    private int createSlotsForSchedule(ScheduleAssignment schedule, Map<UUID, Set<LocalDate>> touched) {
+    private int createSlotsForSchedule(
+            ScheduleAssignment schedule,
+            Map<UUID, Set<LocalDate>> touched,
+            Set<String> bookedSlotKeys,
+            Set<String> bookedRoomSlotKeys
+    ) {
         Shift shift = schedule.getShift();
         UUID roomId = schedule.getRoom().getRoomId();
         LocalDateTime shiftStart = LocalDateTime.of(schedule.getWorkDate(), shift.getStartTime());
@@ -113,11 +159,15 @@ public class AppointmentService {
             LocalDateTime start = shiftStart.plusMinutes((long) i * SLOT_MINUTES);
             LocalDateTime end = start.plusMinutes(SLOT_MINUTES);
             double score = toEpoch(start);
+            long scoreLong = (long) score;
+            String slotId = schedule.getId() + ":" + scoreLong;
+            if (bookedSlotKeys.contains(slotId) || bookedRoomSlotKeys.contains(roomId + ":" + scoreLong)) {
+                continue;
+            }
             Long existing = redis.opsForZSet().count(zsetKey, score, score);
             if (existing != null && existing > 0) {
                 continue;
             }
-            String slotId = schedule.getId() + ":" + (long) score;
             Map<String, String> data = new HashMap<>();
             data.put("slotId", slotId);
             data.put("scheduleId", schedule.getId().toString());
@@ -281,7 +331,7 @@ public class AppointmentService {
             if (currentStatus == AppointmentStatus.BOOKED) {
                 String existingAppointmentId = (String) slotData.get("appointmentId");
                 if (existingAppointmentId != null) {
-                    Appointment app = appointmentRepository.findById(UUID.fromString(existingAppointmentId))
+                    Appointment app = appointmentRepository.findByIdWithDetails(UUID.fromString(existingAppointmentId))
                             .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
                     return appointmentMapper.toAppointmentResponse(app);
                 }
@@ -386,7 +436,6 @@ public class AppointmentService {
                         if (matchedTx != null) {
                             String refNo = matchedTx.getRefNo();
                             redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
-
                             String reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
                             AppointmentResponse resp = executeConfirmAndCreateAppointment(slotId, slotKey, slotData, patientId, reason, refNo);
                             confirmedList.add(resp);
@@ -440,6 +489,56 @@ public class AppointmentService {
                         date.plusDays(1).atStartOfDay()));
     }
 
+    /**
+     * Paginated view of the appointments of one department.
+     *
+     * <p>A department can hold thousands of patients, so the page is sliced and counted in the
+     * database first; the detailed rows (patient, doctor, room, department) are then loaded for
+     * the ids of that page only, keeping the previous queue order.</p>
+     *
+     * @param date optional day filter; {@code null} means every date of the department
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<DepartmentAppointmentResponse> getAppointmentPageByDepartment(
+            UUID departmentId, LocalDate date, PageRequest request) {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.getPage(),
+                request.getSize(),
+                Sort.by(Sort.Direction.ASC, "queueNumber")
+                        .and(Sort.by(Sort.Direction.ASC, "startTime")));
+
+        Page<UUID> idPage = date == null
+                ? appointmentRepository.findPageIdsByDepartment(departmentId, pageable)
+                : appointmentRepository.findPageIdsByDepartmentAndDate(
+                        departmentId,
+                        date.atStartOfDay(),
+                        date.plusDays(1).atStartOfDay(),
+                        pageable);
+        List<Appointment> appointments = List.of();
+        if (!idPage.getContent().isEmpty()) {
+            Map<UUID, Appointment> detailedById = appointmentRepository
+                    .findAllByIdsWithDetails(idPage.getContent())
+                    .stream()
+                    .collect(Collectors.toMap(
+                            Appointment::getAppointmentId, Function.identity(), (a1, a2) -> a1));
+            appointments = idPage.getContent().stream()
+                    .map(detailedById::get)
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+        return PageResponse.from(idPage, appointmentMapper.toDepartmentAppointmentResponseList(appointments));
+    }
+
+    /**
+     * Appointments of one patient inside one department, newest first.
+     */
+    @Transactional(readOnly = true)
+    public List<DepartmentAppointmentResponse> getAppointmentsByDepartmentAndPatient(
+            UUID departmentId, UUID patientId) {
+        return appointmentMapper.toDepartmentAppointmentResponseList(
+                appointmentRepository.findAllByDepartmentIdAndPatientId(departmentId, patientId));
+    }
+
     private AppointmentResponse executeConfirmAndCreateAppointment(
             String slotId,
             String slotKey,
@@ -449,7 +548,7 @@ public class AppointmentService {
             String refNo
     ) {
         UUID scheduleId = UUID.fromString((String) slotData.get("scheduleId"));
-        ScheduleAssignment schedule = scheduleRepository.findById(scheduleId)
+        ScheduleAssignment schedule = scheduleRepository.findByIdWithDetails(scheduleId)
                 .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
         Patient patient = patientRepository.findById(patientId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -466,6 +565,7 @@ public class AppointmentService {
                 queueNumber
         );
         Appointment savedAppointment = appointmentRepository.save(appointment);
+        appointmentReminderService.scheduleReminder(savedAppointment.getAppointmentId(), startTime);
         redis.opsForHash().put(slotKey, "status", AppointmentStatus.BOOKED.name());
         redis.opsForHash().put(slotKey, "appointmentId", savedAppointment.getAppointmentId().toString());
         if (refNo != null) {
@@ -552,15 +652,37 @@ public class AppointmentService {
         return statusStr != null ? AppointmentStatus.valueOf(statusStr) : AppointmentStatus.AVAILABLE;
     }
 
-    private void reassignQueueNumbers(UUID roomId, LocalDate date) {
+    private void reassignQueueNumbers(UUID roomId, LocalDate date, Set<Long> dbEpochs) {
         String zsetKey = ROOM_ZSET + roomId;
         double min = toEpoch(date.atStartOfDay());
         double max = toEpoch(date.plusDays(1).atStartOfDay()) - 1;
-        Set<String> slotIds = redis.opsForZSet().rangeByScore(zsetKey, min, max);
-        if (slotIds == null) return;
+        Set<ZSetOperations.TypedTuple<String>> tuples =
+                redis.opsForZSet().rangeByScoreWithScores(zsetKey, min, max);
+        if (tuples == null || tuples.isEmpty()) return;
+
+        TreeSet<Long> timeline = new TreeSet<>();
+        if (dbEpochs != null) {
+            timeline.addAll(dbEpochs);
+        }
+        for (ZSetOperations.TypedTuple<String> tuple : tuples) {
+            if (tuple.getScore() != null) {
+                timeline.add(tuple.getScore().longValue());
+            }
+        }
+
+        Map<Long, Integer> queueByEpoch = new HashMap<>();
         int queue = 1;
-        for (String slotId : slotIds) {
-            redis.opsForHash().put(SLOT_HASH + slotId, "queueNumber", String.valueOf(queue++));
+        for (Long epoch : timeline) {
+            queueByEpoch.put(epoch, queue++);
+        }
+
+        for (ZSetOperations.TypedTuple<String> tuple : tuples) {
+            String slotId = tuple.getValue();
+            Double score = tuple.getScore();
+            if (slotId != null && score != null) {
+                int q = queueByEpoch.getOrDefault(score.longValue(), 1);
+                redis.opsForHash().put(SLOT_HASH + slotId, "queueNumber", String.valueOf(q));
+            }
         }
     }
 
@@ -810,7 +932,7 @@ public class AppointmentService {
             if (scheduleIdStr != null && !scheduleIdStr.isBlank()) {
                 try {
                     UUID scheduleId = UUID.fromString(scheduleIdStr);
-                    ScheduleAssignment schedule = scheduleRepository.findById(scheduleId).orElse(null);
+                    ScheduleAssignment schedule = scheduleRepository.findByIdWithDetails(scheduleId).orElse(null);
                     if (schedule != null && schedule.getRoom() != null) {
                         roomName = schedule.getRoom().getRoomName();
                         redis.opsForHash().put(slotKey, "roomName", roomName);
@@ -829,6 +951,27 @@ public class AppointmentService {
                 .startTime(startDateTime.toLocalTime())
                 .endTime(endDateTime.toLocalTime())
                 .date(startDateTime.toLocalDate())
+                .build();
+    }
+
+    /**
+     * Latest appointment (by start time) scheduled today for one patient plus the number of that
+     * patient's appointments scheduled today. Appointments on other days are never returned or counted.
+     */
+    @Transactional(readOnly = true)
+    public TodayAppointmentResponse getTodayAppointmentSummary(UUID patientId) {
+        LocalDate today = LocalDate.now(ZONE);
+        LocalDateTime from = today.atStartOfDay();
+        LocalDateTime to = today.plusDays(1).atStartOfDay();
+        AppointmentResponse latest = appointmentRepository
+                .findFirstByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeDesc(
+                        patientId, from, to)
+                .map(appointmentMapper::toAppointmentResponse)
+                .orElse(null);
+        long total = appointmentRepository.countByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThan(patientId, from, to);
+        return TodayAppointmentResponse.builder()
+                .latestAppointment(latest)
+                .totalToday(total)
                 .build();
     }
 
@@ -919,6 +1062,42 @@ public class AppointmentService {
                     .orElse(false);
         }
         return AppointmentStatus.BOOKED.equals(resolveSlotStatus(slotData));
+    }
+
+    /**
+     * Closes a visit that the doctor already completed.
+     *
+     * <p>Closing is the final state: after it, nobody can close the visit again and the
+     * patient may pick a payment method. The actor is recorded so it is always known
+     * whether the patient closed it or a cashier did it on their behalf.</p>
+     */
+    @Transactional
+    public AppointmentDetailResponse confirmClosure(UUID appointmentId, UUID actorUserId, boolean isCashier) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
+
+        if (appointment.getStatus() == AppointmentStatus.CLOSED) {
+            throw new AppException(ErrorCode.APPOINTMENT_ALREADY_CLOSED);
+        }
+        if (appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            throw new AppException(ErrorCode.APPOINTMENT_NOT_COMPLETED);
+        }
+
+        // A patient may only close their own visit.
+        if (!isCashier) {
+            UUID ownerId = appointment.getPatient() != null ? appointment.getPatient().getUserId() : null;
+            if (!actorUserId.equals(ownerId)) {
+                throw new AppException(ErrorCode.RECORD_ACCESS_DENIED);
+            }
+        }
+
+        appointment.setStatus(AppointmentStatus.CLOSED);
+        appointment.setPatientConfirmedAt(LocalDateTime.now());
+        appointment.setConfirmedBy(actorUserId);
+        Appointment saved = appointmentRepository.save(appointment);
+        log.info("Visit closed id={}, by {} ({})", appointmentId, actorUserId,
+                isCashier ? "cashier" : "patient");
+        return appointmentMapper.toAppointmentDetailResponse(saved);
     }
 
     @Deprecated

@@ -25,10 +25,10 @@ public class Service {
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 255,columnDefinition = "nvarchar(255)")
     private String serviceName;
 
-    @Column(length = 255)
+    @Column(length = 255,columnDefinition = "nvarchar(255)")
     private String description;
 
     @Column(precision = 18, scale = 2)

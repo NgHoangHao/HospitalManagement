@@ -27,6 +27,7 @@ public class InvoiceDetailViewResponse {
     private BigDecimal paidAmount;
     private BigDecimal remainingAmount;
     private InvoiceStatus status;
+    private String preferredPaymentMethod;
     private String note;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -1,6 +1,7 @@
 package com.example.HospitalBE.invoice.service;
 
 import com.example.HospitalBE.appointment.entity.Appointment;
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
@@ -13,7 +14,6 @@ import com.example.HospitalBE.invoice.dto.response.InvoiceStatsResponse;
 import com.example.HospitalBE.invoice.dto.response.InvoiceSummaryResponse;
 import com.example.HospitalBE.invoice.dto.response.PaymentEntryResponse;
 import com.example.HospitalBE.invoice.entity.Invoice;
-import com.example.HospitalBE.invoice.entity.InvoiceDetail;
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
 import com.example.HospitalBE.invoice.mapper.InvoiceMapper;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
@@ -44,7 +44,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Reads, edits, cancellation and manual payment of invoices.
+ * Reads, cash payment confirmation, cancellation and manual payment of invoices.
  * Invoice creation and VietQR generation stay in {@link InvoiceService}.
  */
 @Slf4j
@@ -56,7 +56,7 @@ public class InvoiceQueryService {
     private final PaymentRepository paymentRepository;
     private final AppointmentRepository appointmentRepository;
     private final InvoiceMapper invoiceMapper;
-    private final InvoiceServiceSupport invoiceServiceSupport;
+    private final com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService accessService;
 
     // -------------------------------------------------------------------- read
 
@@ -135,6 +135,12 @@ public class InvoiceQueryService {
         return toDetail(invoice);
     }
 
+    /** Sum of the grand total of every PENDING invoice of one patient. */
+    @Transactional(readOnly = true)
+    public BigDecimal getPendingGrandTotal(UUID patientId) {
+        return toBigDecimal(invoiceRepository.sumGrandTotalByStatusAndPatient(InvoiceStatus.PENDING, patientId));
+    }
+
     @Transactional(readOnly = true)
     public InvoiceStatsResponse getStats() {
         InvoiceStatsResponse stats = new InvoiceStatsResponse();
@@ -187,29 +193,37 @@ public class InvoiceQueryService {
 
     // ------------------------------------------------------------------ update
 
+    /**
+     * Confirms a cash payment collected at the counter.
+     *
+     * <p>Only invoices the patient explicitly routed to the cashier
+     * ({@code preferredPaymentMethod = CASH}, status {@code AWAITING_CASH}) can be
+     * confirmed here. A first partial amount moves the invoice to {@code PARTIAL};
+     * further cash amounts are accepted until the balance reaches zero. The request
+     * carries no patient or service lines: both are read from the invoice itself.</p>
+     */
     @Transactional
     public InvoiceDetailViewResponse update(UUID invoiceId, UpdateInvoiceRequest request) {
-        Invoice invoice = requireEditable(invoiceId);
+        Invoice invoice = invoiceRepository.findDetailById(invoiceId)
+                .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
 
-        if (request.getPatientId() != null
-                && !request.getPatientId().equals(invoice.getPatient().getUserId())) {
-            throw new AppException(ErrorCode.INVOICE_NOT_EDITABLE);
+        if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_CANCELLED);
+        }
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_PAID);
         }
 
-        if (request.getServiceIds() != null && !request.getServiceIds().isEmpty()) {
-            // Replacing the lines while the invoice already has money on it would break
-            // the balance, so it is only possible while the invoice is untouched.
-            if (paymentRepository.countByInvoiceInvoiceId(invoiceId) > 0) {
-                throw new AppException(ErrorCode.INVOICE_HAS_PAYMENTS);
-            }
+        boolean cashInvoice = PaymentMethod.CASH.name()
+                .equalsIgnoreCase(invoice.getPreferredPaymentMethod());
+        boolean awaitingCash = invoice.getStatus() == InvoiceStatus.AWAITING_CASH
+                || (invoice.getStatus() == InvoiceStatus.PARTIAL && cashInvoice);
+        if (!cashInvoice || !awaitingCash) {
+            throw new AppException(ErrorCode.INVOICE_PAYMENT_METHOD_NOT_CASH);
         }
 
-        invoiceServiceSupport.recalculate(invoice, request.getDiscountAmount(), request.getVat(),
-                request.getServiceIds(), null);
-
-        Invoice saved = invoiceRepository.save(invoice);
-        log.info("Invoice updated id={}", invoiceId);
-        return toDetail(saved);
+        return applyPayment(invoice, request.getAmount(), PaymentMethod.CASH,
+                request.getReference(), request.getNote());
     }
 
     @Transactional
@@ -241,30 +255,44 @@ public class InvoiceQueryService {
         if (invoice.getStatus() == InvoiceStatus.PAID) {
             throw new AppException(ErrorCode.INVOICE_ALREADY_PAID);
         }
-        if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new AppException(ErrorCode.INVOICE_PAYMENT_AMOUNT_INVALID);
-        }
-
-        BigDecimal alreadyPaid = invoiceRepository.sumSuccessfulPaymentsForInvoice(invoiceId);
-        BigDecimal remaining = nullSafe(invoice.getGrandTotal()).subtract(alreadyPaid);
-        if (request.getAmount().compareTo(remaining) > 0) {
-            throw new AppException(ErrorCode.INVOICE_PAYMENT_EXCEEDS_TOTAL);
-        }
 
         PaymentMethod method;
         try {
             method = PaymentMethod.valueOf(request.getPaymentMethod().name());
         } catch (IllegalArgumentException | NullPointerException ex) {
-            throw new AppException(ErrorCode.INVALID_STATUS);
+            throw new AppException(ErrorCode.INVOICE_PAYMENT_METHOD_INVALID);
+        }
+
+        return applyPayment(invoice, request.getAmount(), method,
+                request.getReference(), request.getNote());
+    }
+
+    /**
+     * Shared payment bookkeeping: validates the amount against the remaining
+     * balance, records the payment, keeps the invoice status in sync and closes
+     * the visit when cash settles the invoice in full.
+     */
+    private InvoiceDetailViewResponse applyPayment(Invoice invoice, BigDecimal amount,
+                                                   PaymentMethod method, String reference,
+                                                   String note) {
+        UUID invoiceId = invoice.getInvoiceId();
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new AppException(ErrorCode.INVOICE_PAYMENT_AMOUNT_INVALID);
+        }
+
+        BigDecimal alreadyPaid = invoiceRepository.sumSuccessfulPaymentsForInvoice(invoiceId);
+        BigDecimal remaining = nullSafe(invoice.getGrandTotal()).subtract(alreadyPaid);
+        if (amount.compareTo(remaining) > 0) {
+            throw new AppException(ErrorCode.INVOICE_PAYMENT_EXCEEDS_TOTAL);
         }
 
         Payment payment = Payment.builder()
                 .invoice(invoice)
-                .amount(request.getAmount())
+                .amount(amount)
                 .paymentMethod(method)
-                .transactionId(request.getReference())
+                .transactionId(reference)
                 .isSuccess(true)
-                .reason(request.getNote() != null ? request.getNote() : "Manual payment recorded at the counter")
+                .reason(note != null ? note : "Manual payment recorded at the counter")
                 .status(PaymentStatus.SUCCESS)
                 .build();
         paymentRepository.save(payment);
@@ -276,29 +304,72 @@ public class InvoiceQueryService {
         }
         invoice.getPayments().add(payment);
 
-        BigDecimal totalPaid = alreadyPaid.add(request.getAmount());
+        BigDecimal totalPaid = alreadyPaid.add(amount);
         invoice.setStatus(totalPaid.compareTo(nullSafe(invoice.getGrandTotal())) >= 0
                 ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL);
         Invoice saved = invoiceRepository.save(invoice);
 
+        // Cash collected at the counter also closes the visit, in case the patient left
+        // without confirming it. Closing is idempotent, so an already closed visit is fine.
+        if (method == PaymentMethod.CASH && saved.getStatus() == InvoiceStatus.PAID) {
+            closeVisitAfterCashPayment(saved);
+        }
+
         log.info("Manual payment recorded invoiceId={}, amount={}, method={}, status={}",
-                invoiceId, request.getAmount(), method, saved.getStatus());
+                invoiceId, amount, method, saved.getStatus());
         return toDetail(saved);
     }
 
-    // ---------------------------------------------------------------- helpers
-
-    private Invoice requireEditable(UUID invoiceId) {
+    /**
+     * The patient picks how to pay after closing the visit:
+     * <ul>
+     *   <li>{@code BANK_TRANSFER} keeps the invoice PENDING so the QR code can be paid;</li>
+     *   <li>{@code CASH} moves it to AWAITING_CASH so the cashier collects it.</li>
+     * </ul>
+     * The choice may be changed while the invoice is still unpaid.
+     */
+    @Transactional
+    public InvoiceDetailViewResponse choosePaymentMethod(UUID invoiceId, String method) {
         Invoice invoice = invoiceRepository.findDetailById(invoiceId)
                 .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
-        switch (invoice.getStatus()) {
-            case CANCELLED -> throw new AppException(ErrorCode.INVOICE_ALREADY_CANCELLED);
-            case PAID -> throw new AppException(ErrorCode.INVOICE_ALREADY_PAID);
-            case PARTIAL, REFUNDED, FAILED -> throw new AppException(ErrorCode.INVOICE_NOT_EDITABLE);
-            default -> { }
+
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_PAID);
         }
-        return invoice;
+        if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
+            throw new AppException(ErrorCode.INVOICE_ALREADY_CANCELLED);
+        }
+
+        PaymentMethod chosen;
+        try {
+            chosen = PaymentMethod.valueOf(String.valueOf(method).trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new AppException(ErrorCode.INVOICE_PAYMENT_METHOD_INVALID);
+        }
+
+        invoice.setPreferredPaymentMethod(chosen.name());
+        invoice.setStatus(chosen == PaymentMethod.CASH
+                ? InvoiceStatus.AWAITING_CASH
+                : InvoiceStatus.PENDING);
+        Invoice saved = invoiceRepository.save(invoice);
+        log.info("Invoice {} payment method set to {}, status={}",
+                invoiceId, chosen, saved.getStatus());
+        return toDetail(saved);
     }
+
+    private void closeVisitAfterCashPayment(Invoice invoice) {
+        var appointment = invoice.getAppointment();
+        if (appointment == null || appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            return;
+        }
+        appointment.setStatus(AppointmentStatus.CLOSED);
+        appointment.setPatientConfirmedAt(LocalDateTime.now());
+        appointment.setConfirmedBy(accessService.currentUserId());
+        appointmentRepository.save(appointment);
+        log.info("Visit closed by cash payment, appointmentId={}", appointment.getAppointmentId());
+    }
+
+    // ---------------------------------------------------------------- helpers
 
     private InvoiceSummaryResponse toSummary(Invoice invoice) {
         InvoiceSummaryResponse item = new InvoiceSummaryResponse();
@@ -314,6 +385,7 @@ public class InvoiceQueryService {
         item.setGrandTotal(invoice.getGrandTotal());
         item.setPaidAmount(invoiceRepository.sumSuccessfulPaymentsForInvoice(invoice.getInvoiceId()));
         item.setStatus(invoice.getStatus());
+        item.setPreferredPaymentMethod(invoice.getPreferredPaymentMethod());
         item.setServiceCount(invoice.getDetails() != null ? invoice.getDetails().size() : 0);
         item.setCreatedAt(invoice.getCreatedAt());
         item.setUpdatedAt(invoice.getUpdatedAt());
@@ -340,6 +412,7 @@ public class InvoiceQueryService {
         detail.setPaidAmount(paid);
         detail.setRemainingAmount(nullSafe(invoice.getGrandTotal()).subtract(paid));
         detail.setStatus(invoice.getStatus());
+        detail.setPreferredPaymentMethod(invoice.getPreferredPaymentMethod());
         detail.setCreatedAt(invoice.getCreatedAt());
         detail.setUpdatedAt(invoice.getUpdatedAt());
         detail.setDetails(invoiceMapper.toInvoiceDetailResponseList(

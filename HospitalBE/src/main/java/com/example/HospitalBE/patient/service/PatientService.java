@@ -114,6 +114,7 @@ public class PatientService {
         User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         if (user.getPatient() != null) {
             user.getPatient().setStatus(PatientStatus.VERIFIED);
+            user.setStatus(UserStatus.ACTIVE);
         }
     }
 

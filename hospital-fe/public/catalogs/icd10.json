@@ -1,0 +1,17 @@
+[
+  { "code": "I10", "description": "Essential (primary) hypertension", "category": "Circulatory System" },
+  { "code": "I20.9", "description": "Angina pectoris, unspecified", "category": "Circulatory System" },
+  { "code": "I25.10", "description": "Atherosclerotic heart disease of native coronary artery", "category": "Circulatory System" },
+  { "code": "I48.91", "description": "Unspecified atrial fibrillation", "category": "Circulatory System" },
+  { "code": "I50.9", "description": "Heart failure, unspecified", "category": "Circulatory System" },
+  { "code": "E11.9", "description": "Type 2 diabetes mellitus without complications", "category": "Endocrine & Metabolic" },
+  { "code": "E78.5", "description": "Hyperlipidemia, unspecified", "category": "Endocrine & Metabolic" },
+  { "code": "J06.9", "description": "Acute upper respiratory infection, unspecified", "category": "Respiratory System" },
+  { "code": "J20.9", "description": "Acute bronchitis, unspecified", "category": "Respiratory System" },
+  { "code": "J45.909", "description": "Unspecified asthma, uncomplicated", "category": "Respiratory System" },
+  { "code": "K21.9", "description": "Gastro-esophageal reflux disease without esophagitis", "category": "Digestive System" },
+  { "code": "K29.70", "description": "Gastritis, unspecified, without bleeding", "category": "Digestive System" },
+  { "code": "M54.5", "description": "Low back pain", "category": "Musculoskeletal" },
+  { "code": "R51", "description": "Headache", "category": "General Symptoms" },
+  { "code": "R05", "description": "Cough", "category": "General Symptoms" }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "LAB-01",
+    "code": "CBC-01",
+    "name": "Complete Blood Count (CBC) with Differential",
+    "category": "Hematology",
+    "price": 15.0,
+    "turnaroundTime": "45 mins"
+  },
+  {
+    "id": "LAB-02",
+    "code": "LIPID-02",
+    "name": "Comprehensive Lipid Panel (Cholesterol, HDL, LDL, Triglycerides)",
+    "category": "Biochemistry",
+    "price": 22.0,
+    "turnaroundTime": "60 mins"
+  },
+  {
+    "id": "LAB-03",
+    "code": "HBA1C-03",
+    "name": "Hemoglobin A1c (HbA1c) Glycated",
+    "category": "Biochemistry",
+    "price": 18.0,
+    "turnaroundTime": "60 mins"
+  },
+  {
+    "id": "LAB-04",
+    "code": "CXR-04",
+    "name": "Chest X-Ray Digital (PA / Lateral View)",
+    "category": "Radiology",
+    "price": 35.0,
+    "turnaroundTime": "30 mins"
+  },
+  {
+    "id": "LAB-05",
+    "code": "ECG-05",
+    "name": "12-Lead Electrocardiogram (ECG / EKG)",
+    "category": "Radiology",
+    "price": 20.0,
+    "turnaroundTime": "15 mins"
+  },
+  {
+    "id": "LAB-06",
+    "code": "ECHO-06",
+    "name": "Transthoracic Echocardiogram (2D Echo & Doppler)",
+    "category": "Radiology",
+    "price": 75.0,
+    "turnaroundTime": "90 mins"
+  }
+]

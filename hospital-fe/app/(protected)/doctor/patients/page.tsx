@@ -1,33 +1,68 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import {
   FolderHeart,
   Search,
-  User,
-  Phone,
   ShieldAlert,
-  Calendar,
-  FileText,
   Activity,
   ChevronRight,
   Pill,
+  Phone,
+  Mail,
+  AlertTriangle,
 } from 'lucide-react';
-import { initialMockQueue } from '@/features/doctor/data/mockDoctorData';
+import { useDoctorPatients } from '@/features/doctor/hooks/useDoctorData';
+import { doctorKeys } from '@/features/doctor/hooks/useDoctorData';
+import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
+
+function patientAge(dateOfBirth: string | null): number | null {
+  if (!dateOfBirth) return null;
+  const born = new Date(dateOfBirth);
+  if (Number.isNaN(born.getTime())) return null;
+  return Math.max(0, Math.floor((Date.now() - born.getTime()) / (365.25 * 24 * 60 * 60 * 1000)));
+}
+
+function formatDate(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('vi-VN');
+}
+
+function genderLabel(gender: string | null): string {
+  if (gender === 'MALE') return 'Male';
+  if (gender === 'FEMALE') return 'Female';
+  return 'Other';
+}
 
 export default function DoctorPatientsPage() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPatientId, setSelectedPatientId] = useState<string>(initialMockQueue[0].patientId);
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
 
-  const filteredPatients = initialMockQueue.filter(
-    (p) =>
-      p.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.patientId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.preExistingConditions.some((c) => c.toLowerCase().includes(searchQuery.toLowerCase()))
+  const { data: patients = [], isLoading, isError } = useDoctorPatients(searchQuery);
+
+  const selectedPatient =
+    patients.find((p) => p.patientId === selectedPatientId) ?? patients[0] ?? null;
+
+  const activePatientId = selectedPatient?.patientId ?? '';
+
+  const { data: history = [], isLoading: historyLoading } = useQuery({
+    queryKey: [...doctorKeys.all, 'patient-history', activePatientId],
+    queryFn: () => medicalRecordService.getPatientHistory(activePatientId),
+    enabled: Boolean(activePatientId),
+  });
+
+  const sortedHistory = useMemo(
+    () =>
+      [...history].sort((a, b) => {
+        const da = a.visitDate ? new Date(a.visitDate).getTime() : 0;
+        const db = b.visitDate ? new Date(b.visitDate).getTime() : 0;
+        return db - da;
+      }),
+    [history]
   );
-
-  const selectedPatient = initialMockQueue.find((p) => p.patientId === selectedPatientId) || initialMockQueue[0];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -38,9 +73,16 @@ export default function DoctorPatientsPage() {
           Electronic Medical Records (EMR)
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Patient health history, longitudinal records, chronic conditions, and previous clinical visits.
+          Patient health history, longitudinal records and previous clinical visits.
         </p>
       </div>
+
+      {isError && (
+        <div className="flex items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive">
+          <AlertTriangle className="w-4 h-4" />
+          Could not load your patients.
+        </div>
+      )}
 
       {/* Grid: Patient List (Left 1 col) & EMR Details (Right 2 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -50,7 +92,7 @@ export default function DoctorPatientsPage() {
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search by name, ID, disease..."
+              placeholder="Search by name, phone or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-background border border-border text-foreground focus:ring-2 focus:ring-primary/20"
@@ -58,8 +100,17 @@ export default function DoctorPatientsPage() {
           </div>
 
           <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
-            {filteredPatients.map((p) => {
-              const isSelected = p.patientId === selectedPatientId;
+            {isLoading && patients.length === 0 && (
+              <div className="space-y-2">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="h-16 rounded-2xl bg-muted/50 animate-pulse" />
+                ))}
+              </div>
+            )}
+
+            {patients.map((p) => {
+              const isSelected = p.patientId === activePatientId;
+              const age = patientAge(p.dateOfBirth);
               return (
                 <div
                   key={p.patientId}
@@ -71,41 +122,67 @@ export default function DoctorPatientsPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <img
-                      src={p.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop'}
-                      alt={p.patientName}
-                      className="w-10 h-10 rounded-xl object-cover ring-1 ring-border"
-                    />
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs ring-1 ring-border">
+                      {(p.fullName ?? '?').charAt(0).toUpperCase()}
+                    </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-xs text-foreground truncate">{p.patientName}</p>
-                      <p className="text-[11px] text-muted-foreground font-mono">{p.patientId} • {p.patientAge} yrs</p>
+                      <p className="font-bold text-xs text-foreground truncate">{p.fullName ?? 'Unknown'}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {p.totalVisits} visits{age != null ? ` • ${age} yrs` : ''}
+                      </p>
                     </div>
                     <ChevronRight className={`w-4 h-4 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                   </div>
                 </div>
               );
             })}
+
+            {!isLoading && patients.length === 0 && (
+              <p className="text-center text-xs text-muted-foreground py-8">
+                No patients match your search.
+              </p>
+            )}
           </div>
         </div>
 
         {/* Selected Patient EMR Detailed View */}
         <div className="lg:col-span-2 rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
-          {selectedPatient && (
+          {selectedPatient ? (
             <>
               {/* Header Info */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
                 <div className="flex items-center gap-4">
-                  <img
-                    src={selectedPatient.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop'}
-                    alt={selectedPatient.patientName}
-                    className="w-14 h-14 rounded-2xl object-cover ring-2 ring-primary/20"
-                  />
+                  <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-lg ring-2 ring-primary/20">
+                    {(selectedPatient.fullName ?? '?').charAt(0).toUpperCase()}
+                  </div>
                   <div>
-                    <h2 className="text-lg font-bold text-foreground">{selectedPatient.patientName}</h2>
+                    <h2 className="text-lg font-bold text-foreground">
+                      {selectedPatient.fullName ?? 'Unknown patient'}
+                    </h2>
                     <p className="text-xs text-muted-foreground">
-                      {selectedPatient.patientGender}, {selectedPatient.patientAge} years old • Blood: <span className="font-bold text-foreground">{selectedPatient.bloodType || 'O+'}</span>
+                      {genderLabel(selectedPatient.gender)}
+                      {patientAge(selectedPatient.dateOfBirth) != null
+                        ? `, ${patientAge(selectedPatient.dateOfBirth)} years old`
+                        : ''}
+                      {selectedPatient.bloodType ? (
+                        <>
+                          {' • Blood: '}
+                          <span className="font-bold text-foreground">{selectedPatient.bloodType}</span>
+                        </>
+                      ) : null}
                     </p>
-                    <p className="text-xs font-mono text-primary mt-0.5">{selectedPatient.patientId}</p>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground mt-1">
+                      {selectedPatient.phone && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3 h-3" /> {selectedPatient.phone}
+                        </span>
+                      )}
+                      {selectedPatient.email && (
+                        <span className="inline-flex items-center gap-1">
+                          <Mail className="w-3 h-3" /> {selectedPatient.email}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -117,43 +194,40 @@ export default function DoctorPatientsPage() {
                     View Medical Records
                   </Link>
                   <Link
-                    href={`/doctor/consultation/${selectedPatient.ticketId}`}
+                    href="/doctor/appointments"
                     className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all text-center"
                   >
-                    Start New Consultation
+                    Appointment Desk
                   </Link>
                 </div>
               </div>
 
-              {/* Allergy & Chronic Conditions */}
+              {/* Visit statistics */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-muted/40 border border-border text-xs">
+                  <p className="font-bold text-foreground mb-2">Visit Summary</p>
+                  <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
+                    <span>
+                      Total visits: <strong className="text-foreground">{selectedPatient.totalVisits}</strong>
+                    </span>
+                    <span>
+                      Completed: <strong className="text-foreground">{selectedPatient.completedVisits}</strong>
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-2">
+                    Last visit: {formatDate(selectedPatient.lastVisitAt)}
+                    {selectedPatient.lastReason ? ` • ${selectedPatient.lastReason}` : ''}
+                  </p>
+                </div>
+
                 <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-400">
                   <div className="flex items-center gap-1.5 font-bold mb-2">
                     <ShieldAlert className="w-4 h-4 text-rose-600" />
                     <span>Allergies Recorded:</span>
                   </div>
-                  {selectedPatient.allergies.length > 0 ? (
-                    <div className="space-y-1">
-                      {selectedPatient.allergies.map((a) => (
-                        <div key={a.id} className="text-[11px] font-semibold">
-                          ⚠️ {a.allergen} ({a.reaction}) - <span className="uppercase">{a.severity}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[11px] text-muted-foreground">No known drug allergies reported.</p>
-                  )}
-                </div>
-
-                <div className="p-4 rounded-2xl bg-muted/40 border border-border text-xs">
-                  <p className="font-bold text-foreground mb-2">Chronic Conditions / History</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {selectedPatient.preExistingConditions.map((c, i) => (
-                      <span key={i} className="px-2 py-0.5 rounded-md bg-background border border-border text-[11px] font-medium text-foreground">
-                        {c}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    No allergy records are available from the server for this patient.
+                  </p>
                 </div>
               </div>
 
@@ -163,33 +237,71 @@ export default function DoctorPatientsPage() {
                   <Activity className="w-4 h-4 text-primary" />
                   Past Clinical Encounters & Prescriptions
                 </h3>
-                <div className="space-y-3">
-                  <div className="p-4 rounded-2xl bg-muted/20 border border-border space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-foreground">Cardiology Outpatient Follow-up</span>
-                      <span className="text-muted-foreground font-mono">2026-06-10 (Dr. Alexander Hayes)</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Diagnosis: <span className="font-semibold text-foreground">I10 - Essential Hypertension</span>. Patient reported good tolerance to Amlodipine 5mg. BP measured at 128/82 mmHg.
-                    </p>
-                    <div className="flex items-center gap-2 text-[11px] text-primary pt-1">
-                      <Pill className="w-3.5 h-3.5" />
-                      <span>Prescribed: Amlodipine 5mg (30 tabs), Atorvastatin 20mg (30 tabs)</span>
-                    </div>
-                  </div>
 
-                  <div className="p-4 rounded-2xl bg-muted/20 border border-border space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-foreground">General Medical Health Checkup</span>
-                      <span className="text-muted-foreground font-mono">2026-01-15 (Internal Medicine Clinic)</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Complete blood count and lipid profile performed. Total cholesterol elevated at 5.8 mmol/L. Diet counseling advised.
-                    </p>
+                {historyLoading ? (
+                  <div className="space-y-3">
+                    {[0, 1].map((i) => (
+                      <div key={i} className="h-24 rounded-2xl bg-muted/50 animate-pulse" />
+                    ))}
                   </div>
-                </div>
+                ) : sortedHistory.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No medical records yet for this patient.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {sortedHistory.map((visit) => (
+                      <div
+                        key={visit.recordId}
+                        className="p-4 rounded-2xl bg-muted/20 border border-border space-y-2"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-foreground">
+                            {visit.recordCode ?? visit.recordId.slice(0, 8)}
+                          </span>
+                          <span className="text-muted-foreground font-mono">
+                            {formatDate(visit.visitDate)}
+                            {visit.doctorName ? ` (${visit.doctorName})` : ''}
+                          </span>
+                        </div>
+                        {visit.diagnosis && (
+                          <p className="text-xs text-muted-foreground">
+                            Diagnosis:{' '}
+                            <span className="font-semibold text-foreground">{visit.diagnosis}</span>
+                          </p>
+                        )}
+                        {visit.treatmentPlan && (
+                          <p className="text-xs text-muted-foreground">
+                            Treatment: <span className="text-foreground">{visit.treatmentPlan}</span>
+                          </p>
+                        )}
+                        {visit.prescriptions.length > 0 && (
+                          <div className="flex items-start gap-2 text-[11px] text-primary pt-1">
+                            <Pill className="w-3.5 h-3.5 mt-0.5" />
+                            <span>
+                              Prescribed:{' '}
+                              {visit.prescriptions.map((p) => p.medicineName).join(', ')}
+                            </span>
+                          </div>
+                        )}
+                        <Link
+                          href={`/doctor/medical-records/${visit.recordId}`}
+                          className="inline-block text-[11px] font-semibold text-primary hover:underline"
+                        >
+                          Open record →
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
+          ) : (
+            !isLoading && (
+              <div className="text-center py-16 text-xs text-muted-foreground">
+                Select a patient to see their medical history.
+              </div>
+            )
           )}
         </div>
       </div>

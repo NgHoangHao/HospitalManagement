@@ -14,8 +14,13 @@ public enum ErrorCode {
     ROOM_NAME_OR_ROOM_NUMBER_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Room name or room number already exist"),
     ROOM_NOT_HAVE_OPACITY(HttpStatus.BAD_REQUEST, "Room does not have enough capacity"),
     SERVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "Service not found"),
+    SERVICE_INACTIVE(HttpStatus.BAD_REQUEST, "This service is no longer available"),
+    ROOM_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "This room cannot be used for a service"),
+    SERVICE_REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "Service request not found"),
+    SERVICE_REQUEST_INVALID_TRANSITION(HttpStatus.BAD_REQUEST, "Invalid service request status change"),
     SERVICE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Service already exist"),
     SHIFT_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift not found"),
+    SHIFT_IN_USE(HttpStatus.BAD_REQUEST, "This shift is used by a schedule assignment and cannot be deleted"),
     SHIFT_IS_NOT_ACTIVE(HttpStatus.BAD_REQUEST, "Shift is not active"),
     SHIFT_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Shift active not found"),
     SHIFT_CODE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Shift code already exist"),
@@ -33,6 +38,8 @@ public enum ErrorCode {
     DOCTOR_DONT_HAVE_AUTHORIZED_FOR_THIS_ROOM(HttpStatus.BAD_REQUEST, "Doctors are not allowed to have schedule this room."),
     CANNOT_CANCEL_SCHEDULE(HttpStatus.BAD_REQUEST, "Schedule cannot be cancelled because it has been published"),
     APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Appointment not found"),
+    APPOINTMENT_NOT_COMPLETED(HttpStatus.BAD_REQUEST, "Only a completed visit can be closed"),
+    APPOINTMENT_ALREADY_CLOSED(HttpStatus.BAD_REQUEST, "This visit is already closed"),
     DOCTOR_ACTIVE_NOT_FOUND(HttpStatus.NOT_FOUND, "Doctor active not found"),
     SLOT_NOT_FOUND(HttpStatus.NOT_FOUND, "Slot not found"),
     SLOT_ALREADY_LOCKED(HttpStatus.CONFLICT, "Slot is currently locked by another user"),
@@ -46,6 +53,10 @@ public enum ErrorCode {
     INVOICE_PAYMENT_EXCEEDS_TOTAL(HttpStatus.BAD_REQUEST, "Payment amount exceeds the remaining balance"),
     INVOICE_PAYMENT_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero"),
     INVOICE_HAS_PAYMENTS(HttpStatus.BAD_REQUEST, "Invoice already has recorded payments"),
+    INVOICE_PAYMENT_METHOD_INVALID(HttpStatus.BAD_REQUEST, "Payment method must be CASH or BANK_TRANSFER"),
+    INVOICE_NOT_AWAITING_CASH(HttpStatus.BAD_REQUEST, "Invoice is not awaiting a cash payment"),
+    INVOICE_PAYMENT_METHOD_NOT_CASH(HttpStatus.BAD_REQUEST,
+            "Cashier can only confirm a cash payment for this invoice"),
 
     //Role
     ROLE_NOT_FOUND (HttpStatus.NOT_FOUND, "Role not found"),
@@ -58,6 +69,8 @@ public enum ErrorCode {
     PASSWORD_NOT_MATCH(HttpStatus.BAD_REQUEST, "Passwords do not match"),
     TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Token is invalid or expired"),
     REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired"),
+    FIREBASE_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Firebase ID token is invalid or expired"),
+    GOOGLE_EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "Google account email is not verified"),
 
     //user
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
@@ -106,7 +119,13 @@ public enum ErrorCode {
     // Prescription
     PRESCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "Prescription not found"),
     PRESCRIPTION_ALREADY_EXISTS(HttpStatus.BAD_REQUEST, "A prescription already exists for this medical record"),
-    PRESCRIPTION_DETAIL_REQUIRED(HttpStatus.BAD_REQUEST, "At least one prescription detail is required");
+    PRESCRIPTION_DETAIL_REQUIRED(HttpStatus.BAD_REQUEST, "At least one prescription detail is required"),
+
+    // Chat
+    CHAT_CONVERSATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Chat conversation not found"),
+    CHAT_ACCESS_DENIED(HttpStatus.FORBIDDEN, "You are not a participant of this conversation"),
+    CHAT_DOCTOR_NOT_ELIGIBLE(HttpStatus.BAD_REQUEST, "You can only start a chat with a doctor who has an appointment with you"),
+    CHAT_MESSAGE_EMPTY(HttpStatus.BAD_REQUEST, "Chat message content cannot be empty");
 
 
     private final HttpStatus status;

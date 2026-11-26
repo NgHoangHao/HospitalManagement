@@ -23,20 +23,25 @@ export function RevenueByDepartmentChart({ data }: RevenueByDepartmentChartProps
       {/* Header */}
       <div className="mb-4">
         <h2 className="text-base font-bold text-gray-900 tracking-tight">
-          Revenue by Department
+          Revenue by Payment Method
         </h2>
         <p className="text-xs text-gray-500 font-medium mt-0.5">
-          Income distribution across clinical specialties
+          Collected revenue distribution across payment channels
         </p>
       </div>
 
       {/* Recharts Bar Container */}
       <div className="w-full h-[240px] pt-1">
+        {data.length === 0 ? (
+          <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-gray-200 text-xs text-gray-400">
+            No payment channel data recorded yet
+          </div>
+        ) : (
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
             margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
-            barSize={32}
+            barSize={40}
           >
             <CartesianGrid
               strokeDasharray="3 3"
@@ -54,7 +59,11 @@ export function RevenueByDepartmentChart({ data }: RevenueByDepartmentChartProps
               axisLine={false}
               tickLine={false}
               tick={{ fill: "#64748B", fontSize: 11 }}
-              tickFormatter={(value) => `${(value / 1000).toLocaleString()}k₫`}
+              tickFormatter={(value) =>
+                value >= 1_000_000
+                  ? `${(value / 1_000_000).toFixed(1)}M₫`
+                  : `${(value / 1000).toLocaleString()}k₫`
+              }
               dx={-5}
             />
             <Tooltip
@@ -80,6 +89,7 @@ export function RevenueByDepartmentChart({ data }: RevenueByDepartmentChartProps
             />
           </BarChart>
         </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

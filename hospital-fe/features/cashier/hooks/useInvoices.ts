@@ -13,6 +13,8 @@ export function useInvoices() {
     const [size, setSize] = useState(10);
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('All');
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
     const [totalElements, setTotalElements] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
 
@@ -20,7 +22,14 @@ export function useInvoices() {
         setLoading(true);
         setError(null);
         try {
-            const result = await invoiceService.getPage({ page, size, search, status });
+            const result = await invoiceService.getPage({
+                page,
+                size,
+                search,
+                status,
+                fromDate: fromDate || undefined,
+                toDate: toDate || undefined,
+            });
             setInvoices(result.data);
             setTotalElements(result.totalElements);
             setTotalPages(result.totalPages || 1);
@@ -32,7 +41,7 @@ export function useInvoices() {
         } finally {
             setLoading(false);
         }
-    }, [page, size, search, status]);
+    }, [page, size, search, status, fromDate, toDate]);
 
     useEffect(() => {
         // State is only set inside the async callback, never synchronously in this effect.
@@ -53,6 +62,10 @@ export function useInvoices() {
         setSearch,
         status,
         setStatus,
+        fromDate,
+        setFromDate,
+        toDate,
+        setToDate,
         totalElements,
         totalPages,
     };

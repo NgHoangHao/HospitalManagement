@@ -18,7 +18,8 @@ import {
   X,
   ChevronRight,
 } from "lucide-react";
-import { patientService } from "@/features/patient/services/patientService";
+import { profileService } from "@/features/patient/services/profile.service";
+import { notificationService } from "@/features/patient/services/notification.service";
 import { PatientProfile, NotificationItem } from "@/features/patient/types";
 
 export const PatientNavbar: React.FC = () => {
@@ -29,17 +30,23 @@ export const PatientNavbar: React.FC = () => {
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
 
   useEffect(() => {
-    patientService.getProfile().then(setProfile);
-    patientService.getNotifications().then(setNotifications);
+    profileService.getProfile().then(setProfile);
+    notificationService.getNotifications().then(setNotifications);
   }, []);
 
   const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
 
-  const navLinks = [
+  const navLinks: {
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    highlight?: boolean;
+    badge?: string;
+  }[] = [
     { href: "/patient/dashboard", label: "Dashboard", icon: HeartPulse },
     { href: "/patient/appointments/booking", label: "Book Appointment", icon: CalendarPlus, highlight: true },
     { href: "/patient/appointments", label: "My Appointments", icon: CalendarCheck2 },
-    { href: "/patient/queue", label: "Live Queue", icon: Users, badge: "Live" },
+    // { href: "/patient/queue", label: "Live Queue", icon: Users, badge: "Live" },
     { href: "/patient/billing", label: "Billing & Invoices", icon: CreditCard },
     { href: "/patient/records", label: "Medical Records", icon: FileText },
     { href: "/patient/chat", label: "Doctor Consultation", icon: MessageSquare },

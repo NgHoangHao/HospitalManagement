@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useRouter } from "next/navigation";
 import { LoginRequest } from "@/auth/types/auth";
-import { useLogin } from "@/auth/hooks/useAuth";
+import { useGoogleLogin, useLogin } from "@/auth/hooks/useAuth";
+import { signInWithGooglePopup } from "@/lib/firebase";
 import { toast } from "sonner";
 import { OtpModal } from "../OtpModal";
 
@@ -23,13 +24,36 @@ export function LoginForm() {
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   // const [errorMessage, setErrorMessage] = useState("");
   const login = useLogin();
+  const googleLogin = useGoogleLogin();
   const [isOtpOpen, setIsOtpOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState("");
 
   const toggleShowPassword = () => {
     setShowPassword((prev) => !prev);
+  };
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    try {
+      const idToken = await signInWithGooglePopup();
+      await googleLogin.mutateAsync({ idToken });
+    } catch (err: any) {
+      if (
+        err?.code === "auth/popup-closed-by-user" ||
+        err?.code === "auth/cancelled-popup-request"
+      ) {
+        return;
+      }
+      console.error("Google login error:", err);
+      if (!err?.response) {
+        toast.error(err?.message || "Failed to sign in with Google.");
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -174,9 +198,9 @@ export function LoginForm() {
 
         {/* Google Sign In */}
         <SocialLoginButton
-          onClick={() => {
-            console.log("Google login initiated");
-          }}
+          onClick={handleGoogleLogin}
+          loading={googleLoading}
+          disabled={loading}
         />
 
         {/* Register Link */}

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Building2, CheckCircle2, XCircle, Pencil, Trash2 } from "lucide-react";
 import { Department } from "@/features/admin/types/department";
 import { cn } from "@/lib/utils";
+import { resolveAvatar } from "@/lib/avatar";
 import Image from "next/image";
 
 interface DepartmentCardProps {
@@ -21,10 +22,8 @@ export function DepartmentCard({
 }: DepartmentCardProps) {
   const [imageError, setImageError] = useState(false);
   const isActive = department.status === "ACTIVE";
+  const imageSource = resolveAvatar(department.imageUrl);
 
-  const imageSource = () => {
-    return "http://localhost:8080" + department.imageUrl;
-  }
   return (
     <div
       className={cn(
@@ -38,10 +37,10 @@ export function DepartmentCard({
       >
         {department.imageUrl && !imageError ? (
           <Image
-            src={imageSource()}
+            src={imageSource}
             alt={department.departmentName}
             fill
-            unoptimized={true} // Bỏ qua proxy /_next/image, trình duyệt sẽ gọi thẳng http://localhost:8080/uploads/...
+            unoptimized={true} // Serve the backend upload directly instead of proxying through /_next/image
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             onError={() => setImageError(true)}

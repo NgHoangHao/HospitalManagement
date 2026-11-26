@@ -8,19 +8,7 @@ import {
 } from "@/features/admin/types/patient";
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
-
-export const DEFAULT_AVATAR =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ccircle cx='64' cy='64' r='64' fill='%23E2E8F0'/%3E%3Ccircle cx='64' cy='52' r='24' fill='%2394A3B8'/%3E%3Cpath d='M24 108c0-22.091 17.909-40 40-40s40 17.909 40 40z' fill='%2394A3B8'/%3E%3C/svg%3E";
-
-export function resolveAvatar(avatarUrl: string | null | undefined): string {
-  if (!avatarUrl || avatarUrl.trim() === "") {
-    return DEFAULT_AVATAR;
-  }
-  if (avatarUrl.startsWith("/uploads/")) {
-    return `http://localhost:8080${avatarUrl}`;
-  }
-  return avatarUrl;
-}
+import { resolveAvatarOrDefault } from "@/lib/avatar";
 
 export function calculateAge(dobStr: string | null | undefined): number {
   if (!dobStr) return 0;
@@ -49,7 +37,7 @@ export function mapPatientResponse(dto: PatientResponseDTO): PatientListItem {
   return {
     id: dto.userId,
     name: dto.fullName || "—",
-    avatar: resolveAvatar(dto.avatarUrl),
+    avatar: resolveAvatarOrDefault(dto.avatarUrl),
     gender,
     genderSymbol,
     age: calculateAge(dto.dateOfBirth),
@@ -185,7 +173,7 @@ export function mapToPatientDetail(
   const isDto = "userId" in item;
   const id = isDto ? item.userId : item.id;
   const name = (isDto ? item.fullName : item.name) || "—";
-  const avatar = resolveAvatar(isDto ? item.avatarUrl : item.avatar);
+  const avatar = resolveAvatarOrDefault(isDto ? item.avatarUrl : item.avatar);
   const email =
     (item.email || "").trim() ||
     `${name.toLowerCase().replace(/\s+/g, ".")}@hospital.com`;

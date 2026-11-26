@@ -17,6 +17,28 @@ import java.util.UUID;
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
 
+    /** Loads everything the reminder email needs in one query (room may be absent). */
+    @Query("""
+        SELECT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
+        WHERE a.appointmentId = :appointmentId
+    """)
+    Optional<Appointment> findByIdForReminder(@Param("appointmentId") UUID appointmentId);
+
+    /** Latest appointment (by start time) of one patient whose visit time is inside [from, to). */
+    Optional<Appointment> findFirstByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeDesc(
+            UUID patientId, LocalDateTime from, LocalDateTime to);
+
+    /** Number of appointments of one patient whose visit time is inside [from, to). */
+    long countByPatient_UserIdAndStartTimeGreaterThanEqualAndStartTimeLessThan(
+            UUID patientId, LocalDateTime from, LocalDateTime to);
+
     @Query(
             value = """
         SELECT a.*
@@ -130,6 +152,128 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     """)
     List<Appointment> findByDepartmentAndDate(
             @Param("departmentId") UUID departmentId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
+    );
+
+    /**
+     * One page of appointment ids of a department.
+     *
+     * <p>Only the ids are selected so the page can be sliced and counted in the database even
+     * though building the response needs several fetch joins. The caller loads the details of
+     * exactly the ids of this page.</p>
+     */
+    @Query(
+            value = """
+        SELECT a.appointmentId
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+        """,
+            countQuery = """
+        SELECT COUNT(a.appointmentId)
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+        """
+    )
+    Page<UUID> findPageIdsByDepartment(
+            @Param("departmentId") UUID departmentId,
+            Pageable pageable
+    );
+
+    /**
+     * One page of appointment ids of a department for a single day range.
+     */
+    @Query(
+            value = """
+        SELECT a.appointmentId
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+          AND a.startTime >= :from
+          AND a.startTime < :to
+        """,
+            countQuery = """
+        SELECT COUNT(a.appointmentId)
+        FROM Appointment a
+        JOIN a.schedule s
+        JOIN s.department dep
+        WHERE dep.departmentId = :departmentId
+          AND a.startTime >= :from
+          AND a.startTime < :to
+        """
+    )
+    Page<UUID> findPageIdsByDepartmentAndDate(
+            @Param("departmentId") UUID departmentId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            Pageable pageable
+    );
+
+    /**
+     * Appointments of a single patient inside one department, newest first. Used by the
+     * patient detail screen, which needs the visit history but not the whole department queue.
+     */
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
+        WHERE dep.departmentId = :departmentId
+          AND a.patient.userId = :patientId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findAllByDepartmentIdAndPatientId(
+            @Param("departmentId") UUID departmentId,
+            @Param("patientId") UUID patientId
+    );
+
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        LEFT JOIN FETCH s.department dep
+        LEFT JOIN FETCH doc.department docDep
+        LEFT JOIN FETCH s.room
+        WHERE p.userId = :patientId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findAllWithDoctorByPatientId(@Param("patientId") UUID patientId);
+
+    @Query("""
+        SELECT DISTINCT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH p.user pu
+        JOIN FETCH a.schedule s
+        JOIN FETCH s.doctor doc
+        JOIN FETCH doc.user du
+        LEFT JOIN FETCH s.department dep
+        WHERE doc.userId = :doctorId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findAllWithPatientByDoctorId(@Param("doctorId") UUID doctorId);
+
+    boolean existsByPatient_UserIdAndSchedule_Doctor_UserId(UUID patientId, UUID doctorId);
+
+    @Query("""
+        SELECT a FROM Appointment a
+        JOIN FETCH a.schedule s
+        LEFT JOIN FETCH s.room
+        WHERE a.startTime >= :from
+          AND a.startTime < :to
+    """)
+    List<Appointment> findAllInTimeRangeWithSchedule(
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to
     );

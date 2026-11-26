@@ -6,53 +6,12 @@ import {
   DoctorResponse,
 } from "@/features/department-manager/types/doctor";
 
-const UPLOAD_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
-).replace(/\/api\/v1\/?$/, "");
-
-const ALLOWED_HTTPS_HOSTS = new Set(["images.unsplash.com"]);
+import { resolveAvatar } from "@/lib/avatar";
 
 /** Returns trimmed value or fallback when val is null, undefined, or whitespace-only. */
 export function normalizeString(val: string | null | undefined, fallback: string): string {
   const trimmed = (val ?? "").trim();
   return trimmed.length > 0 ? trimmed : fallback;
-}
-
-/**
- * Resolves the avatar to a URL that satisfies next.config.ts remotePatterns,
- * or returns "" so that the card falls back to initials.
- */
-export function resolveAvatar(avatar: string | null | undefined): string {
-  if (!avatar || avatar.trim() === "") return "";
-
-  if (avatar.startsWith("/")) {
-    if (!avatar.startsWith("/uploads/")) return "";
-    return `${UPLOAD_BASE_URL}${avatar}`;
-  }
-
-  let url: URL;
-  try {
-    url = new URL(avatar);
-  } catch {
-    return "";
-  }
-
-  if (url.username || url.password) return "";
-
-  if (
-    url.protocol === "http:" &&
-    url.hostname === "localhost" &&
-    url.port === "8080" &&
-    url.pathname.startsWith("/uploads/")
-  ) return avatar;
-
-  if (
-    url.protocol === "https:" &&
-    !url.port &&
-    ALLOWED_HTTPS_HOSTS.has(url.hostname)
-  ) return avatar;
-
-  return "";
 }
 
 export function mapStatus(status: string): DoctorAvailabilityStatus {

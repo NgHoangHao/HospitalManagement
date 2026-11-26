@@ -26,6 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useLogout } from "@/features/auth/hooks/useAuth";
+import { resolveAvatar } from "@/lib/avatar";
 
 export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -38,7 +39,7 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
 
   const fullName = currentUser?.data?.fullName ?? "Department Manager";
   const email = currentUser?.data?.email ?? "";
-  const avatar = currentUser?.data?.avatar ?? "";
+  const avatar = resolveAvatar(currentUser?.data?.avatar);
   const departmentName = currentUser?.data?.departmentName ?? "Department Manager";
 
   const initials = fullName

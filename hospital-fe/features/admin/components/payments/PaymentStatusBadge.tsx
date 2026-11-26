@@ -20,6 +20,12 @@ export function PaymentStatusBadge({
     case "Pending":
       badgeStyles = "bg-amber-50 border border-amber-200 text-amber-700 font-semibold";
       break;
+    case "Partial":
+      badgeStyles = "bg-sky-50 border border-sky-200 text-sky-700 font-semibold";
+      break;
+    case "Awaiting Cash":
+      badgeStyles = "bg-orange-50 border border-orange-200 text-orange-700 font-semibold";
+      break;
     case "Failed":
       badgeStyles = "bg-rose-50 border border-rose-200 text-rose-700 font-semibold";
       break;

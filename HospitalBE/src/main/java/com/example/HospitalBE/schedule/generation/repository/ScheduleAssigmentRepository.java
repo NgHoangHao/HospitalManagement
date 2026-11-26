@@ -11,10 +11,22 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssignment, UUID> {
+
+    @Query("""
+        select s from ScheduleAssignment s
+        join fetch s.shift
+        join fetch s.doctor d
+        join fetch d.user
+        join fetch s.department
+        left join fetch s.room
+        where s.id = :id
+    """)
+    Optional<ScheduleAssignment> findByIdWithDetails(@Param("id") UUID id);
 
     List<ScheduleAssignment> findByGenerationId(UUID generationId);
 
@@ -24,7 +36,8 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
         select s from ScheduleAssignment s
         join fetch s.shift
         join fetch s.room
-        join fetch s.doctor
+        join fetch s.doctor d
+        join fetch d.user
         join fetch s.department
         where s.assignmentType = :type
           and s.workDate between :from and :to
@@ -61,6 +74,9 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
     boolean existsByDoctor_UserIdAndWorkDateAndShift_ShiftId(UUID doctorUserId, LocalDate workDate, UUID shiftShiftId);
 
     boolean existsByWorkDateAndRoom_RoomIdAndShift_ShiftId(LocalDate workDate, UUID roomRoomId, UUID shiftShiftId);
+
+    /** Used before deleting a shift so a referenced shift is never removed. */
+    boolean existsByShift_ShiftId(UUID shiftId);
 
     @Query("SELECT sa FROM ScheduleAssignment sa " +
             "WHERE (:workDate IS NULL OR sa.workDate = :workDate)")

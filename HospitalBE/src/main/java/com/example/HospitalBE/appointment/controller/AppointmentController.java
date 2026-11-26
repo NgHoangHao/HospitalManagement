@@ -118,6 +118,14 @@ public class AppointmentController {
                 appointmentService.getAppointmentsByDepartment(departmentId, date));
     }
 
+    @GetMapping("/today/latest")
+    @PreAuthorize("hasRole('PATIENT')")
+    public ApiResponse<TodayAppointmentResponse> getTodayLatestAppointment(@AuthenticationPrincipal Jwt jwt) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        TodayAppointmentResponse response = appointmentService.getTodayAppointmentSummary(patientId);
+        return ApiResponse.success(200, "Get today appointment summary successfully", response);
+    }
+
     @PostMapping("/page")
     public ApiResponse<PageResponse<AppointmentResponse>> getListAppointment(
             @RequestBody PageRequest request
@@ -143,6 +151,24 @@ public class AppointmentController {
     ) {
         AppointmentDetailResponse response = appointmentService.getAppointmentById(id);
         return ApiResponse.success(200, "Get appointment detail successfully", response);
+    }
+
+    /**
+     * Closes a visit the doctor already completed. The patient closes their own visit;
+     * a cashier may close it for them. CLOSED is final and is recorded with its actor.
+     */
+    @PostMapping("/{appointmentId}/confirm-closure")
+    @PreAuthorize("hasAnyRole('PATIENT','CASHIER')")
+    public ApiResponse<AppointmentDetailResponse> confirmClosure(
+            @PathVariable UUID appointmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            org.springframework.security.core.Authentication authentication
+    ) {
+        UUID actorId = UUID.fromString(jwt.getClaimAsString("userId"));
+        boolean isCashier = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_CASHIER".equals(a.getAuthority()));
+        AppointmentDetailResponse response = appointmentService.confirmClosure(appointmentId, actorId, isCashier);
+        return ApiResponse.success(200, "Visit closed successfully", response);
     }
 
 }

@@ -55,11 +55,24 @@ public class InvoiceController {
         return ApiResponse.success(HttpStatus.OK.value(), "Get list invoice successfully", responses);
     }
 
+    /**
+     * Revenue figures are staff data: the cashier dashboard and the admin reports use
+     * this endpoint. A patient's own outstanding balance is served by
+     * {@code GET /invoices/pending/total} instead.
+     */
     @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
     @GetMapping("/stats")
     public ApiResponse<InvoiceStatsResponse> getStats() {
         return ApiResponse.success(HttpStatus.OK.value(), "Invoice statistics fetched successfully",
                 invoiceQueryService.getStats());
+    }
+
+    @PreAuthorize("hasRole('PATIENT')")
+    @GetMapping("/pending/total")
+    public ApiResponse<java.math.BigDecimal> getPendingGrandTotal(@AuthenticationPrincipal Jwt jwt) {
+        UUID patientId = UUID.fromString(jwt.getClaimAsString("userId"));
+        return ApiResponse.success(HttpStatus.OK.value(), "Pending invoices grand total fetched successfully",
+                invoiceQueryService.getPendingGrandTotal(patientId));
     }
 
     @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
@@ -69,12 +82,30 @@ public class InvoiceController {
                 invoiceQueryService.getById(invoiceId));
     }
 
+    /**
+     * Confirms the cash payment a patient hands over at the counter. Only invoices
+     * whose preferred method is CASH and that are waiting at the counter (or already
+     * partially paid in cash) can be confirmed; the invoice is read from the path.
+     */
     @PreAuthorize("hasRole('CASHIER')")
     @PutMapping("/{invoiceId}")
     public ApiResponse<InvoiceDetailViewResponse> updateInvoice(@PathVariable UUID invoiceId,
                                                                 @Valid @RequestBody UpdateInvoiceRequest request) {
-        return ApiResponse.success(HttpStatus.OK.value(), "Invoice updated successfully",
+        return ApiResponse.success(HttpStatus.OK.value(), "Cash payment confirmed successfully",
                 invoiceQueryService.update(invoiceId, request));
+    }
+
+    /**
+     * The patient picks how to pay after closing the visit: BANK_TRANSFER keeps the
+     * invoice payable by QR, CASH moves it to the cashier's collection list.
+     */
+    @PreAuthorize("hasRole('CASHIER')")
+    @PostMapping("/{invoiceId}/payment-method")
+    public ApiResponse<InvoiceDetailViewResponse> choosePaymentMethod(
+            @PathVariable UUID invoiceId,
+            @RequestBody java.util.Map<String, String> body) {
+        return ApiResponse.success(HttpStatus.OK.value(), "Payment method selected successfully",
+                invoiceQueryService.choosePaymentMethod(invoiceId, body.get("method")));
     }
 
     /**

@@ -67,6 +67,11 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>,
     """)
     List<Object[]> aggregateByStatus();
 
+    @Query("SELECT COALESCE(SUM(i.grandTotal), 0) FROM Invoice i " +
+            "WHERE i.status = :status AND i.patient.userId = :patientId")
+    java.math.BigDecimal sumGrandTotalByStatusAndPatient(@Param("status") InvoiceStatus status,
+                                                         @Param("patientId") UUID patientId);
+
     @Query("""
         SELECT COALESCE(SUM(p.amount), 0)
         FROM Payment p

@@ -28,9 +28,8 @@ export interface InvoicePageQuery {
     patientId?: string;
 }
 
-export interface RecordPaymentPayload {
+export interface ConfirmCashPaymentPayload {
     amount: number;
-    paymentMethod: 'CASH' | 'BANK_TRANSFER' | 'CREDIT_CARD';
     reference?: string;
     note?: string;
 }
@@ -56,7 +55,7 @@ function toInvoice(dto: InvoiceSummaryDTO): Invoice {
     return {
         id: dto.invoiceId,
         invoiceCode: dto.invoiceCode,
-        date: valid ? created.toISOString().slice(0, 10) : '',
+        date: valid ? created.toISOString() : '',
         patientId: dto.patientId,
         patient: dto.patientName ?? 'Unknown patient',
         department: '',
@@ -64,6 +63,7 @@ function toInvoice(dto: InvoiceSummaryDTO): Invoice {
         paidAmount: formatCurrency(dto.paidAmount),
         status,
         paymentStatus: dto.status === 'PAID' ? 'Paid' : 'Unpaid',
+        preferredPaymentMethod: dto.preferredPaymentMethod,
         serviceCount: dto.serviceCount,
     };
 }
@@ -112,31 +112,44 @@ export const invoiceService = {
         }
     },
 
-    async create(payload: {
-        patientId: string;
-        appointmentId?: string;
-        serviceIds: string[];
-        discountAmount?: number;
-        vat?: number;
-        note?: string;
-    }): Promise<InvoiceDetailDTO> {
+    /**
+     * The cashier decides how a newly generated invoice will be settled.
+     * CASH moves the invoice to AWAITING_CASH so the counter can collect it;
+     * BANK_TRANSFER leaves it PENDING for the patient's QR payment.
+     * The choice may still be changed while the invoice is unpaid.
+     */
+    async choosePaymentMethod(
+        invoiceId: string,
+        method: 'CASH' | 'BANK_TRANSFER'
+    ): Promise<InvoiceDetailDTO> {
         try {
-            const res = await api.post<ApiResponse<InvoiceDetailDTO>>('/invoices', payload);
+            const res = await api.post<ApiResponse<InvoiceDetailDTO>>(
+                `/invoices/${invoiceId}/payment-method`,
+                { method }
+            );
             return res.data.data;
         } catch (error) {
-            throw new Error(extractApiError(error, 'Failed to create the invoice'));
+            throw new Error(extractApiError(error, 'Failed to set the payment method'));
         }
     },
 
-    async recordPayment(invoiceId: string, payload: RecordPaymentPayload): Promise<InvoiceDetailDTO> {
+    /**
+     * Confirms the cash payment a patient hands over at the counter.
+     * The backend records it as CASH and only accepts invoices the patient
+     * routed to the cashier (AWAITING_CASH, or PARTIAL after cash payments).
+     */
+    async confirmCashPayment(
+        invoiceId: string,
+        payload: ConfirmCashPaymentPayload
+    ): Promise<InvoiceDetailDTO> {
         try {
-            const res = await api.post<ApiResponse<InvoiceDetailDTO>>(
-                `/invoices/${invoiceId}/payments`,
+            const res = await api.put<ApiResponse<InvoiceDetailDTO>>(
+                `/invoices/${invoiceId}`,
                 payload
             );
             return res.data.data;
         } catch (error) {
-            throw new Error(extractApiError(error, 'Failed to record the payment'));
+            throw new Error(extractApiError(error, 'Failed to confirm the cash payment'));
         }
     },
 

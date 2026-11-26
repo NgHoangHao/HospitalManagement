@@ -24,23 +24,19 @@ import {
   Calendar,
   Sparkles,
 } from 'lucide-react';
-import { doctorService } from '@/features/doctor/services/doctorService';
 import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
+import { OrderedServicesPanel } from '@/features/medical-record/components/OrderedServicesPanel';
 import { medicalRecordService } from '@/features/medical-record/services/medicalRecord.service';
 import { PatientVisitHistory } from '@/features/medical-record/types';
 import { serviceService } from '@/features/admin/services/service.service';
-import {
-  mockICD10Codes,
-  mockMedicines,
-  mockLabTests,
-} from '@/features/doctor/data/mockDoctorData';
+import { catalogService } from '@/features/doctor/services/catalogService';
 import {
   QueuePatient,
   PatientVitals,
   ICD10Code,
+  MedicineItem,
   PrescribedMedicine,
   LabTestItem,
-  ConsultationSession,
 } from '@/features/doctor/types';
 
 interface PageProps {
@@ -89,6 +85,11 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   // Lab Orders
   const [selectedLabIds, setSelectedLabIds] = useState<string[]>([]);
 
+  // Clinical catalogs (ICD-10, medicines, lab tests) loaded from the catalog service.
+  const [icdCatalog, setIcdCatalog] = useState<ICD10Code[]>([]);
+  const [medicineCatalog, setMedicineCatalog] = useState<MedicineItem[]>([]);
+  const [labCatalog, setLabCatalog] = useState<LabTestItem[]>([]);
+
   // Real hospital services (billed on the invoice) and the patient's past visits.
   const [availableServices, setAvailableServices] = useState<HospitalServiceOption[]>([]);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
@@ -117,6 +118,9 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   const [recordError, setRecordError] = useState<string | null>(null);
   const [savedRecordCode, setSavedRecordCode] = useState<string | null>(null);
   const [existingRecordCode, setExistingRecordCode] = useState<string | null>(null);
+  /** Record created by "Save Draft" during this page visit, so the next save updates it. */
+  const [existingRecordId, setExistingRecordId] = useState<string | null>(null);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
 
   // Billable services and the patient's previous visits (history + services + prescriptions).
   const loadPatientContext = async (patientId: string) => {
@@ -141,6 +145,23 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     }
   };
 
+  // Reference catalogs for the diagnosis, lab order and prescription tabs.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      catalogService.getIcd10Codes().catch(() => [] as ICD10Code[]),
+      catalogService.getMedicines().catch(() => [] as MedicineItem[]),
+      catalogService.getLabTests().catch(() => [] as LabTestItem[]),
+    ]).then(([icd, medicines, labs]) => {
+      if (cancelled) return;
+      setIcdCatalog(icd);
+      setMedicineCatalog(medicines);
+      setLabCatalog(labs);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // Load the ticket from the doctor's real queue: every ticket is an appointment.
   useEffect(() => {
     let cancelled = false;
@@ -162,6 +183,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         setPatient(mapped);
         setChiefComplaint(mapped.chiefComplaint);
         setExistingRecordCode(found.recordCode);
+        setExistingRecordId(found.medicalRecordId ?? null);
         if (found.status === 'COMPLETED') {
           setIsCompleted(true);
         }
@@ -205,7 +227,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   };
 
   // Allergy Conflict Detection
-  const checkAllergyWarning = (medItem: typeof mockMedicines[0]) => {
+  const checkAllergyWarning = (medItem: MedicineItem) => {
     if (!patient || !patient.allergies.length) return null;
     const matched = patient.allergies.find((alg) =>
       medItem.allergyTags.some((tag) =>
@@ -218,7 +240,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
   // Add Medication
   const handleAddMedication = () => {
-    const med = mockMedicines.find((m) => m.id === selectedMedId);
+    const med = medicineCatalog.find((m) => m.id === selectedMedId);
     if (!med) return;
 
     const newPrescription: PrescribedMedicine = {
@@ -243,33 +265,9 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     setPrescriptions((prev) => prev.filter((p) => p.id !== id));
   };
 
-  // Complete Session: the medical record is persisted first, then the visit is signed off.
-  const handleCompleteConsultation = async () => {
-    if (!patient) return;
-
-    const orderedLabs = mockLabTests.filter((l) => selectedLabIds.includes(l.id));
-
-    const session: ConsultationSession = {
-      sessionId: `SES-${Date.now()}`,
-      ticketId: patient.ticketId,
-      patientId: patient.patientId,
-      patientName: patient.patientName,
-      doctorName: 'Dr. Alexander Hayes',
-      roomNumber: 'Room 302',
-      startedAt: patient.checkInTime,
-      completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      vitals,
-      chiefComplaint,
-      symptomsHistory,
-      physicalExamination: physicalExam,
-      primaryDiagnosis,
-      secondaryDiagnoses,
-      labOrders: orderedLabs,
-      prescriptions,
-      doctorNotes,
-      followUpDate,
-      status: 'completed',
-    };
+  // Shared payload builder so "Save Draft" and "Sign & Complete" store identical data.
+  const buildRecordPayload = () => {
+    const orderedLabs = labCatalog.filter((l) => selectedLabIds.includes(l.id));
 
     const vitalsSummary = [
       vitals.systolicBp && vitals.diastolicBp
@@ -288,11 +286,9 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
       .filter(Boolean)
       .join(' - ');
 
-    setRecordError(null);
-    setSavingRecord(true);
-    try {
-      const record = await medicalRecordService.create({
-        appointmentId: patient.ticketId,
+    return {
+      orderedLabs,
+      payload: {
         visitDate: new Date().toISOString(),
         serviceIds: selectedServiceIds.length > 0 ? selectedServiceIds : undefined,
         symptoms: [chiefComplaint, symptomsHistory].filter(Boolean).join('\n\n') || undefined,
@@ -314,6 +310,22 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             .filter(Boolean)
             .join('\n') || undefined,
         notes: doctorNotes || undefined,
+      },
+    };
+  };
+
+  // Complete Session: the medical record is persisted first, then the visit is signed off.
+  const handleCompleteConsultation = async () => {
+    if (!patient) return;
+
+    const { orderedLabs, payload } = buildRecordPayload();
+
+    setRecordError(null);
+    setSavingRecord(true);
+    try {
+      const record = await medicalRecordService.create({
+        appointmentId: patient.ticketId,
+        ...payload,
       });
 
       // Prescriptions go through the dedicated prescription API (owned by the medical
@@ -342,27 +354,30 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
       // Signing the visit also confirms the record, so the doctor does not have to open
       // Medical Records and confirm it a second time.
+      // This step also generates the invoice, so a failure must stop the flow: closing the
+      // appointment without a signed record would leave a finished visit without billing.
       let signedRecord = record;
       try {
         signedRecord = await medicalRecordService.confirm(record.recordId);
       } catch (error) {
         setRecordError(
-          `Medical record saved as a draft, but it could not be confirmed: ${
+          `Sign failed, the visit was NOT closed: ${
             error instanceof Error ? error.message : "unknown error"
-          }`
+          }. The record is still a draft; fix the problem and press Sign again.`
         );
+        setSavingRecord(false);
+        return;
       }
 
-      doctorService.saveConsultationSession(session);
-
-      // B: move the appointment to COMPLETED so the queue reflects the finished visit.
+      // Last step: move the appointment to COMPLETED so it leaves the queue. The record and
+      // its invoice already exist, so a failure here is only a warning; pressing again is safe.
       try {
         await doctorQueueService.completeAppointment(patient.ticketId);
       } catch (error) {
         setRecordError(
-          `Medical record saved, but the appointment status could not be updated: ${
+          `Record signed and invoice created, but the queue could not be updated: ${
             error instanceof Error ? error.message : "unknown error"
-          }`
+          }. Press Sign & Complete again to retry.`
         );
       }
 
@@ -371,8 +386,42 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     } catch (error) {
       setRecordError(
         error instanceof Error
-          ? error.message
-          : 'Failed to save the medical record. The visit was not signed off.'
+          ? `Could not save the medical record: ${error.message}. Nothing was signed.`
+          : 'Could not save the medical record. Nothing was signed.'
+      );
+    } finally {
+      setSavingRecord(false);
+    }
+  };
+
+  /**
+   * Save Draft: stores the record with status DRAFT so the doctor can leave the page,
+   * look at lab results and come back. The appointment stays BOOKED in the queue and no
+   * invoice is created, because nothing has been signed yet.
+   */
+  const handleSaveDraft = async () => {
+    if (!patient) return;
+
+    setRecordError(null);
+    setSavingRecord(true);
+    try {
+      const { payload } = buildRecordPayload();
+
+      if (existingRecordId) {
+        await medicalRecordService.update(existingRecordId, payload);
+      } else {
+        const created = await medicalRecordService.create({
+          appointmentId: patient.ticketId,
+          ...payload,
+        });
+        setExistingRecordId(created.recordId);
+        setExistingRecordCode(created.recordCode ?? null);
+      }
+
+      setDraftSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    } catch (error) {
+      setRecordError(
+        `Could not save the draft: ${error instanceof Error ? error.message : "unknown error"}`
       );
     } finally {
       setSavingRecord(false);
@@ -404,7 +453,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     );
   }
 
-  const selectedMedObj = mockMedicines.find((m) => m.id === selectedMedId);
+  const selectedMedObj = medicineCatalog.find((m) => m.id === selectedMedId);
   const activeAllergyWarning = selectedMedObj ? checkAllergyWarning(selectedMedObj) : null;
 
   return (
@@ -432,6 +481,14 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         {/* Action Controls */}
         <div className="flex items-center gap-2.5">
           <button
+            onClick={handleSaveDraft}
+            disabled={savingRecord || isCompleted}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold text-xs hover:bg-muted transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <Save className="w-4 h-4" />
+            <span>Save Draft</span>
+          </button>
+          <button
             onClick={handleCompleteConsultation}
             disabled={savingRecord || isCompleted}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-900/30 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
@@ -441,6 +498,14 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
           </button>
         </div>
       </div>
+
+      {draftSavedAt && !isCompleted && (
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-medium text-sky-800">
+          Draft saved at {draftSavedAt}. The appointment stays in the queue and no invoice has
+          been created yet — press <strong>Sign &amp; Complete Visit</strong> when the visit is
+          finished.
+        </div>
+      )}
 
       {recordError && (
         <div className="p-4 rounded-2xl border border-destructive/30 bg-destructive/5 text-xs font-semibold text-destructive">
@@ -526,8 +591,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
         </section>
       )}
 
-      {/* Billable services performed in this visit */}
-      {availableServices.length > 0 && !isCompleted && (
+      {/* Billable services performed in this visit */}      {availableServices.length > 0 && !isCompleted && (
         <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <h3 className="text-sm font-bold text-foreground">
             Services performed ({selectedServiceIds.length})
@@ -569,6 +633,14 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             })}
           </div>
         </section>
+      )}
+
+      {/* Services ordered for this visit, with room queue status and results */}
+      {existingRecordId && (
+        <OrderedServicesPanel
+          recordId={existingRecordId}
+          recordStatus={isCompleted ? "CONFIRMED" : "DRAFT"}
+        />
       )}
 
       {/* Success Modal / Banner */}
@@ -928,7 +1000,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
-              {mockICD10Codes
+              {icdCatalog
                 .filter(
                   (code) =>
                     code.code.toLowerCase().includes(icdSearch.toLowerCase()) ||
@@ -963,7 +1035,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {mockLabTests.map((lab) => {
+            {labCatalog.map((lab) => {
               const isSelected = selectedLabIds.includes(lab.id);
               return (
                 <div
@@ -1024,7 +1096,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
                 >
                   <option value="">-- Choose from Pharmacy Formulary --</option>
-                  {mockMedicines.map((m) => (
+                  {medicineCatalog.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name} ({m.genericName} - {m.strength})
                     </option>
@@ -1037,7 +1109,11 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
                 <label className="text-[11px] font-semibold text-muted-foreground">Administration Timing</label>
                 <select
                   value={medTiming}
-                  onChange={(e) => setMedTiming(e.target.value as any)}
+                  onChange={(e) =>
+                    setMedTiming(
+                      e.target.value as 'after_meals' | 'before_meals' | 'with_meals' | 'as_needed'
+                    )
+                  }
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
                 >
                   <option value="after_meals">After Meals (Sau ăn)</option>
@@ -1162,7 +1238,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-muted-foreground">Doctor's Clinical Notes & Advice for Patient</label>
+              <label className="text-xs font-semibold text-muted-foreground">Doctor&apos;s Clinical Notes &amp; Advice for Patient</label>
               <textarea
                 rows={4}
                 value={doctorNotes}

@@ -25,7 +25,7 @@ public class Doctor {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(length = 255)
+    @Column(length = 255,columnDefinition = "nvarchar(255)")
     private String specialty;
 
     @Column(unique = true, length = 50, name = "license_number")
@@ -36,6 +36,10 @@ public class Doctor {
 
     @Column(name = "monthly_target_hours", nullable = false)
     private Integer monthlyTargetHours;
+
+    /** Availability broadcast to patients and staff: AVAILABLE, BUSY or OFFLINE. */
+    @Column(length = 20)
+    private String status;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id")
