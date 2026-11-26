@@ -5,7 +5,7 @@ const ROLE_HOME: Record<Role, string> = {
   [Role.CASHIER]: "/cashier",
   [Role.DEPARTMENTMANAGER]: "/department-manager",
   [Role.DOCTOR]: "/doctor",
-  [Role.PATIENT]: "/patient",
+  [Role.PATIENT]: "/patient/dashboard",
 };
 
 export function getRoleHome(roles: Role[]): string {

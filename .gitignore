@@ -1,5 +1,6 @@
 # Local agent tooling state (plans, agent-manager.json) — not part of the project
 .kilo/
+docs
 
 # IDE / editor settings (per-developer, not shared)
 .vscode/

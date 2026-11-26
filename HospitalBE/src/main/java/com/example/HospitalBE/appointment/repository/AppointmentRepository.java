@@ -269,6 +269,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     @Query("""
         SELECT a FROM Appointment a
+<<<<<<< HEAD
         JOIN FETCH a.patient p
         JOIN FETCH a.schedule s
         WHERE s.id IN :scheduleIds
@@ -277,5 +278,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     List<Appointment> findByScheduleIdsAndStatuses(
             @Param("scheduleIds") Collection<UUID> scheduleIds,
             @Param("statuses") Collection<AppointmentStatus> statuses
+=======
+        JOIN FETCH a.schedule s
+        LEFT JOIN FETCH s.room
+        WHERE a.startTime >= :from
+          AND a.startTime < :to
+    """)
+    List<Appointment> findAllInTimeRangeWithSchedule(
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
+>>>>>>> origin/main
     );
 }

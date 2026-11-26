@@ -17,8 +17,7 @@ public class AppointmentScheduler {
     private final AppointmentService appointmentService;
     private final AppointmentReminderService appointmentReminderService;
 
-//    @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
-    @EventListener(ApplicationReadyEvent.class)
+   @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
     public void generateAppointment(){
         appointmentService.generateSlots();
     }
@@ -36,5 +35,11 @@ public class AppointmentScheduler {
     @EventListener(ApplicationReadyEvent.class)
     public void remindAppointment(){
         appointmentReminderService.rebuildSchedule();
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void generateAppointmentOnStartup() {
+        log.info("Application started, running initial appointment slot generation");
+        generateAppointment();
     }
 }
