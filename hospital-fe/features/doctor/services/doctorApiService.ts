@@ -1,6 +1,6 @@
 import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
-import { DoctorProfile, DoctorStatus } from "../types";
+import { DoctorProfile, DoctorScheduleResponse, DoctorStatus } from "../types";
 import {
   DoctorQueueItem,
   toQueuePatient,
@@ -55,6 +55,34 @@ export function mapMeToProfile(me: DoctorMeResponse): DoctorProfile {
     email: me.email ?? "",
     experienceYears: me.experienceYears ?? 0,
     consultationFee: 0,
+  };
+}
+
+/**
+ * Extracts today's assigned room label and department name from the doctor's schedule.
+ */
+export function resolveDoctorLocation(schedules: DoctorScheduleResponse[]): {
+  room: string;
+  department: string;
+} {
+  const active = schedules.filter((s) => s.status !== "CANCELLED");
+  const prioritized =
+    active.find((s) => s.assignmentType === "ROOM_ASSIGNED" && (s.roomName || s.roomNumber)) ??
+    active.find((s) => s.roomName || s.roomNumber || s.departmentName) ??
+    schedules[0];
+
+  if (!prioritized) {
+    return { room: "", department: "" };
+  }
+
+  const room =
+    prioritized.roomName && prioritized.roomNumber
+      ? `${prioritized.roomName} (${prioritized.roomNumber})`
+      : prioritized.roomName || prioritized.roomNumber || "";
+
+  return {
+    room,
+    department: prioritized.departmentName ?? "",
   };
 }
 

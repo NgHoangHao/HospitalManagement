@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   Users,
@@ -17,49 +16,57 @@ import {
   ArrowRight,
   ShieldAlert,
 } from 'lucide-react';
-import { useDoctorMe, useDoctorQueue } from '@/features/doctor/hooks/useDoctorData';
-import { doctorKeys } from '@/features/doctor/hooks/useDoctorData';
-import { doctorQueueService } from '@/features/doctor/services/doctorQueueService';
+import {
+  useDoctorMe,
+  useDoctorQueue,
+  useDoctorTodaySchedule,
+} from '@/features/doctor/hooks/useDoctorData';
+import { resolveDoctorLocation } from '@/features/doctor/services/doctorApiService';
 import { QueuePatient } from '@/features/doctor/types';
 
 export default function DoctorDashboardPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { data: me } = useDoctorMe();
   const { data: queue = [], isLoading, isError } = useDoctorQueue();
+  const { data: todaySchedules = [] } = useDoctorTodaySchedule();
   const [calling, setCalling] = useState(false);
   const profile = me?.profile;
 
+  const location = useMemo(() => resolveDoctorLocation(todaySchedules), [todaySchedules]);
+  const departmentName = profile?.department || location.department;
+  const roomLabel = profile?.room || location.room;
+
   const waitingPatients = useMemo(() => queue.filter((p) => p.status === 'waiting'), [queue]);
+  const inConsultationPatients = useMemo(
+    () => queue.filter((p) => p.status === 'in_consultation'),
+    [queue]
+  );
   const emergencyCount = useMemo(
     () => waitingPatients.filter((p) => p.priority === 'emergency').length,
     [waitingPatients]
   );
-  const completedCount = queue.filter((p) => p.status === 'completed').length;
+  const completedCount = useMemo(
+    () => queue.filter((p) => p.status === 'completed').length,
+    [queue]
+  );
 
   // The visit the doctor is consulting now: the earliest ticket already opened
-  // (medical record drafted) but not finished, or the head of the queue.
+  // (medical record drafted) and not finished, or the head of the waiting queue.
   const currentPatient: QueuePatient | null = useMemo(() => {
-    const opened = queue.find((p) => p.medicalRecordId && p.status !== 'completed');
-    return opened ?? waitingPatients[0] ?? null;
-  }, [queue, waitingPatients]);
+    return inConsultationPatients[0] ?? waitingPatients[0] ?? null;
+  }, [inConsultationPatients, waitingPatients]);
 
-  const departmentName = profile?.department ?? '';
+  const queueRows = useMemo(
+    () => [...inConsultationPatients, ...waitingPatients].slice(0, 5),
+    [inConsultationPatients, waitingPatients]
+  );
 
-  const handleCallNext = async () => {
+  const handleCallNext = () => {
     const next = waitingPatients[0];
     if (!next) return;
     setCalling(true);
-    try {
-      await doctorQueueService.completeAppointment(next.ticketId);
-      queryClient.invalidateQueries({ queryKey: doctorKeys.all });
-      toast.success(`Opened consultation for ${next.patientName}`);
-      router.push(`/doctor/consultation/${next.ticketId}`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not open the consultation');
-    } finally {
-      setCalling(false);
-    }
+    toast.success(`Calling ${next.patientName} (${next.ticketNumber}) to consultation`);
+    router.push(`/doctor/consultation/${next.ticketId}`);
   };
 
   return (
@@ -129,7 +136,9 @@ export default function DoctorDashboardPage() {
             <p className="text-xs text-muted-foreground font-medium">Waiting in Queue</p>
             <h3 className="text-2xl font-bold text-foreground mt-1">{waitingPatients.length}</h3>
             <span className="text-[11px] text-primary font-medium">
-              {queue.length} tickets scheduled today
+              {inConsultationPatients.length > 0
+                ? `${inConsultationPatients.length} in consultation`
+                : `${queue.length} tickets scheduled today`}
             </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
@@ -153,7 +162,7 @@ export default function DoctorDashboardPage() {
             <p className="text-xs text-muted-foreground font-medium">Scheduled Appointments</p>
             <h3 className="text-2xl font-bold text-foreground mt-1">{queue.length}</h3>
             <span className="text-[11px] text-muted-foreground font-medium">
-              {profile?.room || 'Room not assigned'}
+              {roomLabel || 'Room not assigned'}
             </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
@@ -262,7 +271,7 @@ export default function DoctorDashboardPage() {
             <div>
               <h2 className="text-base font-bold text-foreground">Live Waiting Queue</h2>
               <p className="text-xs text-muted-foreground">
-                Patients currently checked-in{profile?.department ? ` at ${profile.department}` : ''}
+                Today&apos;s appointments{departmentName ? ` at ${departmentName}` : ''}
               </p>
             </div>
             <Link
@@ -287,9 +296,16 @@ export default function DoctorDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {waitingPatients.slice(0, 5).map((patient) => (
+                {queueRows.map((patient) => (
                   <tr key={patient.ticketId} className="hover:bg-muted/40 transition-colors">
-                    <td className="py-3 font-mono font-bold text-primary">{patient.ticketNumber}</td>
+                    <td className="py-3 font-mono font-bold text-primary">
+                      {patient.ticketNumber}
+                      {patient.status === 'in_consultation' && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                          Consulting
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3 font-medium text-foreground">{patient.patientName}</td>
                     <td className="py-3">
                       {patient.priority === 'emergency' && (
@@ -322,15 +338,15 @@ export default function DoctorDashboardPage() {
                         href={`/doctor/consultation/${patient.ticketId}`}
                         className="px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground font-semibold text-[11px] transition-colors"
                       >
-                        Examine
+                        {patient.status === 'in_consultation' ? 'Continue' : 'Examine'}
                       </Link>
                     </td>
                   </tr>
                 ))}
-                {waitingPatients.length === 0 && (
+                {queueRows.length === 0 && (
                   <tr>
                     <td colSpan={6} className="text-center py-6 text-muted-foreground">
-                      {isLoading ? 'Loading queue...' : 'No patients waiting in queue.'}
+                      {isLoading ? 'Loading queue...' : 'No patients waiting in queue today.'}
                     </td>
                   </tr>
                 )}

@@ -1,10 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { DoctorSidebar } from "@/doctor/components/layout/DoctorSidebar";
-import { DoctorHeader } from "@/doctor/components/layout/DoctorHeader";
+import { DoctorHeader, DoctorHeaderAlert } from "@/doctor/components/layout/DoctorHeader";
 import { DoctorStatus } from "@/features/doctor/types";
-import { useDoctorMe, useDoctorQueue, useDoctorStatus, useUpdateDoctorStatus } from "@/features/doctor/hooks/useDoctorData";
+import {
+  useDoctorMe,
+  useDoctorQueue,
+  useDoctorStatus,
+  useDoctorTodaySchedule,
+  useUpdateDoctorStatus,
+} from "@/features/doctor/hooks/useDoctorData";
+import { resolveDoctorLocation } from "@/features/doctor/services/doctorApiService";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { Role } from "@/auth/types/auth";
 import { toast } from "sonner";
@@ -17,9 +24,12 @@ export default function DoctorLayout({
   const { data: me, isLoading } = useDoctorMe();
   const { data: status = "on_duty" } = useDoctorStatus();
   const { data: queue = [] } = useDoctorQueue();
+  const { data: todaySchedules = [] } = useDoctorTodaySchedule();
   const updateStatus = useUpdateDoctorStatus();
 
-  const profile = me?.profile ?? {
+  const location = useMemo(() => resolveDoctorLocation(todaySchedules), [todaySchedules]);
+
+  const baseProfile = me?.profile ?? {
     id: "",
     name: isLoading ? "Loading..." : "Doctor",
     title: "",
@@ -35,7 +45,36 @@ export default function DoctorLayout({
     consultationFee: 0,
   };
 
+  const profile = {
+    ...baseProfile,
+    room: baseProfile.room || location.room,
+    department: baseProfile.department || location.department,
+    status,
+  };
+
   const waitingCount = queue.filter((p) => p.status === "waiting").length;
+
+  const alerts: DoctorHeaderAlert[] = useMemo(() => {
+    const items: DoctorHeaderAlert[] = [];
+    for (const p of queue) {
+      if (p.status === "waiting" && p.priority === "emergency") {
+        items.push({
+          id: `emg-${p.ticketId}`,
+          title: `Emergency Ticket ${p.ticketNumber} (${p.patientName})`,
+          detail: p.chiefComplaint || "Waiting in today's queue for immediate triage.",
+          urgent: true,
+        });
+      } else if (p.status === "in_consultation") {
+        items.push({
+          id: `draft-${p.ticketId}`,
+          title: `Consultation in progress: ${p.patientName} (${p.ticketNumber})`,
+          detail: p.recordCode ? `Draft record ${p.recordCode} awaiting completion.` : "Draft record open.",
+          urgent: false,
+        });
+      }
+    }
+    return items;
+  }, [queue]);
 
   const handleStatusChange = (next: DoctorStatus) => {
     updateStatus.mutate(next, {
@@ -55,7 +94,7 @@ export default function DoctorLayout({
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          <DoctorHeader profile={{ ...profile, status }} />
+          <DoctorHeader profile={profile} alerts={alerts} />
           <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto overflow-y-auto">
             {children}
           </main>

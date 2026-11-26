@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -16,12 +16,12 @@ import {
   HeartPulse,
   Activity,
   LogOut,
-  ChevronRight,
-  CircleDot,
   Radio,
   CalendarDays,
 } from 'lucide-react';
 import { DoctorStatus } from '@/features/doctor/types';
+import { useLogout } from '@/features/auth/hooks/useAuth';
+import { LogoutConfirmDialog } from '@/components/auth/LogoutConfirmDialog';
 
 interface DoctorSidebarProps {
   status: DoctorStatus;
@@ -98,6 +98,8 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
   waitingCount,
 }) => {
   const pathname = usePathname();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
   const getStatusColor = (st: DoctorStatus) => {
     switch (st) {
@@ -238,9 +240,18 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
         })}
       </div>
 
-      {/* Footer Info */}
-      <div className="p-4 border-t border-border bg-muted/20">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+      {/* Footer Info & Logout */}
+      <div className="p-4 border-t border-border bg-muted/20 space-y-3">
+        <button
+          type="button"
+          onClick={() => setShowLogoutConfirm(true)}
+          disabled={isLoggingOut}
+          className="flex w-full items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-60"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Logout</span>
+        </button>
+        <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t border-border/60">
           <span className="flex items-center gap-1">
             <Radio className="w-3 h-3 text-emerald-500 animate-pulse" />
             Clinic Online
@@ -248,6 +259,16 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
           <span className="font-mono text-[10px]">v2.4.0</span>
         </div>
       </div>
+
+      <LogoutConfirmDialog
+        open={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={() => {
+          setShowLogoutConfirm(false);
+          logout();
+        }}
+        isLoading={isLoggingOut}
+      />
     </aside>
   );
 };

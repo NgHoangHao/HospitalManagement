@@ -2,13 +2,24 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { doctorApiService, mapMeToProfile } from "../services/doctorApiService";
+import { doctorQueueService } from "../services/doctorQueueService";
+import { doctorScheduleService } from "../services/doctorScheduleService";
 import { DoctorStatus } from "../types";
+
+function localIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 export const doctorKeys = {
   all: ["doctor"] as const,
   me: ["doctor", "me"] as const,
   status: ["doctor", "status"] as const,
   queue: (date?: string) => ["doctor", "queue", date ?? "today"] as const,
+  todaySchedule: (date: string) => ["doctor", "schedule", "today", date] as const,
   visits: (params?: { from?: string; to?: string; status?: string }) =>
     ["doctor", "visits", params ?? {}] as const,
   patients: (search?: string) => ["doctor", "patients", search ?? ""] as const,
@@ -18,9 +29,18 @@ export const doctorKeys = {
 export function useDoctorQueue(date?: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: doctorKeys.queue(date),
-    queryFn: () => doctorApiService.getVisitsForUi(date ? { from: date, to: date } : undefined),
+    queryFn: () => doctorQueueService.getMyQueueForUi(date),
     enabled: options?.enabled ?? true,
     refetchInterval: 20_000,
+  });
+}
+
+export function useDoctorTodaySchedule(options?: { enabled?: boolean }) {
+  const today = localIsoDate();
+  return useQuery({
+    queryKey: doctorKeys.todaySchedule(today),
+    queryFn: () => doctorScheduleService.getDoctorSchedule({ from: today, to: today }),
+    enabled: options?.enabled ?? true,
   });
 }
 

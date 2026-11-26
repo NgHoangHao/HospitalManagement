@@ -2,7 +2,7 @@ import { api } from "@/lib/axios";
 import { ApiResponse } from "@/components/types/ApiResponse";
 import { QueuePatient } from "../types";
 
-export type QueueStatus = "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED";
+export type QueueStatus = "AVAILABLE" | "LOCKED" | "BOOKED" | "COMPLETED" | "CLOSED";
 
 export interface DoctorQueueItem {
   appointmentId: string;
@@ -78,9 +78,12 @@ export function toQueuePatient(item: DoctorQueueItem): QueuePatient {
   const gender: QueuePatient["patientGender"] =
     item.patientGender === "MALE" ? "Male" : item.patientGender === "FEMALE" ? "Female" : "Other";
 
-  // A ticket is finished when the appointment is COMPLETED, or when a medical record already
-  // exists for the visit (the consultation was signed off).
-  const isFinished = item.status === "COMPLETED" || Boolean(item.medicalRecordId);
+  let ticketStatus: QueuePatient["status"] = "waiting";
+  if (item.status === "COMPLETED" || item.status === "CLOSED") {
+    ticketStatus = "completed";
+  } else if (item.medicalRecordId) {
+    ticketStatus = "in_consultation";
+  }
 
   return {
     ticketId: item.appointmentId,
@@ -91,7 +94,7 @@ export function toQueuePatient(item: DoctorQueueItem): QueuePatient {
     patientGender: gender,
     patientPhone: item.patientPhone ?? "",
     priority: toQueuePriority(item.priority),
-    status: isFinished ? "completed" : "waiting",
+    status: ticketStatus,
     checkInTime,
     appointmentTime: checkInTime,
     chiefComplaint: item.reason ?? "",
