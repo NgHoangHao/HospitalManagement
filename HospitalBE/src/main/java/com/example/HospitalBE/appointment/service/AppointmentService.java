@@ -117,11 +117,7 @@ public class AppointmentService {
         int created = 0;
 
         for (ScheduleAssignment schedule : schedules) {
-<<<<<<< HEAD
             created += createSlotsForSchedule(schedule, touched, bookedByScheduleAndStart);
-=======
-            created += createSlotsForSchedule(schedule, touched, bookedSlotKeys, bookedRoomSlotKeys);
->>>>>>> origin/main
         }
         touched.forEach((roomId, dates) ->
                 dates.forEach(date -> {
@@ -134,7 +130,6 @@ public class AppointmentService {
                 created, schedules.size(), from, to);
     }
 
-<<<<<<< HEAD
     private static String slotLookupKey(UUID scheduleId, LocalDateTime startTime) {
         return scheduleId + "|" + startTime.truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
     }
@@ -143,13 +138,6 @@ public class AppointmentService {
             ScheduleAssignment schedule,
             Map<UUID, Set<LocalDate>> touched,
             Map<String, Appointment> bookedByScheduleAndStart
-=======
-    private int createSlotsForSchedule(
-            ScheduleAssignment schedule,
-            Map<UUID, Set<LocalDate>> touched,
-            Set<String> bookedSlotKeys,
-            Set<String> bookedRoomSlotKeys
->>>>>>> origin/main
     ) {
         Shift shift = schedule.getShift();
         UUID roomId = schedule.getRoom().getRoomId();
@@ -161,18 +149,10 @@ public class AppointmentService {
             LocalDateTime start = shiftStart.plusMinutes((long) i * SLOT_MINUTES);
             LocalDateTime end = start.plusMinutes(SLOT_MINUTES);
             double score = toEpoch(start);
-<<<<<<< HEAD
             String slotId = schedule.getId() + ":" + (long) score;
             String slotKey = SLOT_HASH + slotId;
             Appointment matchedAppointment = bookedByScheduleAndStart.get(slotLookupKey(schedule.getId(), start));
 
-=======
-            long scoreLong = (long) score;
-            String slotId = schedule.getId() + ":" + scoreLong;
-            if (bookedSlotKeys.contains(slotId) || bookedRoomSlotKeys.contains(roomId + ":" + scoreLong)) {
-                continue;
-            }
->>>>>>> origin/main
             Long existing = redis.opsForZSet().count(zsetKey, score, score);
             if (existing != null && existing > 0) {
                 if (matchedAppointment != null) {
