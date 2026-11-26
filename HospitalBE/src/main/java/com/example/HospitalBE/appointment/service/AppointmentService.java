@@ -92,7 +92,6 @@ public class AppointmentService {
 
         List<ScheduleAssignment> schedules = scheduleRepository
                 .findForSlotGeneration(AssignmentType.ROOM_ASSIGNED, from, to);
-<<<<<<< HEAD
         Map<String, Appointment> bookedByScheduleAndStart = new HashMap<>();
         if (!schedules.isEmpty()) {
             List<UUID> scheduleIds = schedules.stream()
@@ -114,42 +113,6 @@ public class AppointmentService {
                 }
             }
         }
-=======
-        if (schedules.isEmpty()) {
-            log.info("Generated 0 slots from 0 schedules ({} -> {})", from, to);
-            return;
-        }
-
-        List<Appointment> existingAppointments = appointmentRepository
-                .findAllInTimeRangeWithSchedule(from.atStartOfDay(), to.plusDays(2).atStartOfDay());
-
-        Set<String> bookedSlotKeys = new HashSet<>();
-        Set<String> bookedRoomSlotKeys = new HashSet<>();
-        Map<UUID, Map<LocalDate, Set<Long>>> dbEpochsByRoomAndDate = new HashMap<>();
-
-        if (existingAppointments != null) {
-            for (Appointment appointment : existingAppointments) {
-                if (appointment.getSchedule() == null || appointment.getStartTime() == null) {
-                    continue;
-                }
-                long epoch = (long) toEpoch(appointment.getStartTime());
-                UUID schedId = appointment.getSchedule().getId();
-                if (schedId != null) {
-                    bookedSlotKeys.add(schedId + ":" + epoch);
-                }
-                if (appointment.getSchedule().getRoom() != null
-                        && appointment.getSchedule().getRoom().getRoomId() != null) {
-                    UUID roomId = appointment.getSchedule().getRoom().getRoomId();
-                    bookedRoomSlotKeys.add(roomId + ":" + epoch);
-                    dbEpochsByRoomAndDate
-                            .computeIfAbsent(roomId, k -> new HashMap<>())
-                            .computeIfAbsent(appointment.getStartTime().toLocalDate(), k -> new HashSet<>())
-                            .add(epoch);
-                }
-            }
-        }
-
->>>>>>> origin/main
         Map<UUID, Set<LocalDate>> touched = new HashMap<>();
         int created = 0;
 
