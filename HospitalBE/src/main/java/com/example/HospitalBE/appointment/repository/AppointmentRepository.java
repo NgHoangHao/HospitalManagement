@@ -1,6 +1,7 @@
 package com.example.HospitalBE.appointment.repository;
 
 import com.example.HospitalBE.appointment.entity.Appointment;
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -265,4 +266,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     List<Appointment> findAllWithPatientByDoctorId(@Param("doctorId") UUID doctorId);
 
     boolean existsByPatient_UserIdAndSchedule_Doctor_UserId(UUID patientId, UUID doctorId);
+
+    @Query("""
+        SELECT a FROM Appointment a
+        JOIN FETCH a.patient p
+        JOIN FETCH a.schedule s
+        WHERE s.id IN :scheduleIds
+          AND a.status IN :statuses
+    """)
+    List<Appointment> findByScheduleIdsAndStatuses(
+            @Param("scheduleIds") Collection<UUID> scheduleIds,
+            @Param("statuses") Collection<AppointmentStatus> statuses
+    );
 }

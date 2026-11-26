@@ -28,7 +28,7 @@ public class TestResult {
     @EqualsAndHashCode.Exclude
     private MedicalRecord medicalRecord;
 
-    @Column(name = "test_type", length = 50,columnDefinition = "nvarchar(255)")
+    @Column(name = "test_type", length = 50, columnDefinition = "nvarchar(50)")
     private String testType;
 
     @Column(nullable = false, length = 255,columnDefinition = "nvarchar(255)")
@@ -37,7 +37,7 @@ public class TestResult {
     @Column(name = "test_date")
     private LocalDateTime testDate;
 
-    @Column(length = 1000)
+    @Column(length = 1000, columnDefinition = "nvarchar(1000)")
     private String result;
 
     @Column(length = 50)
@@ -46,7 +46,7 @@ public class TestResult {
     @Column(length = 255)
     private String normalRange;
 
-    @Column(length = 1000)
+    @Column(length = 1000, columnDefinition = "nvarchar(1000)")
     private String interpretation;
 
     @Column(name = "test_result_url", nullable = false)
@@ -71,7 +71,7 @@ public class TestResult {
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
 
-    @Column(name = "cancel_reason", length = 500)
+    @Column(name = "cancel_reason", length = 500, columnDefinition = "nvarchar(500)")
     private String cancelReason;
 
     @Column(nullable = false, updatable = false)

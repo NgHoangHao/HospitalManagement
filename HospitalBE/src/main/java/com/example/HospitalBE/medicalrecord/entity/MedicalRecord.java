@@ -43,22 +43,22 @@ public class MedicalRecord {
     @Column(name = "visit_date")
     private LocalDateTime visitDate;
 
-    @Column(length = 2000,columnDefinition = "nvarchar(255)")
+    @Column(length = 2000, columnDefinition = "nvarchar(2000)")
     private String symptoms;
 
-    @Column(name = "clinical_findings", length = 2000,columnDefinition = "nvarchar(255)")
+    @Column(name = "clinical_findings", length = 2000, columnDefinition = "nvarchar(2000)")
     private String clinicalFindings;
 
-    @Column(length = 1000,columnDefinition = "nvarchar(255)")
+    @Column(length = 1000, columnDefinition = "nvarchar(1000)")
     private String diagnosis;
 
-    @Column(length = 1000,columnDefinition = "nvarchar(255)")
+    @Column(length = 1000, columnDefinition = "nvarchar(1000)")
     private String treatment;
 
-    @Column(name = "treatment_plan", length = 2000,columnDefinition = "nvarchar(255)")
+    @Column(name = "treatment_plan", length = 2000, columnDefinition = "nvarchar(2000)")
     private String treatmentPlan;
 
-    @Column(length = 1000,columnDefinition = "nvarchar(255)")
+    @Column(length = 1000, columnDefinition = "nvarchar(1000)")
     private String notes;
 
     @Enumerated(EnumType.STRING)
@@ -77,7 +77,7 @@ public class MedicalRecord {
     @Column(name = "cancelled_by")
     private UUID cancelledBy;
 
-    @Column(name = "cancel_reason", length = 500)
+    @Column(name = "cancel_reason", length = 500, columnDefinition = "nvarchar(500)")
     private String cancelReason;
 
     @Column(nullable = false, updatable = false)

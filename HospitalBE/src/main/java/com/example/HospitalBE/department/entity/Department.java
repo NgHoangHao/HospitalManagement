@@ -65,8 +65,4 @@ public class Department {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
-    public enum Status {
-        ACTIVE, INACTIVE
-    }
 }

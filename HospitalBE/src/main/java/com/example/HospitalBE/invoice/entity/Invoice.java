@@ -23,7 +23,7 @@ public class Invoice {
     private UUID invoiceId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "patient_id")
+    @JoinColumn(name = "patient_id", nullable = false)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Patient patient;

@@ -13,6 +13,7 @@ import com.example.HospitalBE.utils.JwtUtil;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
@@ -36,10 +38,44 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final FirebaseTokenVerifier firebaseTokenVerifier;
 
+    @Value("${app.auth.demo-otp.enabled:true}")
+    private boolean demoOtpEnabled = true;
+
+    @Value("${app.auth.demo-otp.domain:@hospital.com}")
+    private String demoOtpDomain = "@hospital.com";
+
+    @Value("${app.auth.demo-otp.code:123456}")
+    private String demoOtpCode = "123456";
+
     private static final String OTP_PREFIX = "OTP:";
     private static final String REFRESH_TOKEN_PREFIX = "RT:";
     private static final long OTP_EXPIRATION_MINUTES = 5;
     private static final long REFRESH_TOKEN_EXPIRATION_DAYS = 7;
+
+    public void issueOtp(String email, String purpose) throws MessagingException {
+        if (demoOtpEnabled
+                && email != null
+                && demoOtpDomain != null
+                && !demoOtpDomain.isBlank()
+                && email.trim().toLowerCase(Locale.ROOT).endsWith(demoOtpDomain.trim().toLowerCase(Locale.ROOT))) {
+            redisTemplate.opsForValue().set(
+                    OTP_PREFIX + email,
+                    demoOtpCode,
+                    OTP_EXPIRATION_MINUTES,
+                    TimeUnit.MINUTES
+            );
+            log.info("Demo OTP issued for email={} purpose={}", email, purpose);
+            return;
+        }
+        String otp = String.format("%06d", new Random().nextInt(1_000_000));
+        redisTemplate.opsForValue().set(
+                OTP_PREFIX + email,
+                otp,
+                OTP_EXPIRATION_MINUTES,
+                TimeUnit.MINUTES
+        );
+        emailService.sendOtpEmail(email, otp, purpose);
+    }
 
     @Transactional
     public void loginAndSendOtp(LoginRequest request) throws MessagingException {
@@ -51,14 +87,7 @@ public class AuthService {
         if (user.getStatus() == UserStatus.INACTIVE) {
             throw new AppException(ErrorCode.USER_IS_INACTIVE);
         }
-        String otp = String.format("%06d", new Random().nextInt(999999));
-        redisTemplate.opsForValue().set(
-                OTP_PREFIX + request.getEmail(),
-                otp,
-                OTP_EXPIRATION_MINUTES,
-                TimeUnit.MINUTES
-        );
-        emailService.sendOtpEmail(user.getEmail(), otp,"LOGIN");
+        issueOtp(request.getEmail(), "LOGIN");
     }
 
     @Transactional
@@ -187,17 +216,7 @@ public class AuthService {
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new AppException(ErrorCode.USER_IS_INACTIVE);
         }
-        String otp = String.format(
-                "%06d",
-                new Random().nextInt(1_000_000)
-        );
-        redisTemplate.opsForValue().set(
-                OTP_PREFIX + user.getEmail(),
-                otp,
-                OTP_EXPIRATION_MINUTES,
-                TimeUnit.MINUTES
-        );
-        emailService.sendOtpEmail(user.getEmail(), otp,"LOGIN");
+        issueOtp(user.getEmail(), "LOGIN");
     }
 
     @Transactional
@@ -220,18 +239,7 @@ public class AuthService {
                 .orElseThrow(() ->
                         new AppException(ErrorCode.USER_NOT_FOUND)
                 );
-        String otp = String.format(
-                "%06d",
-                new Random().nextInt(1_000_000)
-        );
-        redisTemplate.opsForValue().set(
-                OTP_PREFIX + user.getEmail(),
-                otp,
-                OTP_EXPIRATION_MINUTES,
-                TimeUnit.MINUTES
-        );
-
-        emailService.sendOtpEmail(user.getEmail(), otp,"FORGOT_PASSWORD");
+        issueOtp(user.getEmail(), "FORGOT_PASSWORD");
     }
 
     @Transactional

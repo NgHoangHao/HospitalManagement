@@ -20,6 +20,7 @@ target/
 *.ipr
 *.md
 !AGENTS.md
+!src/main/resources/db/migration/README_SEED_ACCOUNTS.md
 !.agents/**
 
 

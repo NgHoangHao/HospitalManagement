@@ -9,8 +9,10 @@
 # starts, so nobody has to run SQL by hand after pulling the code.
 #
 # baseline-on-migrate + baseline-version=0: a database that was migrated by hand
-# before Flyway existed gets a history table at version 0. The scripts are
-# idempotent, so re-running them on such a database changes nothing.
+# before Flyway existed gets a history table at version 0.
+# out-of-order=true: allows V0_1__init_base_schema.sql (0.1 > 0 baseline) to run
+# before V1 on empty databases while safely executing as an idempotent no-op on
+# developer databases already migrated to V9.
 spring:
   flyway:
     enabled: true
@@ -18,3 +20,17 @@ spring:
     baseline-on-migrate: true
     baseline-version: 0
     validate-on-migrate: true
+    out-of-order: true
+
+# ========================================
+# DEMO OTP FOR SEEDED @hospital.com ACCOUNTS
+# ========================================
+# Seeded accounts under @hospital.com have no real SMTP inbox. When enabled, login,
+# registration, and password-reset OTP flows store the fixed code in Redis and skip
+# external SMTP delivery for that domain only; real user emails still use SMTP.
+app:
+  auth:
+    demo-otp:
+      enabled: true
+      domain: "@hospital.com"
+      code: "123456"

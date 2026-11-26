@@ -42,7 +42,7 @@ public class Appointment {
     @Enumerated(EnumType.STRING)
     private AppointmentStatus status;
 
-    @Column(length = 255)
+    @Column(length = 255, columnDefinition = "nvarchar(255)")
     private String reason;
 
     @Column(nullable = false, updatable = false)

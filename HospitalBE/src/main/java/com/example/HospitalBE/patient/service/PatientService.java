@@ -94,14 +94,7 @@ public class PatientService {
                 .status(PatientStatus.UNVERIFIED)
                 .build();
         patientRepository.save(patient);
-        String otp = String.format("%06d", new Random().nextInt(999999));
-        redisTemplate.opsForValue().set(
-                OTP_PREFIX + request.getEmail(),
-                otp,
-                OTP_EXPIRATION_MINUTES,
-                TimeUnit.MINUTES
-        );
-        emailService.sendOtpEmail(user.getEmail(), otp,"REGISTER");
+        authService.issueOtp(request.getEmail(), "REGISTER");
     }
 
     @Transactional
