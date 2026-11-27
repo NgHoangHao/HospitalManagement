@@ -26,6 +26,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -107,10 +108,11 @@ public class InvoiceService {
     public PageResponse<InvoiceResponse> getListInvoiceByPatient(PageRequest request, UUID patientId) {
         String statusValue = request.getStatus();
         InvoiceStatus status = null;
+        boolean unpaidGroup = false;
         if (statusValue != null && !statusValue.isBlank() && !"ALL".equalsIgnoreCase(statusValue.trim())) {
             String normalizedStatus = statusValue.trim().toUpperCase(Locale.ROOT);
             if ("UNPAID".equals(normalizedStatus)) {
-                status = InvoiceStatus.PENDING;
+                unpaidGroup = true;
             } else {
                 try {
                     status = InvoiceStatus.valueOf(normalizedStatus);
@@ -120,10 +122,16 @@ public class InvoiceService {
             }
         }
         final InvoiceStatus statusFilter = status;
+        final boolean filterUnpaidGroup = unpaidGroup;
         Specification<Invoice> specification = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.join("patient", JoinType.LEFT).get("userId"), patientId));
-            if (statusFilter != null) {
+            if (filterUnpaidGroup) {
+                predicates.add(root.get("status").in(
+                        InvoiceStatus.PENDING,
+                        InvoiceStatus.AWAITING_CASH,
+                        InvoiceStatus.PARTIAL));
+            } else if (statusFilter != null) {
                 predicates.add(cb.equal(root.get("status"), statusFilter));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -139,7 +147,14 @@ public class InvoiceService {
     public String generateInvoiceQRCode(UUID invoiceId) {
         Invoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
-        Long amount = invoice.getTotalAmount() != null ? invoice.getTotalAmount().longValue() : 0L;
+        BigDecimal baseAmount = invoice.getGrandTotal() != null
+                ? invoice.getGrandTotal()
+                : invoice.getTotalAmount();
+        BigDecimal alreadyPaid = invoiceRepository.sumSuccessfulPaymentsForInvoice(invoiceId);
+        BigDecimal remaining = (baseAmount != null ? baseAmount : BigDecimal.ZERO)
+                .subtract(alreadyPaid != null ? alreadyPaid : BigDecimal.ZERO)
+                .max(BigDecimal.ZERO);
+        Long amount = remaining.longValue();
         String addInfo = "HD " + invoiceId.toString().substring(0, 8);
         log.info("Generating QR code for invoice id={}, amount={}", invoiceId, amount);
         return qrCodeService.generateQRCodeDataUrl(amount, addInfo);

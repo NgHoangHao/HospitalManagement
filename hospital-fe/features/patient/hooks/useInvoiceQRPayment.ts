@@ -23,18 +23,46 @@ export function useInvoiceQRPayment() {
       setLoading(true);
       setError(null);
       try {
+        let resolvedInfo: PatientInvoiceDTO | null = null;
         if (typeof window !== "undefined") {
           const cachedInfo = sessionStorage.getItem(
             `invoice_info_${invoiceId}`
           );
           if (cachedInfo) {
             try {
-              setInvoiceInfo(JSON.parse(cachedInfo));
+              resolvedInfo = JSON.parse(cachedInfo) as PatientInvoiceDTO;
+              setInvoiceInfo(resolvedInfo);
             } catch {
               /* ignore invalid json */
             }
           }
+        }
 
+        if (!resolvedInfo) {
+          try {
+            const pageRes = await billingService.getInvoicesPage({
+              page: 1,
+              size: 100,
+            });
+            const found = pageRes.data.find(
+              (inv) => inv.invoiceId === invoiceId
+            );
+            if (found) {
+              resolvedInfo = found;
+              setInvoiceInfo(found);
+              if (typeof window !== "undefined") {
+                sessionStorage.setItem(
+                  `invoice_info_${invoiceId}`,
+                  JSON.stringify(found)
+                );
+              }
+            }
+          } catch {
+            /* non-fatal if metadata lookup fails */
+          }
+        }
+
+        if (typeof window !== "undefined") {
           const cachedQr = sessionStorage.getItem(`invoice_qr_${invoiceId}`);
           if (cachedQr) {
             setQrCodeUrl(cachedQr);
@@ -45,6 +73,9 @@ export function useInvoiceQRPayment() {
 
         const url = await billingService.getInvoiceQRCode(invoiceId);
         setQrCodeUrl(url);
+        if (typeof window !== "undefined" && url) {
+          sessionStorage.setItem(`invoice_qr_${invoiceId}`, url);
+        }
       } catch (err) {
         console.error("Failed to fetch invoice QR code:", err);
         setError("Could not load QR code for this invoice.");
@@ -57,6 +88,40 @@ export function useInvoiceQRPayment() {
       void loadQrCode();
     }
   }, [invoiceId]);
+
+  // Poll invoice status so the patient is redirected back once transfer reconciliation marks it PAID
+  useEffect(() => {
+    if (!invoiceId) return;
+    let cancelled = false;
+
+    const pollStatus = async () => {
+      try {
+        const pageRes = await billingService.getInvoicesPage({
+          page: 1,
+          size: 100,
+        });
+        const found = pageRes.data.find((inv) => inv.invoiceId === invoiceId);
+        if (!cancelled && found) {
+          setInvoiceInfo(found);
+          if (found.status === "PAID") {
+            if (typeof window !== "undefined") {
+              sessionStorage.removeItem(`invoice_qr_${invoiceId}`);
+              sessionStorage.removeItem(`invoice_info_${invoiceId}`);
+            }
+            router.push("/patient/billing");
+          }
+        }
+      } catch {
+        /* ignore transient polling errors */
+      }
+    };
+
+    const interval = window.setInterval(pollStatus, 10_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [invoiceId, router]);
 
   const handleCancelInvoice = async () => {
     setCancelling(true);

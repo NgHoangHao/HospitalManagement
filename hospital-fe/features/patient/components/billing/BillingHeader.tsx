@@ -1,7 +1,12 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck } from "lucide-react";
+import { RefreshCw, ShieldCheck } from "lucide-react";
+
+interface BillingHeaderProps {
+  refreshing?: boolean;
+  onRefresh?: () => void;
+}
 
 export function formatBillingDateTime(
   value: string | null | undefined
@@ -22,7 +27,10 @@ export function formatVndAmount(value: number | null | undefined): string {
   return `${Number(value ?? 0).toLocaleString("en-US")} VND`;
 }
 
-export function BillingHeader() {
+export function BillingHeader({
+  refreshing = false,
+  onRefresh,
+}: BillingHeaderProps = {}) {
   return (
     <>
       {/* Header */}
@@ -36,6 +44,21 @@ export function BillingHeader() {
             records, and settle unpaid bills via QR code
           </p>
         </div>
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 text-xs font-semibold text-slate-700 transition-colors"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-teal-600 ${
+                refreshing ? "animate-spin" : ""
+              }`}
+            />
+            <span>Refresh</span>
+          </button>
+        )}
       </div>
 
       {/* Info Banner */}

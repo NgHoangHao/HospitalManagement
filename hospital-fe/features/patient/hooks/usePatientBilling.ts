@@ -8,7 +8,12 @@ import { BillingStatusTab, PatientInvoiceDTO } from "../types";
 
 export function isUnpaidStatus(status: string | null | undefined): boolean {
   const s = (status || "").toUpperCase();
-  return s === "PENDING" || s === "UNPAID" || s === "PARTIAL";
+  return (
+    s === "PENDING" ||
+    s === "AWAITING_CASH" ||
+    s === "UNPAID" ||
+    s === "PARTIAL"
+  );
 }
 
 export function usePatientBilling() {
@@ -16,6 +21,7 @@ export function usePatientBilling() {
   const [invoices, setInvoices] = useState<PatientInvoiceDTO[]>([]);
   const [statusFilter, setStatusFilter] = useState<BillingStatusTab>("ALL");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [size] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
@@ -39,14 +45,23 @@ export function usePatientBilling() {
   >({});
 
   const fetchInvoices = useCallback(
-    async (targetPage: number, tab: BillingStatusTab) => {
-      setLoading(true);
+    async (
+      targetPage: number,
+      tab: BillingStatusTab,
+      options?: { silent?: boolean }
+    ) => {
+      const silent = Boolean(options?.silent);
+      if (silent) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       try {
         const filter: Record<string, string> = {};
         if (tab === "PAID") {
           filter.status = "PAID";
         } else if (tab === "UNPAID") {
-          filter.status = "PENDING";
+          filter.status = "UNPAID";
         }
 
         const res = await billingService.getInvoicesPage({
@@ -82,11 +97,17 @@ export function usePatientBilling() {
         setAppointmentStatus(Object.fromEntries(statuses));
       } catch (error) {
         console.error("Failed to fetch invoices:", error);
-        setInvoices([]);
-        setTotalPages(1);
-        setTotalElements(0);
+        if (!silent) {
+          setInvoices([]);
+          setTotalPages(1);
+          setTotalElements(0);
+        }
       } finally {
-        setLoading(false);
+        if (silent) {
+          setRefreshing(false);
+        } else {
+          setLoading(false);
+        }
       }
     },
     [size]
@@ -94,6 +115,36 @@ export function usePatientBilling() {
 
   useEffect(() => {
     fetchInvoices(page, statusFilter);
+  }, [page, statusFilter, fetchInvoices]);
+
+  const hasUnpaidInvoices = invoices.some((inv) => isUnpaidStatus(inv.status));
+
+  // Keep unpaid invoices synced when cashier updates payment method (e.g. BANK_TRANSFER)
+  useEffect(() => {
+    const refreshSilently = () => {
+      if (document.visibilityState === "visible") {
+        void fetchInvoices(page, statusFilter, { silent: true });
+      }
+    };
+
+    window.addEventListener("focus", refreshSilently);
+    document.addEventListener("visibilitychange", refreshSilently);
+
+    const interval = hasUnpaidInvoices
+      ? window.setInterval(refreshSilently, 10_000)
+      : null;
+
+    return () => {
+      window.removeEventListener("focus", refreshSilently);
+      document.removeEventListener("visibilitychange", refreshSilently);
+      if (interval !== null) {
+        window.clearInterval(interval);
+      }
+    };
+  }, [page, statusFilter, hasUnpaidInvoices, fetchInvoices]);
+
+  const handleRefresh = useCallback(() => {
+    void fetchInvoices(page, statusFilter, { silent: true });
   }, [page, statusFilter, fetchInvoices]);
 
   const handleTabChange = (tab: BillingStatusTab) => {
@@ -194,6 +245,7 @@ export function usePatientBilling() {
     filteredInvoices,
     statusFilter,
     loading,
+    refreshing,
     page,
     setPage,
     size,
@@ -209,6 +261,7 @@ export function usePatientBilling() {
     choosingMethodId,
     appointmentStatus,
     handleTabChange,
+    handleRefresh,
     handlePayQrCode,
     handleConfirmClosure,
     handleChooseMethod,

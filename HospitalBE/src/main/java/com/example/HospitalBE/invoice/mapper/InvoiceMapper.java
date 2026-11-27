@@ -16,6 +16,8 @@ import java.util.List;
 public interface InvoiceMapper {
 
     @Mapping(target = "patientId", source = "patient.userId")
+    @Mapping(target = "appointmentId", source = "appointment.appointmentId")
+    @Mapping(target = "preferredPaymentMethod", source = "preferredPaymentMethod")
     @Mapping(target = "details", source = "details")
     @Mapping(target = "payments", source = "payments")
     InvoiceResponse toInvoiceResponse(Invoice invoice);

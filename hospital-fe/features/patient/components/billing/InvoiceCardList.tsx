@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
+  QrCode,
   Receipt,
   Stethoscope,
   Loader2,
@@ -101,7 +102,8 @@ export function InvoiceCardList({
     <div className="space-y-4">
       {invoices.map((inv) => {
         const unpaid = isUnpaidStatus(inv.status);
-      
+        const isGeneratingQr = qrLoadingId === inv.invoiceId;
+
         return (
           <div
             key={inv.invoiceId}
@@ -115,6 +117,12 @@ export function InvoiceCardList({
             <div className="space-y-2 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 {getStatusBadge(inv.status)}
+                {unpaid && inv.preferredPaymentMethod === "BANK_TRANSFER" && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                    <QrCode className="w-3.5 h-3.5" />
+                    Bank Transfer (QR)
+                  </span>
+                )}
                 <span className="text-xs text-slate-500 font-mono font-semibold">
                   Code:{" "}
                   {inv.invoiceCode ||
@@ -199,6 +207,58 @@ export function InvoiceCardList({
                   const awaitingClosure =
                     status === "COMPLETED" && !alreadyClosed;
 
+                  // When the cashier has confirmed BANK_TRANSFER, show the QR payment action immediately.
+                  if (
+                    inv.preferredPaymentMethod === "BANK_TRANSFER" &&
+                    inv.status !== "AWAITING_CASH"
+                  ) {
+                    return (
+                      <>
+                        {awaitingClosure && (
+                          <button
+                            type="button"
+                            disabled={closingId === inv.invoiceId}
+                            onClick={() => onConfirmClosure(inv)}
+                            className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm shadow-teal-600/20 flex items-center justify-center gap-1.5 transition-all"
+                          >
+                            {closingId === inv.invoiceId ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>Confirm Visit Completed</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isGeneratingQr}
+                          onClick={() => onPayQrCode(inv)}
+                          className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm shadow-amber-600/20 flex items-center justify-center gap-1.5 transition-all"
+                        >
+                          {isGeneratingQr ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <QrCode className="w-3.5 h-3.5" />
+                          )}
+                          <span>Pay QRCode</span>
+                        </button>
+                      </>
+                    );
+                  }
+
+                  // When the cashier routed the invoice to counter cash collection.
+                  if (
+                    inv.preferredPaymentMethod === "CASH" ||
+                    inv.status === "AWAITING_CASH"
+                  ) {
+                    return (
+                      <span className="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-[11px] font-semibold">
+                        Please pay at the cashier counter
+                        {inv.invoiceCode ? ` (${inv.invoiceCode})` : ""}
+                      </span>
+                    );
+                  }
+
                   if (awaitingClosure) {
                     return (
                       <button
@@ -217,17 +277,9 @@ export function InvoiceCardList({
                     );
                   }
 
-                  if (!alreadyClosed && status && status !== "CLOSED") {
-                    return (
-                      <span className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-[11px] font-semibold">
-                        Waiting for the doctor to finish the visit
-                      </span>
-                    );
-                  }
-
-                  // The cashier picks the payment method, not the patient. Once the visit
-                  // is closed the patient only waits for the counter to collect.
-                  if (alreadyClosed) {
+                  // Once the visit is closed (or for standalone invoices with no appointment),
+                  // wait for the cashier to choose CASH or BANK_TRANSFER.
+                  if (alreadyClosed || !apptId) {
                     return (
                       <span className="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-[11px] font-semibold">
                         Please pay at the cashier counter

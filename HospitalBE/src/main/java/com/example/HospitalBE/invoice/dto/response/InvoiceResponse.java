@@ -20,6 +20,8 @@ public class InvoiceResponse {
     private UUID invoiceId;
     private String invoiceCode;
     private UUID patientId;
+    private UUID appointmentId;
+    private String preferredPaymentMethod;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;
     private BigDecimal vat;

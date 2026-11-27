@@ -13,6 +13,7 @@ export default function PatientBillingPage() {
     filteredInvoices,
     statusFilter,
     loading,
+    refreshing,
     page,
     setPage,
     totalPages,
@@ -26,13 +27,14 @@ export default function PatientBillingPage() {
     closingId,
     appointmentStatus,
     handleTabChange,
+    handleRefresh,
     handlePayQrCode,
     handleConfirmClosure,
   } = usePatientBilling();
 
   return (
     <div className="space-y-6">
-      <BillingHeader />
+      <BillingHeader refreshing={refreshing} onRefresh={handleRefresh} />
 
       <BillingFilterTabs
         statusFilter={statusFilter}

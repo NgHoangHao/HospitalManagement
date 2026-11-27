@@ -368,6 +368,22 @@ class InvoiceQueryServiceTest {
         }
 
         @Test
+        void patientInvoiceResponseExposesAppointmentAndPreferredMethod() {
+            UUID appointmentId = UUID.randomUUID();
+            var appointment = com.example.HospitalBE.appointment.entity.Appointment.builder()
+                    .appointmentId(appointmentId)
+                    .status(com.example.HospitalBE.appointment.enums.AppointmentStatus.CLOSED)
+                    .build();
+            invoice.setAppointment(appointment);
+            invoice.setPreferredPaymentMethod("BANK_TRANSFER");
+
+            var response = invoiceMapper.toInvoiceResponse(invoice);
+
+            assertEquals(appointmentId, response.getAppointmentId());
+            assertEquals("BANK_TRANSFER", response.getPreferredPaymentMethod());
+        }
+
+        @Test
         void unknownMethodRejected() {
             AppException ex = assertThrows(AppException.class,
                     () -> invoiceQueryService.choosePaymentMethod(INVOICE_ID, "BITCOIN"));
