@@ -14,6 +14,17 @@ import java.util.UUID;
 public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
     List<Doctor> findByUser_Status(UserStatus userStatus);
 
+    @Query("""
+        SELECT d FROM Doctor d
+        JOIN FETCH d.user u
+        JOIN FETCH d.department dep
+        WHERE u.status = :status
+          AND dep.departmentId = :departmentId
+    """)
+    List<Doctor> findByUserStatusAndDepartmentId(
+            @Param("status") UserStatus status,
+            @Param("departmentId") UUID departmentId);
+
     boolean existsByLicenseNumber(String licenseNumber);
 
     boolean existsByLicenseNumberAndUserIdNot(String licenseNumber, UUID userId);

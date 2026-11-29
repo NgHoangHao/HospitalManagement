@@ -30,6 +30,19 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
 
     List<ScheduleAssignment> findByGenerationId(UUID generationId);
 
+    @Query("""
+        SELECT s FROM ScheduleAssignment s
+        JOIN FETCH s.shift
+        JOIN FETCH s.doctor d
+        JOIN FETCH d.user
+        JOIN FETCH s.department
+        LEFT JOIN FETCH s.room
+        WHERE s.generation.id = :generationId
+          AND s.status <> com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.CANCELLED
+        ORDER BY s.workDate ASC, s.shift.startTime ASC
+    """)
+    List<ScheduleAssignment> findByGenerationIdWithDetails(@Param("generationId") UUID generationId);
+
     List<ScheduleAssignment> findByStatusAndDoctor_User_EmailAndWorkDateBetween(AssignmentStatus status, String doctorUserEmail, LocalDate workDateAfter, LocalDate workDateBefore);
 
     @Query("""
@@ -81,6 +94,37 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
     @Query("SELECT sa FROM ScheduleAssignment sa " +
             "WHERE (:workDate IS NULL OR sa.workDate = :workDate)")
     List<ScheduleAssignment> findAllByWorkDate(@Param("workDate") LocalDate workDate);
+
+    @Query("""
+        SELECT sa FROM ScheduleAssignment sa
+        JOIN FETCH sa.shift
+        JOIN FETCH sa.doctor d
+        JOIN FETCH d.user
+        JOIN FETCH sa.department dep
+        LEFT JOIN FETCH sa.room
+        WHERE dep.departmentId = :departmentId
+          AND (:workDate IS NULL OR sa.workDate = :workDate)
+        ORDER BY sa.workDate ASC, sa.shift.startTime ASC
+    """)
+    List<ScheduleAssignment> findAllByWorkDateAndDepartmentId(
+            @Param("workDate") LocalDate workDate,
+            @Param("departmentId") UUID departmentId);
+
+    @Query("""
+        SELECT DISTINCT s FROM ScheduleAssignment s
+        JOIN FETCH s.shift
+        JOIN FETCH s.doctor d
+        JOIN FETCH s.department dep
+        LEFT JOIN FETCH s.room
+        WHERE s.workDate BETWEEN :startDate AND :endDate
+          AND s.status <> com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.CANCELLED
+          AND (dep.departmentId = :departmentId OR d.userId IN :doctorIds)
+    """)
+    List<ScheduleAssignment> findActiveByDepartmentOrDoctorsAndWorkDateBetween(
+            @Param("departmentId") UUID departmentId,
+            @Param("doctorIds") java.util.Collection<UUID> doctorIds,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 
     /**
      * Active schedules of one department within an inclusive date range.

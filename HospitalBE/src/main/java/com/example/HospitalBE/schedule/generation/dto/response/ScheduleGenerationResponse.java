@@ -8,6 +8,8 @@ import java.util.UUID;
 
 public record ScheduleGenerationResponse(
         UUID id,
+        UUID departmentId,
+        String departmentName,
         Integer year,
         Integer month,
         GenerationStatus status,
