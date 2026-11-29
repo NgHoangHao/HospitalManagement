@@ -141,7 +141,7 @@ function QuickAction({
   return (
     <Link
       href={href}
-      className="group rounded-2xl border border-border bg-card p-4 shadow-xs flex items-center gap-4 hover:border-primary/40 hover:shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group h-full rounded-2xl border border-border bg-card p-4 shadow-xs flex items-center gap-4 hover:border-primary/40 hover:shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className={`shrink-0 rounded-xl p-3 ${iconBg}`}>
         <Icon className={`h-5 w-5 ${iconColor}`} aria-hidden="true" />
@@ -318,16 +318,16 @@ export function DepartmentManagerDashboardPage() {
       </section>
 
       {/* ── Main content grid ──────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
 
         {/* ── Quick actions (left 2/3) ──────────────────────────────────── */}
-        <section className="lg:col-span-2 space-y-4" aria-label="Quick actions">
+        <section className="lg:col-span-2 flex flex-col gap-4" aria-label="Quick actions">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
             <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
             Quick Actions
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 auto-rows-fr gap-3">
             <QuickAction
               href="/department-manager/doctor-management"
               label="Manage Doctors"
@@ -391,7 +391,7 @@ export function DepartmentManagerDashboardPage() {
         </section>
 
         {/* ── Department snapshot (right 1/3) ──────────────────────────── */}
-        <section className="space-y-4" aria-label="Department snapshot">
+        <section className="flex flex-col gap-4" aria-label="Department snapshot">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
             <Layers className="h-4 w-4 text-primary" aria-hidden="true" />
             Department Snapshot
