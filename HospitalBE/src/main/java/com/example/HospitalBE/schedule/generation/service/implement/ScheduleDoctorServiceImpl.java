@@ -47,13 +47,17 @@ public class ScheduleDoctorServiceImpl implements ScheduleDoctorService {
 
     @Override
     @Transactional
-    public ScheduleAssignmentResponse createScheduleDoctor(CreateDoctorScheduleRequest request) {
+    public ScheduleAssignmentResponse createScheduleDoctor(CreateDoctorScheduleRequest request, UUID scopeDepartmentId) {
 
         Doctor doctor = doctorRepository.findById(request.doctorId()).orElseThrow(
                 () -> new AppException(ErrorCode.DOCTOR_NOT_FOUND)
         );
         if(doctor.getDepartment() == null){
             throw new AppException(ErrorCode.DOCTOR_NOT_HAVE_DEPARTMENT);
+        }
+        if (scopeDepartmentId != null
+                && !scopeDepartmentId.equals(doctor.getDepartment().getDepartmentId())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
         }
         Shift shift = shiftRepository.findById(request.shiftId()).orElseThrow(
                 () -> new AppException(ErrorCode.SHIFT_NOT_FOUND)
@@ -294,10 +298,15 @@ public class ScheduleDoctorServiceImpl implements ScheduleDoctorService {
 
     @Override
     @Transactional
-    public Void cancelScheduleDoctor(UUID scheduleId) {
+    public Void cancelScheduleDoctor(UUID scheduleId, UUID scopeDepartmentId) {
         ScheduleAssignment schedule = scheduleRepository.findById(scheduleId).orElseThrow(
                 () -> new AppException(ErrorCode.SCHEDULE_DOCTOR_NOT_FOUND)
         );
+        if (scopeDepartmentId != null
+                && (schedule.getDepartment() == null
+                || !scopeDepartmentId.equals(schedule.getDepartment().getDepartmentId()))) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
 
         schedule.setStatus(AssignmentStatus.CANCELLED);
         scheduleRepository.save(schedule);
@@ -306,8 +315,10 @@ public class ScheduleDoctorServiceImpl implements ScheduleDoctorService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ScheduleAssignmentResponse> getAllScheduleDoctor(LocalDate workDate) {
-        List<ScheduleAssignment> schedules = scheduleRepository.findAllByWorkDate(workDate);
+    public List<ScheduleAssignmentResponse> getAllScheduleDoctor(LocalDate workDate, UUID scopeDepartmentId) {
+        List<ScheduleAssignment> schedules = scopeDepartmentId != null
+                ? scheduleRepository.findAllByWorkDateAndDepartmentId(workDate, scopeDepartmentId)
+                : scheduleRepository.findAllByWorkDate(workDate);
         return scheduleAssignmentMapper.toScheduleAssignmentResponseList(schedules);
     }
 

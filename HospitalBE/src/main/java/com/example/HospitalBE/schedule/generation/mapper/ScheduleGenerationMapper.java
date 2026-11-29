@@ -3,7 +3,11 @@ package com.example.HospitalBE.schedule.generation.mapper;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.room.entity.Room;
 import com.example.HospitalBE.schedule.generation.dto.response.ScheduleGenerationResponse;
+import com.example.HospitalBE.schedule.generation.dto.response.ScheduleSummaryResponse;
+import com.example.HospitalBE.schedule.generation.dto.response.ScheduleViolationResponse;
 import com.example.HospitalBE.schedule.generation.entity.ScheduleGeneration;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleSummary;
+import com.example.HospitalBE.schedule.generation.entity.ScheduleViolation;
 import com.example.HospitalBE.schedule.solver.dto.DoctorCandidate;
 import com.example.HospitalBE.schedule.solver.dto.RoomInput;
 import com.example.HospitalBE.schedule.solver.dto.ShiftDefinition;
@@ -36,6 +40,8 @@ public interface ScheduleGenerationMapper {
     List<RoomInput> toRoomInputList(List<Room> rooms);
 
     @Mapping(target = "id", source = "id")
+    @Mapping(target = "departmentId", source = "department.departmentId")
+    @Mapping(target = "departmentName", source = "department.departmentName")
     @Mapping(target = "year", source = "year")
     @Mapping(target = "month", source = "month")
     @Mapping(target = "status", source = "status")
@@ -47,4 +53,19 @@ public interface ScheduleGenerationMapper {
     @Mapping(target = "shortageMinutes", source = "shortageMinutes")
     @Mapping(target = "errorMessage", source = "errorMessage")
     ScheduleGenerationResponse toScheduleGenerationResponse(ScheduleGeneration generation);
+
+    @Mapping(target = "id", source = "id")
+    @Mapping(target = "doctorId", source = "doctor.userId")
+    @Mapping(target = "doctorName", source = "doctor.user.fullName")
+    @Mapping(target = "specialty", source = "doctor.specialty")
+    ScheduleSummaryResponse toScheduleSummaryResponse(ScheduleSummary summary);
+
+    List<ScheduleSummaryResponse> toScheduleSummaryResponseList(List<ScheduleSummary> summaries);
+
+    @Mapping(target = "id", source = "id")
+    @Mapping(target = "doctorId", source = "doctor.userId")
+    @Mapping(target = "doctorName", source = "doctor.user.fullName")
+    ScheduleViolationResponse toScheduleViolationResponse(ScheduleViolation violation);
+
+    List<ScheduleViolationResponse> toScheduleViolationResponseList(List<ScheduleViolation> violations);
 }
