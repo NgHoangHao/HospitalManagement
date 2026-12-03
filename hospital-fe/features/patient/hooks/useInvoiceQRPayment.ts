@@ -17,81 +17,115 @@ export function useInvoiceQRPayment() {
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isPaid, setIsPaid] = useState(false);
 
   useEffect(() => {
+    let active = true;
+
     async function loadQrCode() {
       setLoading(true);
       setError(null);
       try {
-        let resolvedInfo: PatientInvoiceDTO | null = null;
         if (typeof window !== "undefined") {
           const cachedInfo = sessionStorage.getItem(
             `invoice_info_${invoiceId}`
           );
           if (cachedInfo) {
             try {
-              resolvedInfo = JSON.parse(cachedInfo) as PatientInvoiceDTO;
-              setInvoiceInfo(resolvedInfo);
+              const parsed = JSON.parse(cachedInfo) as PatientInvoiceDTO;
+              if (active) {
+                setInvoiceInfo(parsed);
+                if (parsed.status === "PAID") {
+                  setIsPaid(true);
+                  setLoading(false);
+                  return;
+                }
+              }
             } catch {
               /* ignore invalid json */
             }
           }
         }
 
-        if (!resolvedInfo) {
-          try {
-            const pageRes = await billingService.getInvoicesPage({
-              page: 1,
-              size: 100,
-            });
-            const found = pageRes.data.find(
-              (inv) => inv.invoiceId === invoiceId
-            );
-            if (found) {
-              resolvedInfo = found;
-              setInvoiceInfo(found);
+        // Refresh invoice metadata from backend so status and amount stay accurate.
+        try {
+          const pageRes = await billingService.getInvoicesPage({
+            page: 1,
+            size: 100,
+          });
+          const found = pageRes.data.find(
+            (inv) => inv.invoiceId === invoiceId
+          );
+          if (active && found) {
+            setInvoiceInfo(found);
+            if (found.status === "PAID") {
+              setIsPaid(true);
               if (typeof window !== "undefined") {
-                sessionStorage.setItem(
-                  `invoice_info_${invoiceId}`,
-                  JSON.stringify(found)
-                );
+                sessionStorage.removeItem(`invoice_qr_${invoiceId}`);
+                sessionStorage.removeItem(`invoice_info_${invoiceId}`);
               }
+              setLoading(false);
+              return;
             }
-          } catch {
-            /* non-fatal if metadata lookup fails */
+            if (found.status === "CANCELLED") {
+              setError("This invoice has been cancelled.");
+              setLoading(false);
+              return;
+            }
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem(
+                `invoice_info_${invoiceId}`,
+                JSON.stringify(found)
+              );
+            }
           }
+        } catch {
+          /* non-fatal if metadata lookup fails */
         }
+
+        if (!active) return;
 
         if (typeof window !== "undefined") {
           const cachedQr = sessionStorage.getItem(`invoice_qr_${invoiceId}`);
           if (cachedQr) {
-            setQrCodeUrl(cachedQr);
-            setLoading(false);
+            if (active) {
+              setQrCodeUrl(cachedQr);
+              setLoading(false);
+            }
             return;
           }
         }
 
         const url = await billingService.getInvoiceQRCode(invoiceId);
+        if (!active) return;
         setQrCodeUrl(url);
         if (typeof window !== "undefined" && url) {
           sessionStorage.setItem(`invoice_qr_${invoiceId}`, url);
         }
       } catch (err) {
         console.error("Failed to fetch invoice QR code:", err);
-        setError("Could not load QR code for this invoice.");
+        if (active) {
+          setError("Could not load QR code for this invoice.");
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
     if (invoiceId) {
       void loadQrCode();
     }
+
+    return () => {
+      active = false;
+    };
   }, [invoiceId]);
 
-  // Poll invoice status so the patient is redirected back once transfer reconciliation marks it PAID
+  // Poll invoice status so the patient sees confirmation as soon as transfer reconciliation marks it PAID
   useEffect(() => {
-    if (!invoiceId) return;
+    if (!invoiceId || loading || isPaid || error) return;
     let cancelled = false;
 
     const pollStatus = async () => {
@@ -104,11 +138,13 @@ export function useInvoiceQRPayment() {
         if (!cancelled && found) {
           setInvoiceInfo(found);
           if (found.status === "PAID") {
+            setIsPaid(true);
             if (typeof window !== "undefined") {
               sessionStorage.removeItem(`invoice_qr_${invoiceId}`);
               sessionStorage.removeItem(`invoice_info_${invoiceId}`);
             }
-            router.push("/patient/billing");
+          } else if (found.status === "CANCELLED") {
+            setError("This invoice has been cancelled.");
           }
         }
       } catch {
@@ -116,12 +152,12 @@ export function useInvoiceQRPayment() {
       }
     };
 
-    const interval = window.setInterval(pollStatus, 10_000);
+    const interval = window.setInterval(pollStatus, 5_000);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [invoiceId, router]);
+  }, [invoiceId, loading, isPaid, error]);
 
   const handleCancelInvoice = async () => {
     setCancelling(true);
@@ -154,6 +190,7 @@ export function useInvoiceQRPayment() {
     loading,
     cancelling,
     error,
+    isPaid,
     displayCode,
     displayAmount,
     transferContent,

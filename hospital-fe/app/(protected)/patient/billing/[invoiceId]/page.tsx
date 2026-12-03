@@ -10,6 +10,7 @@ export default function InvoiceQRCodePaymentPage() {
     loading,
     cancelling,
     error,
+    isPaid,
     displayCode,
     displayAmount,
     transferContent,
@@ -25,6 +26,7 @@ export default function InvoiceQRCodePaymentPage() {
       loading={loading}
       cancelling={cancelling}
       error={error}
+      isPaid={isPaid}
       onCancelInvoice={handleCancelInvoice}
     />
   );

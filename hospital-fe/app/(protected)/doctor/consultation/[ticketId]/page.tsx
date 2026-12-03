@@ -41,7 +41,6 @@ import {
   QueuePatient,
   PatientVitals,
   ICD10Code,
-  MedicineItem,
   PrescribedMedicine,
   LabTestItem,
 } from '@/features/doctor/types';
@@ -93,9 +92,8 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   // Lab Orders
   const [selectedLabIds, setSelectedLabIds] = useState<string[]>([]);
 
-  // Clinical catalogs (ICD-10, medicines, lab tests) loaded from the catalog service.
+  // Clinical catalogs (ICD-10, lab tests) loaded from the catalog service.
   const [icdCatalog, setIcdCatalog] = useState<ICD10Code[]>([]);
-  const [medicineCatalog, setMedicineCatalog] = useState<MedicineItem[]>([]);
   const [labCatalog, setLabCatalog] = useState<LabTestItem[]>([]);
 
   // Real hospital services (billed on the invoice) and the patient's past visits.
@@ -107,10 +105,11 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
   const [patientHistory, setPatientHistory] = useState<PatientVisitHistory[]>([]);
   const [historyOpen, setHistoryOpen] = useState(true);
 
-  // Prescriptions
+  // Prescriptions (optional — doctor enters medicine name directly; no database catalog)
   const [prescriptions, setPrescriptions] = useState<PrescribedMedicine[]>([]);
-  const [medSearch, setMedSearch] = useState('');
-  const [selectedMedId, setSelectedMedId] = useState('');
+  const [medName, setMedName] = useState('');
+  const [medDosage, setMedDosage] = useState('');
+  const [medUnit, setMedUnit] = useState('tablets');
   const [medFrequency, setMedFrequency] = useState('1 tablet twice daily (Morning, Evening)');
   const [medTiming, setMedTiming] = useState<'after_meals' | 'before_meals' | 'with_meals' | 'as_needed'>('after_meals');
   const [medDuration, setMedDuration] = useState(7);
@@ -156,17 +155,15 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     }
   };
 
-  // Reference catalogs for the diagnosis, lab order and prescription tabs.
+  // Reference catalogs for the diagnosis and lab order tabs.
   useEffect(() => {
     let cancelled = false;
     Promise.all([
       catalogService.getIcd10Codes().catch(() => [] as ICD10Code[]),
-      catalogService.getMedicines().catch(() => [] as MedicineItem[]),
       catalogService.getLabTests().catch(() => [] as LabTestItem[]),
-    ]).then(([icd, medicines, labs]) => {
+    ]).then(([icd, labs]) => {
       if (cancelled) return;
       setIcdCatalog(icd);
-      setMedicineCatalog(medicines);
       setLabCatalog(labs);
     });
     return () => {
@@ -256,38 +253,46 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     );
   };
 
-  // Allergy Conflict Detection
-  const checkAllergyWarning = (medItem: MedicineItem) => {
-    if (!patient || !patient.allergies.length) return null;
-    const matched = patient.allergies.find((alg) =>
-      medItem.allergyTags.some((tag) =>
-        tag.toLowerCase().includes(alg.allergen.toLowerCase()) ||
-        alg.allergen.toLowerCase().includes(tag.toLowerCase())
-      )
-    );
-    return matched;
+  // Allergy Conflict Detection (matches typed medicine name against recorded patient allergies)
+  const checkAllergyWarning = (medicineName: string) => {
+    const trimmed = medicineName.trim().toLowerCase();
+    if (!patient || !patient.allergies.length || trimmed.length < 3) return null;
+    const matched = patient.allergies.find((alg) => {
+      const allergen = alg.allergen.trim().toLowerCase();
+      return (
+        allergen.length >= 2 &&
+        (trimmed.includes(allergen) || allergen.includes(trimmed))
+      );
+    });
+    return matched ?? null;
   };
 
-  // Add Medication
+  // Add Medication (free-text entry; optional)
   const handleAddMedication = () => {
-    const med = medicineCatalog.find((m) => m.id === selectedMedId);
-    if (!med) return;
+    const trimmedName = medName.trim();
+    if (!trimmedName) return;
+
+    const trimmedDosage = medDosage.trim();
+    const displayName = trimmedDosage ? `${trimmedName} (${trimmedDosage})` : trimmedName;
+    const parsedDuration = Number(medDuration);
+    const parsedQuantity = Number(medQuantity);
 
     const newPrescription: PrescribedMedicine = {
       id: `RX-${Date.now()}`,
-      medicineId: med.id,
-      name: `${med.name} (${med.strength})`,
-      dosage: med.strength,
-      frequency: medFrequency,
+      medicineId: `MANUAL-${Date.now()}`,
+      name: displayName,
+      dosage: trimmedDosage,
+      frequency: medFrequency.trim() || 'As directed',
       timing: medTiming,
-      durationDays: Number(medDuration),
-      quantity: Number(medQuantity),
-      unit: med.standardUnit,
-      notes: medNotes || med.defaultInstruction,
+      durationDays: parsedDuration > 0 ? parsedDuration : 1,
+      quantity: parsedQuantity > 0 ? parsedQuantity : 1,
+      unit: medUnit.trim() || 'tablets',
+      notes: medNotes.trim(),
     };
 
     setPrescriptions((prev) => [...prev, newPrescription]);
-    setSelectedMedId('');
+    setMedName('');
+    setMedDosage('');
     setMedNotes('');
   };
 
@@ -431,7 +436,13 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
               medicineName: item.name,
               quantity: item.quantity > 0 ? item.quantity : 1,
               instruction:
-                [item.dosage, item.frequency, item.durationDays ? `${item.durationDays} days` : null]
+                [
+                  item.dosage,
+                  item.frequency,
+                  item.timing ? item.timing.replace('_', ' ') : null,
+                  item.durationDays ? `${item.durationDays} days` : null,
+                  item.notes,
+                ]
                   .filter(Boolean)
                   .join(' - ') || undefined,
             })),
@@ -548,8 +559,7 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
     );
   }
 
-  const selectedMedObj = medicineCatalog.find((m) => m.id === selectedMedId);
-  const activeAllergyWarning = selectedMedObj ? checkAllergyWarning(selectedMedObj) : null;
+  const activeAllergyWarning = checkAllergyWarning(medName);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-12">
@@ -1233,33 +1243,71 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
       {/* Tab 5: E-Prescription */}
       {activeTab === 'prescription' && (
         <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">Smart E-Prescription Formulary</h3>
-            <span className="text-xs text-muted-foreground">Automatic Allergy Interaction Guard</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-foreground">E-Prescription</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Optional — leave empty if no medication is required for this visit.
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground border border-border">
+              Optional • Free-text Entry
+            </span>
           </div>
 
           {/* Add Medicine Box */}
           <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Add Prescription Item
+              Add Prescription Item (Optional)
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {/* Medicine Select */}
+              {/* Medicine Name (free text) */}
               <div className="lg:col-span-2">
-                <label className="text-[11px] font-semibold text-muted-foreground">Select Medication</label>
-                <select
-                  value={selectedMedId}
-                  onChange={(e) => setSelectedMedId(e.target.value)}
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Medicine Name
+                </label>
+                <input
+                  type="text"
+                  value={medName}
+                  onChange={(e) => setMedName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && medName.trim()) {
+                      e.preventDefault();
+                      handleAddMedication();
+                    }
+                  }}
+                  placeholder="Enter medicine name (e.g. Paracetamol, Amoxicillin...)"
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
-                >
-                  <option value="">-- Choose from Pharmacy Formulary --</option>
-                  {medicineCatalog.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.genericName} - {m.strength})
-                    </option>
-                  ))}
-                </select>
+                />
+              </div>
+
+              {/* Dosage / Strength */}
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Strength / Dosage (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={medDosage}
+                  onChange={(e) => setMedDosage(e.target.value)}
+                  placeholder="e.g. 500mg, 10ml"
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                />
+              </div>
+
+              {/* Frequency */}
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Frequency / Instructions
+                </label>
+                <input
+                  type="text"
+                  value={medFrequency}
+                  onChange={(e) => setMedFrequency(e.target.value)}
+                  placeholder="e.g. 1 tablet twice daily"
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                />
               </div>
 
               {/* Timing */}
@@ -1281,13 +1329,16 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
                 </select>
               </div>
 
-              {/* Frequency */}
+              {/* Unit */}
               <div>
-                <label className="text-[11px] font-semibold text-muted-foreground">Frequency / Instructions</label>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Unit (Optional)
+                </label>
                 <input
                   type="text"
-                  value={medFrequency}
-                  onChange={(e) => setMedFrequency(e.target.value)}
+                  value={medUnit}
+                  onChange={(e) => setMedUnit(e.target.value)}
+                  placeholder="e.g. tablets, capsules, bottle"
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
                 />
               </div>
@@ -1297,11 +1348,12 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
                 <label className="text-[11px] font-semibold text-muted-foreground">Duration (Days)</label>
                 <input
                   type="number"
+                  min={1}
                   value={medDuration}
                   onChange={(e) => {
                     const days = Number(e.target.value);
                     setMedDuration(days);
-                    setMedQuantity(days * 2);
+                    if (days > 0) setMedQuantity(days * 2);
                   }}
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
                 />
@@ -1312,8 +1364,21 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
                 <label className="text-[11px] font-semibold text-muted-foreground">Quantity Total</label>
                 <input
                   type="number"
+                  min={1}
                   value={medQuantity}
                   onChange={(e) => setMedQuantity(Number(e.target.value))}
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground">Notes (Optional)</label>
+                <input
+                  type="text"
+                  value={medNotes}
+                  onChange={(e) => setMedNotes(e.target.value)}
+                  placeholder="Additional notes..."
                   className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-background border border-border text-foreground"
                 />
               </div>
@@ -1332,8 +1397,9 @@ export default function DoctorConsultationDetailPage({ params }: PageProps) {
 
             <div className="flex justify-end pt-2">
               <button
+                type="button"
                 onClick={handleAddMedication}
-                disabled={!selectedMedId}
+                disabled={!medName.trim()}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all disabled:opacity-50"
               >
                 <Plus className="w-4 h-4" />

@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Loader2,
   XCircle,
+  CheckCircle2,
 } from "lucide-react";
 
 interface InvoiceQRPaymentCardProps {
@@ -18,6 +19,7 @@ interface InvoiceQRPaymentCardProps {
   loading: boolean;
   cancelling: boolean;
   error: string | null;
+  isPaid?: boolean;
   onCancelInvoice: () => void;
 }
 
@@ -29,6 +31,7 @@ export function InvoiceQRPaymentCard({
   loading,
   cancelling,
   error,
+  isPaid = false,
   onCancelInvoice,
 }: InvoiceQRPaymentCardProps) {
   return (
@@ -67,7 +70,37 @@ export function InvoiceQRPaymentCard({
 
         {/* Body */}
         <div className="p-6 space-y-6 text-center">
-          {loading ? (
+          {isPaid ? (
+            <div className="py-10 space-y-4 text-center">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-10 h-10" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-lg font-bold text-emerald-700">
+                  Payment Successful!
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Invoice{" "}
+                  <span className="font-mono font-bold text-slate-700">
+                    {displayCode}
+                  </span>{" "}
+                  has been settled via VietQR.
+                </p>
+                {displayAmount !== null && (
+                  <p className="text-sm font-black text-emerald-700 pt-1">
+                    {Number(displayAmount).toLocaleString("en-US")} VND
+                  </p>
+                )}
+              </div>
+              <Link
+                href="/patient/billing"
+                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-sm transition-all"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back to Billing &amp; Invoices</span>
+              </Link>
+            </div>
+          ) : loading ? (
             <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 text-xs">
               <Loader2 className="w-8 h-8 animate-spin text-teal-600" />
               <span>Generating QR Code...</span>
@@ -96,6 +129,10 @@ export function InvoiceQRPaymentCard({
                   Scan this QR code with your banking app to complete the
                   invoice payment.
                 </p>
+                <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Waiting for transfer confirmation...</span>
+                </div>
               </div>
 
               <div className="space-y-2 text-xs text-left bg-slate-50 p-4 rounded-2xl border border-slate-100">
@@ -126,26 +163,28 @@ export function InvoiceQRPaymentCard({
           )}
 
           {/* Cancel Button */}
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              disabled={cancelling}
-              onClick={onCancelInvoice}
-              className="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-xs shadow-sm shadow-rose-600/20 flex items-center justify-center gap-2 transition-all"
-            >
-              {cancelling ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Cancelling Invoice...</span>
-                </>
-              ) : (
-                <>
-                  <XCircle className="w-4 h-4" />
-                  <span>Cancel Invoice</span>
-                </>
-              )}
-            </button>
-          </div>
+          {!isPaid && (
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={onCancelInvoice}
+                className="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-xs shadow-sm shadow-rose-600/20 flex items-center justify-center gap-2 transition-all"
+              >
+                {cancelling ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Cancelling Invoice...</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-4 h-4" />
+                    <span>Cancel Invoice</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
