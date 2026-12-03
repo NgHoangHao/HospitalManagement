@@ -3,6 +3,8 @@ package com.example.HospitalBE.schedule.generation.service.implement;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.exception.BusinessException;
+import com.example.HospitalBE.department.entity.Department;
+import com.example.HospitalBE.department.repository.DepartmentRepository;
 import com.example.HospitalBE.doctor.entity.Doctor;
 import com.example.HospitalBE.doctor.repository.DoctorRepository;
 import com.example.HospitalBE.schedule.generation.entity.*;
@@ -11,11 +13,13 @@ import com.example.HospitalBE.room.entity.Room;
 import com.example.HospitalBE.room.enums.RoomStatus;
 import com.example.HospitalBE.room.repository.RoomRepository;
 import com.example.HospitalBE.schedule.generation.dto.request.GenerateScheduleRequest;
+import com.example.HospitalBE.schedule.generation.dto.response.ScheduleGenerationDetailResponse;
 import com.example.HospitalBE.schedule.generation.dto.response.ScheduleGenerationResponse;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentStatus;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentType;
 import com.example.HospitalBE.schedule.generation.enums.GenerationStatus;
 import com.example.HospitalBE.schedule.generation.enums.ViolationType;
+import com.example.HospitalBE.schedule.generation.mapper.ScheduleAssignmentMapper;
 import com.example.HospitalBE.schedule.generation.mapper.ScheduleGenerationMapper;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleGenerationRepository;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
@@ -25,6 +29,7 @@ import com.example.HospitalBE.schedule.generation.service.ScheduleGenerationServ
 import com.example.HospitalBE.schedule.solver.dto.*;
 import com.example.HospitalBE.schedule.solver.service.ScheduleSolver;
 import com.example.HospitalBE.shift.entity.Shift;
+import com.example.HospitalBE.shift.enums.ShiftType;
 import com.example.HospitalBE.shift.repository.ShiftRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,17 +46,25 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ScheduleGenerationServiceImpl implements ScheduleGenerationService {
+    private static final List<GenerationStatus> ACTIVE_GENERATION_STATUSES = List.of(
+            GenerationStatus.RUNNING,
+            GenerationStatus.GENERATED,
+            GenerationStatus.PUBLISHED
+    );
+
     private final ScheduleGenerationRepository generationRepository;
     private final ScheduleAssigmentRepository scheduleRepository;
     private final ScheduleViolationRepository violationRepository;
     private final ScheduleSummaryRepository summaryRepository;
 
+    private final DepartmentRepository departmentRepository;
     private final DoctorRepository doctorRepository;
     private final ShiftRepository shiftRepository;
     private final RoomRepository roomRepository;
 
     private final ScheduleSolver scheduleSolver;
     private final ScheduleGenerationMapper scheduleGenerationMapper;
+    private final ScheduleAssignmentMapper scheduleAssignmentMapper;
     private final PlatformTransactionManager transactionManager;
 
     private record Interval(LocalDateTime start, LocalDateTime end) {
@@ -64,7 +77,7 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
     }
 
     @Override
-    public ScheduleGenerationResponse generateSchedule(GenerateScheduleRequest request) {
+    public ScheduleGenerationResponse generateSchedule(GenerateScheduleRequest request, UUID scopeDepartmentId) {
         if (request == null) {
             throw new BusinessException("Request is required");
         }
@@ -72,12 +85,29 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
         UUID generationId = Objects.requireNonNull(tx.execute(status -> {
-            if (generationRepository.existsByStatusAndYearAndMonth(GenerationStatus.GENERATED, request.year(),
-                    request.month())) {
-                throw new AppException(ErrorCode.SCHEDULE_GENERATION_ALREADY_EXISTED);
+            Department department = null;
+            if (scopeDepartmentId != null) {
+                department = departmentRepository.findById(scopeDepartmentId)
+                        .orElseThrow(() -> new AppException(ErrorCode.DEPARTMENT_NOT_FOUND));
+                if (generationRepository.existsByDepartment_DepartmentIdAndYearAndMonthAndStatusIn(
+                        scopeDepartmentId,
+                        request.year(),
+                        request.month(),
+                        ACTIVE_GENERATION_STATUSES)) {
+                    throw new AppException(ErrorCode.SCHEDULE_GENERATION_ALREADY_EXISTED);
+                }
+            } else {
+                if (generationRepository.existsByDepartmentIsNullAndYearAndMonthAndStatusIn(
+                        request.year(),
+                        request.month(),
+                        ACTIVE_GENERATION_STATUSES)) {
+                    throw new AppException(ErrorCode.SCHEDULE_GENERATION_ALREADY_EXISTED);
+                }
             }
+
             ScheduleGeneration created = generationRepository.saveAndFlush(
                     ScheduleGeneration.builder()
+                            .department(department)
                             .year(request.year())
                             .month(request.month())
                             .status(GenerationStatus.RUNNING)
@@ -91,7 +121,8 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
         }));
 
         try {
-            return Objects.requireNonNull(tx.execute(status -> generateInTransaction(generationId, month)));
+            return Objects.requireNonNull(
+                    tx.execute(status -> generateInTransaction(generationId, month, scopeDepartmentId)));
         } catch (Exception exception) {
             String message = exception.getMessage() == null ? exception.getClass().getSimpleName()
                     : exception.getMessage();
@@ -106,17 +137,43 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
             } catch (RuntimeException persistFailure) {
                 exception.addSuppressed(persistFailure);
             }
+            if (exception instanceof AppException appException) {
+                throw appException;
+            }
+            if (exception instanceof BusinessException businessException) {
+                throw businessException;
+            }
             throw new BusinessException(message);
         }
     }
 
-    private ScheduleGenerationResponse generateInTransaction(UUID generationId, YearMonth month) {
+    private ScheduleGenerationResponse generateInTransaction(
+            UUID generationId,
+            YearMonth month,
+            UUID scopeDepartmentId) {
         ScheduleGeneration generation = generationRepository.findById(generationId).orElseThrow();
-        List<Doctor> doctors = doctorRepository.findByUser_Status(UserStatus.ACTIVE);
+        List<Doctor> doctors = scopeDepartmentId != null
+                ? doctorRepository.findByUserStatusAndDepartmentId(UserStatus.ACTIVE, scopeDepartmentId)
+                : doctorRepository.findByUser_Status(UserStatus.ACTIVE);
+        if (scopeDepartmentId != null) {
+            doctors = doctors.stream()
+                    .filter(d -> d.getDepartment() != null
+                            && scopeDepartmentId.equals(d.getDepartment().getDepartmentId()))
+                    .toList();
+        }
         if (doctors.isEmpty()) throw new AppException(ErrorCode.DOCTOR_ACTIVE_NOT_FOUND);
-        List<Shift> shifts = shiftRepository.findByActiveTrueOrderByStartTimeAsc();
+        List<Shift> shifts = shiftRepository.findByActiveTrueAndTypeInOrderByStartTimeAsc(
+                List.of(ShiftType.MORNING, ShiftType.AFTERNOON));
         if (shifts.isEmpty()) throw new AppException(ErrorCode.SHIFT_ACTIVE_NOT_FOUND);
-        List<Room> rooms = roomRepository.findByStatusAndDepartmentNotNull(RoomStatus.ACTIVE);
+        List<Room> rooms = scopeDepartmentId != null
+                ? roomRepository.findByStatusAndDepartment_DepartmentId(RoomStatus.ACTIVE, scopeDepartmentId)
+                : roomRepository.findByStatusAndDepartmentNotNull(RoomStatus.ACTIVE);
+        if (scopeDepartmentId != null) {
+            rooms = rooms.stream()
+                    .filter(r -> r.getDepartment() != null
+                            && scopeDepartmentId.equals(r.getDepartment().getDepartmentId()))
+                    .toList();
+        }
         List<DoctorCandidate> candidates = buildDoctorCandidates(doctors);
         if (candidates.isEmpty()) throw new BusinessException("No active doctors with departments");
         Map<UUID, Doctor> doctorById = doctors.stream().collect(Collectors.toMap(Doctor::getUserId, d -> d));
@@ -126,19 +183,28 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
 
         // Include previous day for overnight doctor/room conflicts. No future-day start is needed
         // because generated shifts never start beyond the end of the month.
-        List<ScheduleAssignment> existing = scheduleRepository.findByWorkDateBetween(
-                        month.atDay(1).minusDays(1), month.atEndOfMonth()).stream()
-                .filter(a -> a.getStatus() != AssignmentStatus.CANCELLED).toList();
+        LocalDate windowStart = month.atDay(1).minusDays(1);
+        LocalDate windowEnd = month.atEndOfMonth();
+        List<ScheduleAssignment> existing = (scopeDepartmentId != null
+                ? scheduleRepository.findActiveByDepartmentOrDoctorsAndWorkDateBetween(
+                        scopeDepartmentId, doctorById.keySet(), windowStart, windowEnd)
+                : scheduleRepository.findByWorkDateBetween(windowStart, windowEnd))
+                .stream()
+                .filter(a -> a.getStatus() != AssignmentStatus.CANCELLED)
+                .toList();
 
-        List<ExistingAssignment> existingDto = existing.stream().map(a -> {
-            Shift s = a.getShift();
-            if (s == null || a.getDoctor() == null || a.getWorkDate() == null) {
-                throw new BusinessException("Invalid existing schedule assignment");
-            }
-            boolean overnight = !s.getEndTime().isAfter(s.getStartTime());
-            return new ExistingAssignment(a.getDoctor().getUserId(), a.getWorkDate(),
-                    s.getShiftId(), a.getWorkingMinutes(), s.getStartTime(), s.getEndTime(), overnight);
-        }).toList();
+        List<ExistingAssignment> existingDto = existing.stream()
+                .filter(a -> a.getDoctor() != null && doctorById.containsKey(a.getDoctor().getUserId()))
+                .map(a -> {
+                    Shift s = a.getShift();
+                    if (s == null || a.getWorkDate() == null) {
+                        throw new BusinessException("Invalid existing schedule assignment");
+                    }
+                    boolean overnight = !s.getEndTime().isAfter(s.getStartTime());
+                    return new ExistingAssignment(a.getDoctor().getUserId(), a.getWorkDate(),
+                            s.getShiftId(), a.getWorkingMinutes(), s.getStartTime(), s.getEndTime(), overnight);
+                })
+                .toList();
 
         ScheduleSolverResult result = scheduleSolver.solve(new ScheduleSolverInput(
                 month.atDay(1), month.atEndOfMonth(), candidates,
@@ -310,12 +376,19 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                 .collect(Collectors.groupingBy(
                         room -> room.getDepartment().getDepartmentId()));
 
+        Set<UUID> activeRoomIds = activeRooms.stream()
+                .filter(room -> room.getDepartment() != null
+                        && room.getStatus() == RoomStatus.ACTIVE)
+                .map(Room::getRoomId)
+                .collect(Collectors.toSet());
+
         // Existing room bookings prevent another doctor from using the same
         // room during an overlapping interval.
         Map<UUID, List<Interval>> roomOccupancy = new HashMap<>();
 
         for (ScheduleAssignment assignment : existingAssignments) {
-            if (assignment.getRoom() == null) {
+            if (assignment.getRoom() == null
+                    || !activeRoomIds.contains(assignment.getRoom().getRoomId())) {
                 continue;
             }
 
@@ -333,10 +406,12 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
                     ignored -> new ArrayList<>()).add(booked);
         }
 
-        // Find the room already used by each doctor. A doctor with existing
-        // assignments in multiple rooms has inconsistent data.
+        // Find the room already used by each doctor in this generation's scope.
         Map<UUID, Set<UUID>> existingRoomIdsByDoctor = existingAssignments.stream()
-                .filter(assignment -> assignment.getRoom() != null)
+                .filter(assignment -> assignment.getRoom() != null
+                        && assignment.getDoctor() != null
+                        && doctorById.containsKey(assignment.getDoctor().getUserId())
+                        && activeRoomIds.contains(assignment.getRoom().getRoomId()))
                 .collect(Collectors.groupingBy(
                         assignment -> assignment.getDoctor().getUserId(),
                         Collectors.mapping(
@@ -514,9 +589,10 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
 
     @Override
     @Transactional
-    public Void acceptSchedule(UUID scheduleId) {
+    public Void acceptSchedule(UUID scheduleId, UUID scopeDepartmentId) {
         ScheduleGeneration generation = generationRepository.findById(scheduleId).orElseThrow(
                 () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND));
+        assertDepartmentScope(generation, scopeDepartmentId);
 
         if (generation.getStatus() != GenerationStatus.GENERATED) {
             throw new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_GENERATED_TYPE);
@@ -535,9 +611,11 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
 
     @Override
     @Transactional
-    public Void cancelScheduleGeneration(UUID scheduleId) {
+    public Void cancelScheduleGeneration(UUID scheduleId, UUID scopeDepartmentId) {
         ScheduleGeneration generation = generationRepository.findById(scheduleId).orElseThrow(
                 () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND));
+        assertDepartmentScope(generation, scopeDepartmentId);
+
         if (generation.getStatus() == GenerationStatus.CANCELLED) {
             return null; // Idempotent: already cancelled
         }
@@ -555,10 +633,43 @@ public class ScheduleGenerationServiceImpl implements ScheduleGenerationService 
     }
 
     @Override
-    public List<ScheduleGenerationResponse> getAllSchedule() {
-        return generationRepository.findAll().stream()
+    @Transactional(readOnly = true)
+    public List<ScheduleGenerationResponse> getAllSchedule(UUID scopeDepartmentId) {
+        List<ScheduleGeneration> generations = scopeDepartmentId != null
+                ? generationRepository.findByDepartmentIdWithDepartmentOrderByStartedAtDesc(scopeDepartmentId)
+                : generationRepository.findAllWithDepartmentOrderByStartedAtDesc();
+        return generations.stream()
                 .map(scheduleGenerationMapper::toScheduleGenerationResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ScheduleGenerationDetailResponse getScheduleGenerationDetail(UUID scheduleId, UUID scopeDepartmentId) {
+        ScheduleGeneration generation = generationRepository.findById(scheduleId).orElseThrow(
+                () -> new AppException(ErrorCode.SCHEDULE_GENERATION_NOT_FOUND));
+        assertDepartmentScope(generation, scopeDepartmentId);
+
+        List<ScheduleSummary> summaries = summaryRepository.findByGenerationIdWithDoctor(scheduleId);
+        List<ScheduleViolation> violations = violationRepository.findByGenerationIdWithDoctor(scheduleId);
+        List<ScheduleAssignment> assignments = scheduleRepository.findByGenerationIdWithDetails(scheduleId);
+
+        return new ScheduleGenerationDetailResponse(
+                scheduleGenerationMapper.toScheduleGenerationResponse(generation),
+                scheduleGenerationMapper.toScheduleSummaryResponseList(summaries),
+                scheduleGenerationMapper.toScheduleViolationResponseList(violations),
+                scheduleAssignmentMapper.toScheduleAssignmentResponseList(assignments)
+        );
+    }
+
+    private void assertDepartmentScope(ScheduleGeneration generation, UUID scopeDepartmentId) {
+        if (scopeDepartmentId == null) {
+            return;
+        }
+        if (generation.getDepartment() == null
+                || !scopeDepartmentId.equals(generation.getDepartment().getDepartmentId())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
     }
 
     private Room findAvailableRoom(

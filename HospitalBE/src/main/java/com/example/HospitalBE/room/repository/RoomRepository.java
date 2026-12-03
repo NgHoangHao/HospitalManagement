@@ -13,5 +13,7 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
 
     List<Room> findByStatusAndDepartmentNotNull(RoomStatus status);
 
+    List<Room> findByStatusAndDepartment_DepartmentId(RoomStatus status, UUID departmentId);
+
     List<Room> findByDepartment_DepartmentId(java.util.UUID departmentId);
 }

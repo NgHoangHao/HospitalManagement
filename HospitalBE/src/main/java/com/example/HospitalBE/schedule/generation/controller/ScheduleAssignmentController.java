@@ -27,7 +27,8 @@ public class ScheduleAssignmentController {
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
     public ApiResponse<List<ScheduleAssignmentResponse>> getAllScheduleAssignment(@RequestParam(value = "workDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate workDate){
-        return ApiResponse.success(HttpStatus.OK.value(), "Get all schedule successfully", scheduleDoctorService.getAllScheduleDoctor(workDate));
+        UUID scopeDepartmentId = currentDepartmentManagerService.findScopeDepartmentId();
+        return ApiResponse.success(HttpStatus.OK.value(), "Get all schedule successfully", scheduleDoctorService.getAllScheduleDoctor(workDate, scopeDepartmentId));
     }
 
     /**
@@ -68,10 +69,14 @@ public class ScheduleAssignmentController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
     public ApiResponse<ScheduleAssignmentResponse> createDoctorSchedule(@Valid @RequestBody CreateDoctorScheduleRequest request){
-        return ApiResponse.success(HttpStatus.CREATED.value(), "Create schedule successfully", scheduleDoctorService.createScheduleDoctor(request));
+        UUID scopeDepartmentId = currentDepartmentManagerService.findScopeDepartmentId();
+        return ApiResponse.success(HttpStatus.CREATED.value(), "Create schedule successfully", scheduleDoctorService.createScheduleDoctor(request, scopeDepartmentId));
     }
+
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
     public ApiResponse<Void> deleteScheduleAssignment(@PathVariable("id") UUID id){
-        return ApiResponse.success(HttpStatus.OK.value(), "Cancel schedule successfully", scheduleDoctorService.cancelScheduleDoctor(id));
+        UUID scopeDepartmentId = currentDepartmentManagerService.findScopeDepartmentId();
+        return ApiResponse.success(HttpStatus.OK.value(), "Cancel schedule successfully", scheduleDoctorService.cancelScheduleDoctor(id, scopeDepartmentId));
     }
 }

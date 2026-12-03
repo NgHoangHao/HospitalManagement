@@ -1,5 +1,6 @@
 package com.example.HospitalBE.schedule.generation.entity;
 
+import com.example.HospitalBE.department.entity.Department;
 import com.example.HospitalBE.schedule.generation.enums.GenerationStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -8,10 +9,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "schedule_generations",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_generation_year_month",
-                columnNames = {"year_value", "month_value"}))
+@Table(name = "schedule_generations")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,6 +19,10 @@ public class ScheduleGeneration {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id")
+    private Department department;
 
     @Column(name = "year_value", nullable = false)
     private Integer year;
