@@ -47,20 +47,22 @@ export function ChatSidebar({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-slate-900 text-sm">
-              Bác sĩ điều trị của bạn
+              Your Attending Doctors
             </h3>
             <p className="text-[11px] text-slate-500">
-              {eligibleDoctors.length} bác sĩ từng có lịch khám
+              {eligibleDoctors.length}{" "}
+              {eligibleDoctors.length === 1 ? "doctor" : "doctors"} with past
+              appointments
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenNewChatModal}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 font-semibold text-xs transition-colors"
-            title="Chọn bác sĩ từng khám để bắt đầu trò chuyện"
+            title="Select a past doctor to start a conversation"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
-            <span>Tạo chat</span>
+            <span>New chat</span>
           </button>
         </div>
 
@@ -71,7 +73,7 @@ export function ChatSidebar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Tìm bác sĩ, chuyên khoa..."
+            placeholder="Search doctors, specialties..."
             className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
           />
         </div>
@@ -83,7 +85,7 @@ export function ChatSidebar({
         {conversations.length > 0 && (
           <div className="space-y-1">
             <p className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Hội thoại ({conversations.length})
+              Conversations ({conversations.length})
             </p>
             {conversations.map((conv) => {
               const isActive = conv.id === activeConvId;
@@ -112,7 +114,7 @@ export function ChatSidebar({
                       }`}
                       title={
                         presence[conv.doctorId]?.online
-                          ? "Đang trực tuyến"
+                          ? "Online"
                           : formatLastSeen(presence[conv.doctorId]?.lastSeenAt)
                       }
                     />
@@ -121,7 +123,7 @@ export function ChatSidebar({
                   <div className="space-y-0.5 flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
                       <h4 className="font-bold text-slate-900 text-xs truncate">
-                        BS. {conv.doctorName}
+                        Dr. {conv.doctorName}
                       </h4>
                       <span className="text-[10px] text-slate-400 shrink-0">
                         {conv.lastMessageTime}
@@ -160,7 +162,7 @@ export function ChatSidebar({
         {unstartedDoctors.length > 0 && (
           <div className="space-y-1 pt-1">
             <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Bác sĩ từng khám ({unstartedDoctors.length})
+              Past Doctors ({unstartedDoctors.length})
             </p>
             {unstartedDoctors.map((doc) => {
               const isCreating = creatingDoctorId === doc.doctorId;
@@ -183,13 +185,13 @@ export function ChatSidebar({
                   <div className="space-y-0.5 flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
                       <h4 className="font-bold text-slate-800 text-xs truncate group-hover:text-teal-700">
-                        BS. {doc.doctorName}
+                        Dr. {doc.doctorName}
                       </h4>
                       {isCreating ? (
                         <Loader2 className="w-3.5 h-3.5 text-teal-600 animate-spin shrink-0" />
                       ) : (
                         <span className="text-[10px] font-semibold text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full shrink-0">
-                          + Nhắn tin
+                          + Message
                         </span>
                       )}
                     </div>
@@ -199,7 +201,7 @@ export function ChatSidebar({
                     {doc.lastAppointmentDate && (
                       <p className="text-[10px] text-slate-400 flex items-center gap-1">
                         <CalendarCheck className="w-3 h-3 text-slate-400" />
-                        Khám gần nhất: {doc.lastAppointmentDate}
+                        Last visit: {doc.lastAppointmentDate}
                       </p>
                     )}
                   </div>
@@ -216,18 +218,18 @@ export function ChatSidebar({
               <Stethoscope className="w-5 h-5" />
             </div>
             <p className="text-xs font-semibold text-slate-700">
-              Chưa có cuộc trò chuyện nào
+              No conversations yet
             </p>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Sau khi bạn đặt lịch khám với bác sĩ, danh sách bác sĩ điều trị sẽ
-              hiển thị tại đây để bạn trao đổi trực tiếp.
+              Once you book an appointment with a doctor, your attending doctors
+              will appear here for direct messaging.
             </p>
           </div>
         )}
       </div>
 
       <div className="p-3 border-t border-slate-100 text-[11px] text-slate-400 bg-white text-center">
-        Hỗ trợ tư vấn trực tuyến bảo mật qua STOMP WebSocket
+        Secure online consultation powered by STOMP WebSocket
       </div>
     </div>
   );

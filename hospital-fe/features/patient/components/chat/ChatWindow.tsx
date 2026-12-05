@@ -60,18 +60,18 @@ export function ChatWindow({
         </div>
         <div className="space-y-1 max-w-md">
           <h3 className="text-sm font-bold text-slate-900">
-            Chọn bác sĩ từng khám để bắt đầu trò chuyện
+            Select a past doctor to start chatting
           </h3>
           <p className="text-xs text-slate-500">
-            Bạn có thể trao đổi trực tiếp về đơn thuốc, triệu chứng sau khám và
-            lịch tái khám với các bác sĩ từng khám cho bạn.
+            You can discuss prescriptions, post-visit symptoms, and follow-up
+            appointments directly with doctors you have visited.
           </p>
         </div>
 
         {eligibleDoctors.length > 0 && onStartChatWithDoctor && (
           <div className="w-full max-w-md space-y-2 text-left">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center">
-              Bác sĩ từng có lịch khám với bạn
+              Doctors you&apos;ve had appointments with
             </p>
             <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
               {eligibleDoctors.map((doc) => (
@@ -90,7 +90,7 @@ export function ChatWindow({
                     />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900 truncate">
-                        BS. {doc.doctorName}
+                        Dr. {doc.doctorName}
                       </p>
                       <p className="text-[11px] text-teal-700 font-medium truncate">
                         {doc.departmentName}
@@ -100,8 +100,8 @@ export function ChatWindow({
                   </div>
                   <span className="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-semibold shrink-0">
                     {creatingDoctorId === doc.doctorId
-                      ? "Đang mở..."
-                      : "Trò chuyện"}
+                      ? "Opening..."
+                      : "Chat"}
                   </span>
                 </button>
               ))}
@@ -124,7 +124,7 @@ export function ChatWindow({
           />
           <div>
             <h3 className="font-bold text-slate-900 text-sm">
-              BS. {activeConv.doctorName}
+              Dr. {activeConv.doctorName}
             </h3>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
               <span className="text-teal-700 font-medium">
@@ -136,7 +136,7 @@ export function ChatWindow({
                   <span>•</span>
                   <span className="inline-flex items-center gap-1 text-slate-500">
                     <Calendar className="w-3 h-3" />
-                    Khám gần nhất: {activeConv.lastAppointmentDate}
+                    Last visit: {activeConv.lastAppointmentDate}
                   </span>
                 </>
               )}
@@ -144,12 +144,12 @@ export function ChatWindow({
               {!wsConnected ? (
                 <span className="text-amber-600 font-semibold flex items-center gap-1">
                   <WifiOff className="w-3 h-3" />
-                  Đang kết nối lại...
+                  Reconnecting...
                 </span>
               ) : doctorPresence?.online ? (
                 <span className="text-emerald-600 font-semibold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Đang trực tuyến
+                  Online
                 </span>
               ) : (
                 <span className="text-slate-500 font-medium flex items-center gap-1">
@@ -175,7 +175,7 @@ export function ChatWindow({
           <a
             href="tel:19001234"
             className="p-2 rounded-xl text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors"
-            title="Gọi tổng đài hỗ trợ y tế"
+            title="Call medical support hotline"
           >
             <PhoneCall className="w-4 h-4" />
           </a>
@@ -186,24 +186,24 @@ export function ChatWindow({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         <div className="text-center my-2">
           <span className="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">
-            Kênh tư vấn bảo mật dành cho bệnh nhân đã có lịch khám với BS.{" "}
-            {activeConv.doctorName}
+            Secure consultation channel for patients with past appointments with
+            Dr. {activeConv.doctorName}
           </span>
         </div>
 
         {messagesLoading ? (
           <div className="py-16 text-center space-y-2">
             <Loader2 className="w-6 h-6 text-teal-600 animate-spin mx-auto" />
-            <p className="text-xs text-slate-400">Đang tải lịch sử tin nhắn...</p>
+            <p className="text-xs text-slate-400">Loading message history...</p>
           </div>
         ) : messages.length === 0 ? (
           <div className="py-14 text-center space-y-2">
             <p className="text-xs font-semibold text-slate-600">
-              Chưa có tin nhắn nào trong cuộc trò chuyện này
+              No messages in this conversation yet
             </p>
             <p className="text-[11px] text-slate-400">
-              Hãy gửi câu hỏi hoặc chọn gợi ý bên dưới để bắt đầu trao đổi với
-              BS. {activeConv.doctorName}.
+              Send a question or choose a suggestion below to start chatting
+              with Dr. {activeConv.doctorName}.
             </p>
           </div>
         ) : (
@@ -247,7 +247,7 @@ export function ChatWindow({
               <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce [animation-delay:150ms]" />
               <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce [animation-delay:300ms]" />
               <span className="text-[11px] text-slate-500 ml-1">
-                BS. {activeConv.doctorName} đang nhập...
+                Dr. {activeConv.doctorName} is typing...
               </span>
             </div>
           </div>
@@ -259,7 +259,7 @@ export function ChatWindow({
       {/* Quick Suggested Prompts */}
       <div className="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
         <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap flex items-center gap-1">
-          <Sparkles className="w-3 h-3 text-teal-600" /> Gợi ý nhanh:
+          <Sparkles className="w-3 h-3 text-teal-600" /> Quick replies:
         </span>
         {quickPrompts.map((p, idx) => (
           <button
@@ -282,7 +282,7 @@ export function ChatWindow({
           type="text"
           value={inputText}
           onChange={(e) => onInputChange(e.target.value)}
-          placeholder={`Nhập tin nhắn gửi tới BS. ${activeConv.doctorName}...`}
+          placeholder={`Type a message to Dr. ${activeConv.doctorName}...`}
           className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
         />
         <button
