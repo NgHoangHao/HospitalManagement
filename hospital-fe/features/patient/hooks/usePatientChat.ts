@@ -82,7 +82,7 @@ export function usePatientChat() {
       }
     } catch (err) {
       console.error("Failed to load patient chat data:", err);
-      setError("Không thể tải danh sách cuộc trò chuyện. Vui lòng thử lại.");
+      setError("Unable to load conversations. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -179,7 +179,7 @@ export function usePatientChat() {
               return {
                 ...c,
                 lastMessage: incoming.text,
-                lastMessageTime: incoming.timestamp || "Vừa xong",
+                lastMessageTime: incoming.timestamp || "Just now",
                 unreadCount: shouldIncrementUnread
                   ? (c.unreadCount || 0) + 1
                   : isCurrentConv
@@ -362,7 +362,7 @@ export function usePatientChat() {
       } catch (err) {
         console.error("Failed to start chat with doctor:", err);
         setError(
-          "Không thể khởi tạo cuộc trò chuyện với bác sĩ này. Vui lòng thử lại."
+          "Unable to start a conversation with this doctor. Please try again."
         );
       } finally {
         setCreatingDoctorId(null);
@@ -447,14 +447,14 @@ export function usePatientChat() {
               ? {
                   ...c,
                   lastMessage: sent.text,
-                  lastMessageTime: sent.timestamp || "Vừa xong",
+                  lastMessageTime: sent.timestamp || "Just now",
                 }
               : c
           )
         );
       } catch (err) {
         console.error("Failed to send message via REST:", err);
-        setError("Gửi tin nhắn thất bại. Vui lòng thử lại.");
+        setError("Failed to send message. Please try again.");
       }
     },
     [inputText, activeConvId]

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { bookingService } from "../services/booking.service";
 import { useBookingStore } from "./useBookingStore";
 
-const POLL_INTERVAL_MS = 10_000;
+const POLL_INTERVAL_MS = 5_000;
 
 export function useBookingPayment() {
   const router = useRouter();
@@ -30,7 +30,7 @@ export function useBookingPayment() {
     return () => clearInterval(t);
   }, [payment]);
 
-  // Poll is-booked every 10s
+  // Poll is-booked every 5s
   useEffect(() => {
     if (!slotId) return;
     const poll = async () => {
