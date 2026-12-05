@@ -35,6 +35,7 @@ export interface TestResult {
   unit: string | null;
   normalRange: string | null;
   interpretation: string | null;
+  testResultUrl?: string | null;
   result: string | null;
   status: TestStatus;
   performedBy: string | null;
@@ -233,6 +234,7 @@ export interface TestResultCreatePayload {
   testName: string;
   testDate?: string;
   interpretation?: string;
+  image?: File | null;
   items: TestResultItemPayload[];
 }
 
@@ -242,6 +244,7 @@ export interface TestResultUpdatePayload {
   testName?: string;
   testDate?: string;
   interpretation?: string;
+  image?: File | null;
   items: TestResultItemPayload[];
   reason?: string;
 }

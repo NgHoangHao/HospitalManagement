@@ -102,6 +102,29 @@ export const medicalRecordService = {
     }
   },
 
+  async updatePrescription(
+    idOrRecordId: string,
+    payload: PrescriptionPayload
+  ): Promise<PrescriptionResult> {
+    try {
+      const res = await api.put<ApiResponse<PrescriptionResult>>(
+        `/prescriptions/${idOrRecordId}`,
+        payload
+      );
+      return res.data.data;
+    } catch (error) {
+      throw new Error(extractApiError(error, "Failed to update the prescription"));
+    }
+  },
+
+  async deletePrescription(idOrRecordId: string): Promise<void> {
+    try {
+      await api.delete<ApiResponse<void>>(`/prescriptions/${idOrRecordId}`);
+    } catch (error) {
+      throw new Error(extractApiError(error, "Failed to delete the prescription"));
+    }
+  },
+
   async getPatientHistory(patientId: string): Promise<PatientVisitHistory[]> {
     try {
       const res = await api.get<ApiResponse<PatientVisitHistory[]>>(

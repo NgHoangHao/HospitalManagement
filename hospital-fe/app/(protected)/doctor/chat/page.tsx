@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Client, StompSubscription } from "@stomp/stompjs";
 import {
+  ArrowLeft,
   MessageSquare,
   Send,
   Wifi,
@@ -34,6 +35,7 @@ export default function DoctorChatPage() {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
   const [isPatientTyping, setIsPatientTyping] = useState(false);
+  const [mobileShowChat, setMobileShowChat] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const stompClientRef = useRef<Client | null>(null);
@@ -304,20 +306,20 @@ export default function DoctorChatPage() {
     ? presence[activeConv.patientId]
     : undefined;
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-            <MessageSquare className="w-7 h-7 text-primary" />
-            Consultation & Tele-health Messages
+          <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
+            <MessageSquare className="w-6 h-6 sm:w-7 sm:h-7 text-primary shrink-0" />
+            <span>Consultation Messages</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Direct post-consultation secure messaging with your patients over
             STOMP WebSocket.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-start sm:self-auto">
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
               wsConnected
@@ -348,9 +350,13 @@ export default function DoctorChatPage() {
         </div>
       </div>
 
-      <div className="rounded-3xl bg-card border border-border shadow-sm grid grid-cols-1 md:grid-cols-3 h-[640px] overflow-hidden">
+      <div className="rounded-2xl sm:rounded-3xl bg-card border border-border shadow-sm grid grid-cols-1 md:grid-cols-3 h-[calc(100dvh-13.5rem)] min-h-[460px] md:h-[640px] overflow-hidden">
         {/* Left: Patient Threads */}
-        <div className="border-r border-border p-4 space-y-3 bg-muted/20 flex flex-col h-full">
+        <div
+          className={`${
+            mobileShowChat ? "hidden md:flex" : "flex"
+          } md:border-r border-border p-3.5 sm:p-4 space-y-3 bg-muted/20 flex-col h-full overflow-hidden`}
+        >
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-2">
             Patient Conversations ({conversations.length})
           </p>
@@ -371,7 +377,10 @@ export default function DoctorChatPage() {
                   <button
                     type="button"
                     key={thread.id}
-                    onClick={() => setActiveConvId(thread.id)}
+                    onClick={() => {
+                      setActiveConvId(thread.id);
+                      setMobileShowChat(true);
+                    }}
                     className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center gap-3 ${
                       isSelected
                         ? "bg-primary text-primary-foreground border-primary shadow-sm"
@@ -430,26 +439,38 @@ export default function DoctorChatPage() {
         </div>
 
         {/* Right: Message Window */}
-        <div className="md:col-span-2 flex flex-col justify-between h-full bg-card">
+        <div
+          className={`${
+            mobileShowChat ? "flex" : "hidden md:flex"
+          } md:col-span-2 flex-col justify-between h-full bg-card overflow-hidden`}
+        >
           {!activeConv ? (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground text-xs">
+            <div className="flex-1 flex items-center justify-center text-muted-foreground text-xs p-4 text-center">
               Chọn một cuộc trò chuyện với bệnh nhân để bắt đầu tư vấn
             </div>
           ) : (
             <>
-              <div className="p-4 border-b border-border flex items-center justify-between bg-muted/10">
-                <div className="flex items-center gap-3">
+              <div className="p-3 sm:p-4 border-b border-border flex items-center justify-between gap-2 bg-muted/10">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileShowChat(false)}
+                    className="md:hidden p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+                    aria-label="Back to conversations"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
                   <img
                     src={activeConv.patientAvatar}
                     alt={activeConv.patientName}
-                    className="w-9 h-9 rounded-xl object-cover border border-border bg-white"
+                    className="w-9 h-9 rounded-xl object-cover border border-border bg-white shrink-0"
                   />
-                  <div>
-                    <p className="text-xs font-bold text-foreground">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-foreground truncate">
                       {activeConv.patientName}
                     </p>
                     <p
-                      className={`text-[11px] font-medium ${
+                      className={`text-[11px] font-medium truncate ${
                         patientPresence?.online
                           ? "text-emerald-600"
                           : "text-muted-foreground"
@@ -465,13 +486,13 @@ export default function DoctorChatPage() {
                   </div>
                 </div>
                 {activeConv.lastAppointmentDate && (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="hidden sm:inline text-xs text-muted-foreground shrink-0">
                     Khám gần nhất: {activeConv.lastAppointmentDate}
                   </span>
                 )}
               </div>
 
-              <div className="flex-1 p-5 overflow-y-auto space-y-4">
+              <div className="flex-1 p-3.5 sm:p-5 overflow-y-auto space-y-3 sm:space-y-4">
                 {messagesLoading ? (
                   <div className="py-12 text-center">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
@@ -525,19 +546,19 @@ export default function DoctorChatPage() {
 
               <form
                 onSubmit={handleSendMessage}
-                className="p-4 border-t border-border flex items-center gap-2 bg-muted/10"
+                className="p-3 sm:p-4 border-t border-border flex items-center gap-2 bg-muted/10"
               >
                 <input
                   type="text"
-                  placeholder="Nhập tư vấn y khoa hoặc hướng dẫn sau khám..."
+                  placeholder="Nhập tư vấn y khoa..."
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  className="flex-1 px-4 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 text-xs rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
                 <button
                   type="submit"
                   disabled={!inputText.trim()}
-                  className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3.5 sm:px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all flex items-center gap-1.5 disabled:opacity-50 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Gửi</span>

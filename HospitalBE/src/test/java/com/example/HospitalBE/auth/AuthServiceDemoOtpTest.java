@@ -155,7 +155,8 @@ class AuthServiceDemoOtpTest {
         req.setPassword("Demo@123");
         req.setConfirmPassword("Demo@123");
 
-        when(userRepo.existsByEmail("new.patient@hospital.com")).thenReturn(false);
+        when(userRepo.findByEmail("new.patient@hospital.com")).thenReturn(Optional.empty());
+        when(userRepo.findByPhone("0901234567")).thenReturn(Optional.empty());
         when(roleRepo.findByRoleName("PATIENT")).thenReturn(Optional.of(
                 com.example.HospitalBE.role.entity.Role.builder().roleName("PATIENT").build()
         ));

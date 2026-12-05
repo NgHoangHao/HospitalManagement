@@ -197,12 +197,12 @@ export default function DoctorSchedulePage() {
       {/* Filter and Legend Control Row */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
         {/* Dropdowns Row */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
           {/* Select Semester / Year */}
           <select
             value={semester}
             onChange={(e) => setSemester(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-border bg-card text-foreground font-medium shadow-xs focus:ring-2 focus:ring-[#00BBA7]/30 outline-none cursor-pointer"
+            className="h-9 w-full sm:w-auto px-3 rounded-lg border border-border bg-card text-foreground font-medium shadow-xs focus:ring-2 focus:ring-[#00BBA7]/30 outline-none cursor-pointer"
           >
             <option value="hk1_2026_2027">October - Year 2026 - 2027</option>
             <option value="hk2_2026_2027">November - Year 2026 - 2027</option>
@@ -213,7 +213,7 @@ export default function DoctorSchedulePage() {
           <select
             value={viewType}
             onChange={(e) => setViewType(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-border bg-card text-foreground font-medium shadow-xs focus:ring-2 focus:ring-[#00BBA7]/30 outline-none cursor-pointer"
+            className="h-9 w-full sm:w-auto px-3 rounded-lg border border-border bg-card text-foreground font-medium shadow-xs focus:ring-2 focus:ring-[#00BBA7]/30 outline-none cursor-pointer"
           >
             <option value="personal">Personal Schedule</option>
             <option value="department">Department Schedule</option>
@@ -227,7 +227,7 @@ export default function DoctorSchedulePage() {
               const [y, m, d] = selectedStr.split('-').map(Number);
               setCurrentDate(new Date(y, m - 1, d));
             }}
-            className="h-9 px-3 rounded-lg border border-border bg-card text-foreground font-medium shadow-xs focus:ring-2 focus:ring-[#00BBA7]/30 outline-none cursor-pointer max-w-[340px] truncate"
+            className="h-9 w-full sm:w-auto sm:max-w-[340px] px-3 rounded-lg border border-border bg-card text-foreground font-medium shadow-xs focus:ring-2 focus:ring-[#00BBA7]/30 outline-none cursor-pointer truncate"
           >
             {weekOptions.map((opt) => (
               <option
@@ -242,7 +242,7 @@ export default function DoctorSchedulePage() {
           {/* Print Button */}
           <button
             onClick={() => window.print()}
-            className="h-9 px-4 rounded-lg border border-[#00BBA7] text-[#008779] dark:text-[#00BBA7] hover:bg-[#00BBA7]/10 transition-colors flex items-center gap-1.5 font-bold shadow-xs cursor-pointer"
+            className="h-9 w-full sm:w-auto px-4 rounded-lg border border-[#00BBA7] text-[#008779] dark:text-[#00BBA7] hover:bg-[#00BBA7]/10 transition-colors flex items-center justify-center gap-1.5 font-bold shadow-xs cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>Print</span>
@@ -300,8 +300,115 @@ export default function DoctorSchedulePage() {
         </div>
       )}
 
-      {/* Main Timetable Grid Container */}
-      <div className="rounded-xl border border-[#94a3b8] dark:border-border overflow-hidden bg-card shadow-sm">
+      {/* Mobile Agenda View (< md) */}
+      <div className="md:hidden space-y-3">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-xs">
+          <button
+            type="button"
+            onClick={handlePrevWeek}
+            className="p-2 rounded-xl border border-border hover:bg-muted text-foreground"
+            aria-label="Previous week"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <div className="text-center">
+            <p className="text-xs font-bold text-foreground">Week {currentWeekNumber}</p>
+            <p className="text-[11px] text-muted-foreground">
+              {format(weekStart, 'dd/MM/yyyy')} – {format(weekEnd, 'dd/MM/yyyy')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleNextWeek}
+            className="p-2 rounded-xl border border-border hover:bg-muted text-foreground"
+            aria-label="Next week"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-2.5">
+          {daysOfWeek.map((day) => {
+            const dateStr = format(day, 'yyyy-MM-dd');
+            const isDayToday = isToday(day);
+            const daySchedules = showPersonal ? schedulesByDate[dateStr] || [] : [];
+
+            return (
+              <div
+                key={`mobile-${dateStr}`}
+                className={`rounded-2xl border p-3.5 bg-card shadow-xs ${
+                  isDayToday ? 'border-[#00BBA7] ring-1 ring-[#00BBA7]/20' : 'border-border'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span
+                    className={`text-xs font-bold ${
+                      isDayToday ? 'text-[#008779] dark:text-[#00BBA7]' : 'text-foreground'
+                    }`}
+                  >
+                    {getDayHeader(day)}
+                  </span>
+                  {isDayToday && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#00BBA7]/15 text-[#008779] dark:text-[#00BBA7] text-[10px] font-bold">
+                      Today
+                    </span>
+                  )}
+                </div>
+
+                {daySchedules.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground italic">No shifts scheduled</p>
+                ) : (
+                  <div className="space-y-2">
+                    {daySchedules.map((schedule) => {
+                      const isHospitalDuty = schedule.assignmentType === 'HOSPITAL_DUTY';
+                      const isOvertime = Boolean(schedule.overtime);
+                      const cardStyle = isHospitalDuty
+                        ? 'bg-[#ffe4e6] border-[#f43f5e] dark:bg-[#be123c]/20 dark:border-[#fb7185]'
+                        : isOvertime
+                        ? 'bg-[#fef3c7] border-[#f59e0b] dark:bg-[#b45309]/20 dark:border-[#fbbf24]'
+                        : 'bg-[#e6f8f6] border-[#00BBA7] dark:bg-[#00BBA7]/15';
+
+                      return (
+                        <button
+                          key={schedule.scheduleId}
+                          type="button"
+                          onClick={() => setSelectedSchedule(schedule)}
+                          className={`w-full text-left rounded-xl border-l-4 border p-3 transition-transform active:scale-[0.99] ${cardStyle}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-xs text-foreground truncate">
+                              {schedule.shiftName || 'Shift'}
+                              {schedule.shiftCode ? ` (${schedule.shiftCode})` : ''}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground shrink-0">
+                              <Clock className="w-3 h-3" />
+                              {formatDisplayTime(schedule.shiftStartTime)}–{formatDisplayTime(schedule.shiftEndTime)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-1">
+                            Room:{' '}
+                            <span className="font-semibold text-foreground">
+                              {schedule.roomNumber
+                                ? `${schedule.roomNumber}${schedule.roomName ? ` - ${schedule.roomName}` : ''}`
+                                : isHospitalDuty
+                                ? 'Duty Area'
+                                : 'Unassigned'}
+                            </span>
+                            {schedule.departmentName ? ` • ${schedule.departmentName}` : ''}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Timetable Grid Container (Desktop >= md) */}
+      <div className="hidden md:block rounded-xl border border-[#94a3b8] dark:border-border overflow-hidden bg-card shadow-sm">
         <div className="overflow-x-auto">
           <div className="min-w-[1050px]">
             {/* Table Header Row: [ < ] [ Monday (19/10) ] ... [ Sunday (25/10) ] [ > ] */}

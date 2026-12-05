@@ -901,6 +901,10 @@ public class AppointmentService {
     }
 
     public AppointmentDetailResponse getAppointmentBySlotId(String slotId) {
+        return getAppointmentBySlotId(slotId, null, false);
+    }
+
+    public AppointmentDetailResponse getAppointmentBySlotId(String slotId, UUID callerUserId, boolean enforcePatientOwnership) {
         if (slotId == null || slotId.isBlank()) {
             throw new AppException(ErrorCode.SLOT_NOT_FOUND);
         }
@@ -908,6 +912,28 @@ public class AppointmentService {
         Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
         if (slotData == null || slotData.isEmpty()) {
             throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+
+        if (enforcePatientOwnership) {
+            if (callerUserId == null) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            Object appointmentIdObj = slotData.get("appointmentId");
+            if (appointmentIdObj != null && !appointmentIdObj.toString().isBlank()) {
+                Appointment linked = appointmentRepository.findById(UUID.fromString(appointmentIdObj.toString())).orElse(null);
+                if (linked != null) {
+                    UUID ownerId = linked.getPatient() != null ? linked.getPatient().getUserId() : null;
+                    if (!callerUserId.equals(ownerId)) {
+                        throw new AppException(ErrorCode.FORBIDDEN);
+                    }
+                }
+            } else {
+                Object lockedByObj = slotData.get("lockedByPatientId");
+                if (lockedByObj != null && !lockedByObj.toString().isBlank()
+                        && !callerUserId.toString().equals(lockedByObj.toString())) {
+                    throw new AppException(ErrorCode.FORBIDDEN);
+                }
+            }
         }
 
         String startTimeStr = (String) slotData.get("startTime");
@@ -1045,9 +1071,20 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentDetailResponse getAppointmentById(UUID appointmentId) {
+        return getAppointmentById(appointmentId, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public AppointmentDetailResponse getAppointmentById(UUID appointmentId, UUID callerUserId, boolean enforcePatientOwnership) {
         Appointment appointment = appointmentRepository.findByIdWithDetails(appointmentId)
                 .or(() -> appointmentRepository.findById(appointmentId))
                 .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
+        if (enforcePatientOwnership) {
+            UUID ownerId = appointment.getPatient() != null ? appointment.getPatient().getUserId() : null;
+            if (callerUserId == null || !callerUserId.equals(ownerId)) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
         AppointmentDetailResponse response = appointmentMapper.toAppointmentDetailResponse(appointment);
         response.setConsultationFee(defaultAmount) ;
         return response;

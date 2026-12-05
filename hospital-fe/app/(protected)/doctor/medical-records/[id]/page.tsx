@@ -11,6 +11,9 @@ import {
   History,
   Loader2,
   Pencil,
+  Pill,
+  Plus,
+  Receipt,
   Stethoscope,
   User,
 } from "lucide-react";
@@ -20,11 +23,13 @@ import { MedicalRecordFormModal } from "@/features/medical-record/components/Med
 import { CancelReasonDialog } from "@/features/medical-record/components/CancelReasonDialog";
 import { OrderedServicesPanel } from "@/features/medical-record/components/OrderedServicesPanel";
 import { TestResultPanel } from "@/features/medical-record/components/TestResultPanel";
+import { PrescriptionFormModal } from "@/features/medical-record/components/PrescriptionFormModal";
 import { isServicePending } from "@/features/medical-record/types/serviceRequest";
 import {
   useCancelMedicalRecord,
   useConfirmMedicalRecord,
   useMedicalRecord,
+  useSavePrescription,
   useUpdateMedicalRecord,
 } from "@/features/medical-record/hooks/useMedicalRecords";
 import { isRecordCancellable, isRecordEditable } from "@/features/medical-record/types";
@@ -54,9 +59,11 @@ export default function DoctorMedicalRecordDetailPage() {
   const updateMutation = useUpdateMedicalRecord(recordId);
   const confirmMutation = useConfirmMedicalRecord(recordId);
   const cancelMutation = useCancelMedicalRecord(recordId);
+  const savePrescriptionMutation = useSavePrescription(recordId);
 
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [rxOpen, setRxOpen] = useState(false);
   const [pendingServicesCount, setPendingServicesCount] = useState(0);
 
   if (isLoading) {
@@ -119,11 +126,11 @@ export default function DoctorMedicalRecordDetailPage() {
         </div>
       </div>
 
-      <section className="space-y-5 rounded-3xl border border-border bg-card p-6 shadow-sm">
-        <header className="flex flex-wrap items-start justify-between gap-3">
+      <section className="space-y-5 rounded-2xl sm:rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-sm">
+        <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-mono text-xl font-black text-foreground">
+              <h1 className="font-mono text-lg sm:text-xl font-black text-foreground break-all">
                 {record.recordCode ?? record.recordId}
               </h1>
               <MedicalRecordStatusBadge status={record.status} />
@@ -140,9 +147,15 @@ export default function DoctorMedicalRecordDetailPage() {
               </span>
             </p>
           </div>
-          <div className="text-right text-[11px] text-muted-foreground">
+          <div className="text-left sm:text-right text-[11px] text-muted-foreground space-y-0.5">
             <p>Department: {record.departmentName ?? "—"}</p>
-            <p>Appointment: {record.appointmentId ?? "Walk-in"}</p>
+            <p>Appointment: {record.appointmentId ? record.appointmentId.slice(0, 8) : "Walk-in"}</p>
+            {record.invoiceCode && (
+              <p className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-mono font-bold text-teal-700">
+                <Receipt className="h-3 w-3" />
+                Invoice: {record.invoiceCode}
+              </p>
+            )}
             <p>Last update: {formatDateTime(record.updatedAt)}</p>
           </div>
         </header>
@@ -176,7 +189,56 @@ export default function DoctorMedicalRecordDetailPage() {
         }
       />
 
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+      <section className="rounded-2xl sm:rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
+            <Pill className="h-4 w-4 text-primary" /> Prescriptions ({record.prescriptions?.length ?? 0})
+          </h3>
+          {record.status !== "CANCELLED" && (
+            <Button
+              size="sm"
+              variant={(record.prescriptions?.length ?? 0) > 0 ? "outline" : "default"}
+              onClick={() => setRxOpen(true)}
+            >
+              {(record.prescriptions?.length ?? 0) > 0 ? (
+                <>
+                  <Pencil /> Edit prescription
+                </>
+              ) : (
+                <>
+                  <Plus /> Add prescription
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+        {!record.prescriptions || record.prescriptions.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No medications prescribed for this visit.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-border">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border bg-muted/30 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <th className="px-4 py-2.5">Medicine Name</th>
+                  <th className="px-4 py-2.5">Qty</th>
+                  <th className="px-4 py-2.5">Instructions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {record.prescriptions.map((item, idx) => (
+                  <tr key={`${item.medicineName}-${idx}`} className="hover:bg-muted/20">
+                    <td className="px-4 py-2.5 font-semibold text-foreground">{item.medicineName}</td>
+                    <td className="px-4 py-2.5 font-mono font-bold text-foreground">{item.quantity}</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{item.instruction || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl sm:rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-sm">
         <TestResultPanel
           recordId={record.recordId}
           recordStatus={record.status}
@@ -184,7 +246,7 @@ export default function DoctorMedicalRecordDetailPage() {
         />
       </section>
 
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+      <section className="rounded-2xl sm:rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-sm">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
           <History className="h-4 w-4 text-primary" /> Audit history ({record.history.length})
         </h3>
@@ -213,6 +275,20 @@ export default function DoctorMedicalRecordDetailPage() {
         onOpenChange={setEditOpen}
         onCreate={() => undefined}
         onUpdate={(payload) => updateMutation.mutate(payload, { onSuccess: () => setEditOpen(false) })}
+      />
+
+      <PrescriptionFormModal
+        open={rxOpen}
+        recordId={record.recordId}
+        initialItems={record.prescriptions ?? []}
+        pending={savePrescriptionMutation.isPending}
+        onOpenChange={setRxOpen}
+        onSubmit={(payload) =>
+          savePrescriptionMutation.mutate(
+            { payload, hasExisting: (record.prescriptions?.length ?? 0) > 0 },
+            { onSuccess: () => setRxOpen(false) }
+          )
+        }
       />
 
       <CancelReasonDialog

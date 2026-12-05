@@ -1,6 +1,7 @@
 package com.example.HospitalBE.medicalrecord.service;
 
 import com.example.HospitalBE.appointment.entity.Appointment;
+import com.example.HospitalBE.appointment.enums.AppointmentStatus;
 import com.example.HospitalBE.appointment.repository.AppointmentRepository;
 import com.example.HospitalBE.common.constant.ErrorCode;
 import com.example.HospitalBE.common.exception.AppException;
@@ -397,6 +398,13 @@ public class MedicalRecordService {
         // The visit now has a price: generate its invoice from the recorded services.
         generateInvoiceIfNeeded(saved);
 
+        // Keep appointment status consistent even when confirmed directly from Medical Records.
+        if (saved.getAppointment() != null
+                && saved.getAppointment().getStatus() == AppointmentStatus.BOOKED) {
+            saved.getAppointment().setStatus(AppointmentStatus.COMPLETED);
+            appointmentRepository.save(saved.getAppointment());
+        }
+
         log.info("Medical record confirmed id={}", recordId);
         return toResponseWithRelations(saved);
     }
@@ -454,6 +462,10 @@ public class MedicalRecordService {
         record.setCancelledAt(LocalDateTime.now());
         record.setCancelledBy(accessService.currentUserId());
         record.setCancelReason(reason);
+        if (record.getAppointment() != null) {
+            record.getAppointment().setMedicalRecord(null);
+            record.setAppointment(null);
+        }
         MedicalRecord saved = medicalRecordRepository.save(record);
 
         // Cancelling a record invalidates results that were not yet verified.

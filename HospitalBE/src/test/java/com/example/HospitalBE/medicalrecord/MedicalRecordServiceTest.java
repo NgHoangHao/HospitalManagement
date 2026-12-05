@@ -627,6 +627,20 @@ class MedicalRecordServiceTest {
         }
 
         @Test
+        @DisplayName("confirm marks linked BOOKED appointment as COMPLETED")
+        void confirmCompletesBookedAppointment() {
+            MedicalRecord record = persistedRecord(MedicalRecordStatus.DRAFT);
+            appointment.setStatus(AppointmentStatus.BOOKED);
+            record.setAppointment(appointment);
+            when(medicalRecordRepository.findDetailById(RECORD_ID)).thenReturn(Optional.of(record));
+
+            medicalRecordService.confirm(RECORD_ID);
+
+            assertEquals(AppointmentStatus.COMPLETED, appointment.getStatus());
+            verify(appointmentRepository).save(appointment);
+        }
+
+        @Test
         void confirmTwiceRejected() {
             when(medicalRecordRepository.findDetailById(RECORD_ID))
                     .thenReturn(Optional.of(persistedRecord(MedicalRecordStatus.CONFIRMED)));
@@ -738,6 +752,25 @@ class MedicalRecordServiceTest {
             AppException ex = assertThrows(AppException.class,
                     () -> medicalRecordService.cancel(RECORD_ID, reasonRequest("Again")));
             assertEquals(ErrorCode.MEDICAL_RECORD_ALREADY_CANCELLED, ex.getErrorCode());
+        }
+
+        @Test
+        @DisplayName("cancelling detaches the appointment so the visit can be re-examined without UX constraint violation")
+        void cancelDetachesAppointmentSoVisitCanBeReexamined() {
+            MedicalRecord record = persistedRecord(MedicalRecordStatus.DRAFT);
+            Appointment appointment = Appointment.builder()
+                    .appointmentId(UUID.randomUUID())
+                    .medicalRecord(record)
+                    .build();
+            record.setAppointment(appointment);
+            when(medicalRecordRepository.findDetailById(RECORD_ID)).thenReturn(Optional.of(record));
+
+            MedicalRecordResponse response = medicalRecordService.cancel(RECORD_ID, reasonRequest("Re-examine"));
+
+            assertEquals(MedicalRecordStatus.CANCELLED, response.getStatus());
+            assertNull(record.getAppointment());
+            assertNull(appointment.getMedicalRecord());
+            assertNull(response.getAppointmentId());
         }
 
         @Test

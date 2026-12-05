@@ -65,10 +65,36 @@ public class PatientService {
     private static final long OTP_EXPIRATION_MINUTES = 5;
 
 
+    private boolean isUnverifiedPendingPatient(User user) {
+        return user != null
+                && user.getStatus() == UserStatus.INACTIVE
+                && user.getPatient() != null
+                && user.getPatient().getStatus() == PatientStatus.UNVERIFIED
+                && user.getDoctor() == null
+                && user.getCashier() == null
+                && user.getDepartmentManager() == null
+                && user.getAdmin() == null;
+    }
+
+    private void deleteUnverifiedPendingUser(User orphan) {
+        if (orphan.getRoles() != null) {
+            orphan.getRoles().clear();
+        }
+        userRepository.delete(orphan);
+        userRepository.flush();
+    }
+
     @Transactional
     public void registerAfterVerify(PatientRegisterRequest request) {
         User user = userRepository.findByEmail(request.getEmail()).orElseThrow(()
                 -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if (request.getCitizenId() != null && !request.getCitizenId().isBlank()) {
+            patientRepository.findByCitizenId(request.getCitizenId())
+                    .filter(existing -> !existing.getUserId().equals(user.getUserId()))
+                    .ifPresent(existing -> {
+                        throw new AppException(ErrorCode.CITIZEN_ID_ALREADY_EXISTED);
+                    });
+        }
         patientMapper.updateUserInfo(user, request.getFullName(), request.getAddress(), request.getGender(), request.getDateOfBirth());
         if (user.getPatient() != null) {
             user.getPatient().setCitizenId(request.getCitizenId());
@@ -81,9 +107,28 @@ public class PatientService {
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new AppException(ErrorCode.PASSWORD_NOT_MATCH);
         }
-        if (userRepository.existsByEmail(request.getEmail())) {
+        User existingByEmail = userRepository.findByEmail(request.getEmail()).orElse(null);
+        User existingByPhone = userRepository.findByPhone(request.getPhone()).orElse(null);
+
+        if (existingByEmail != null && !isUnverifiedPendingPatient(existingByEmail)) {
             throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTED);
         }
+        if (existingByPhone != null
+                && (existingByEmail == null || !existingByPhone.getUserId().equals(existingByEmail.getUserId()))) {
+            if (!isUnverifiedPendingPatient(existingByPhone)) {
+                throw new AppException(ErrorCode.PHONE_ALREADY_EXISTED);
+            }
+            deleteUnverifiedPendingUser(existingByPhone);
+        }
+
+        if (existingByEmail != null) {
+            existingByEmail.setPhone(request.getPhone());
+            existingByEmail.setPassword(passwordEncoder.encode(request.getPassword()));
+            userRepository.save(existingByEmail);
+            authService.issueOtp(request.getEmail(), "REGISTER");
+            return;
+        }
+
         Role patientRole = roleRepository.findByRoleName("PATIENT")
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
         User user = patientMapper.toUser(request);

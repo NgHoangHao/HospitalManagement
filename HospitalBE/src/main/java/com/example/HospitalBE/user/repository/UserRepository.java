@@ -11,6 +11,7 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmail(String email);
+    Optional<User> findByPhone(String phone);
 
     @Query("""
             SELECT DISTINCT u FROM User u

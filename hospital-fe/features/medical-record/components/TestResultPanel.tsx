@@ -26,6 +26,16 @@ interface TestResultPanelProps {
   results: TestResult[];
 }
 
+function resolveMediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (url.startsWith("http")) return url;
+  const origin = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1").replace(
+    /\/api\/v1\/?$/,
+    ""
+  );
+  return `${origin}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -135,6 +145,24 @@ export function TestResultPanel({ recordId, recordStatus, results }: TestResultP
                 <p className="mt-2 rounded-xl bg-muted/40 px-3 py-2 text-xs text-foreground">
                   {result.interpretation}
                 </p>
+              )}
+
+              {resolveMediaUrl(result.testResultUrl) && (
+                <div className="mt-3">
+                  <a
+                    href={resolveMediaUrl(result.testResultUrl)!}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={resolveMediaUrl(result.testResultUrl)!}
+                      alt={result.testName}
+                      className="max-h-56 rounded-xl border border-border object-contain"
+                    />
+                  </a>
+                </div>
               )}
 
               {result.items.length > 0 && (

@@ -44,6 +44,14 @@ public class TestResultController {
     }
 
     @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<TestResultResponse> createJson(@Valid @RequestBody TestResultCreateRequest request) {
+        return ApiResponse.success(HttpStatus.CREATED.value(), "Test result created successfully",
+                testResultService.create(request));
+    }
+
+    @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
     @PostMapping("/page")
     public ApiResponse<PageResponse<TestResultResponse>> getPage(@RequestBody PageRequest request) {
         return ApiResponse.success(HttpStatus.OK.value(), "Test results fetched successfully",

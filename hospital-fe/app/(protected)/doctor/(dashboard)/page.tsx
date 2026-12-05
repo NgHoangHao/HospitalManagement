@@ -70,19 +70,19 @@ export default function DoctorDashboardPage() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-5 sm:space-y-8 animate-in fade-in duration-300">
       {/* Top Banner / Hero */}
-      <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-primary/15 via-primary/5 to-card border border-primary/20 relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 bg-gradient-to-r from-primary/15 via-primary/5 to-card border border-primary/20 relative overflow-hidden">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary mb-2.5 sm:mb-3">
               <Stethoscope className="w-3.5 h-3.5" />
               <span>{departmentName || profile?.specialty || 'Doctor Workspace'}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-foreground">
               Welcome back, {profile?.name ?? 'Doctor'}
             </h1>
-            <p className="text-sm text-muted-foreground mt-1.5 max-w-xl">
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 max-w-xl">
               You have <span className="text-foreground font-semibold">{waitingPatients.length} patients</span> waiting in queue.
               {emergencyCount > 0 && (
                 <span className="text-rose-600 font-semibold ml-1">
@@ -93,18 +93,18 @@ export default function DoctorDashboardPage() {
           </div>
 
           {/* Quick Action Button */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
             <button
               onClick={handleCallNext}
               disabled={waitingPatients.length === 0 || calling}
-              className="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold text-sm shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2.5 px-5 py-2.5 sm:py-3 rounded-2xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <PhoneCall className="w-4 h-4 animate-bounce" />
               <span>{calling ? 'Opening...' : 'Call Next Patient'}</span>
             </button>
             <Link
               href="/doctor/consultation"
-              className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-card border border-border text-foreground font-medium text-sm hover:bg-muted/70 transition-all shadow-sm"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 rounded-2xl bg-card border border-border text-foreground font-medium text-xs sm:text-sm hover:bg-muted/70 transition-all shadow-sm"
             >
               <Stethoscope className="w-4 h-4 text-primary" />
               <span>Clinical Desk</span>
@@ -119,62 +119,62 @@ export default function DoctorDashboardPage() {
       )}
 
       {/* KPI Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Patients Completed</p>
-            <h3 className="text-2xl font-bold text-foreground mt-1">{completedCount}</h3>
-            <span className="text-[11px] text-emerald-600 font-medium">Today&apos;s Shift</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-muted-foreground font-medium truncate">Patients Completed</p>
+            <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-0.5 sm:mt-1">{completedCount}</h3>
+            <span className="text-[10px] sm:text-[11px] text-emerald-600 font-medium">Today&apos;s Shift</span>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-            <FileCheck className="w-6 h-6" />
+          <div className="w-9 h-9 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+            <FileCheck className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Waiting in Queue</p>
-            <h3 className="text-2xl font-bold text-foreground mt-1">{waitingPatients.length}</h3>
-            <span className="text-[11px] text-primary font-medium">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-muted-foreground font-medium truncate">Waiting in Queue</p>
+            <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-0.5 sm:mt-1">{waitingPatients.length}</h3>
+            <span className="text-[10px] sm:text-[11px] text-primary font-medium truncate block">
               {inConsultationPatients.length > 0
                 ? `${inConsultationPatients.length} in consultation`
-                : `${queue.length} tickets scheduled today`}
+                : `${queue.length} scheduled today`}
             </span>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-            <Users className="w-6 h-6" />
+          <div className="w-9 h-9 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Emergency Triage</p>
-            <h3 className="text-2xl font-bold text-rose-600 mt-1">{emergencyCount}</h3>
-            <span className="text-[11px] text-rose-500 font-medium">High priority</span>
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-muted-foreground font-medium truncate">Emergency Triage</p>
+            <h3 className="text-xl sm:text-2xl font-bold text-rose-600 mt-0.5 sm:mt-1">{emergencyCount}</h3>
+            <span className="text-[10px] sm:text-[11px] text-rose-500 font-medium">High priority</span>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
-            <AlertTriangle className="w-6 h-6" />
+          <div className="w-9 h-9 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
+            <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Scheduled Appointments</p>
-            <h3 className="text-2xl font-bold text-foreground mt-1">{queue.length}</h3>
-            <span className="text-[11px] text-muted-foreground font-medium">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-muted-foreground font-medium truncate">Scheduled Visits</p>
+            <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-0.5 sm:mt-1">{queue.length}</h3>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium truncate block">
               {roomLabel || 'Room not assigned'}
             </span>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-            <Calendar className="w-6 h-6" />
+          <div className="w-9 h-9 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+            <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
       </div>
 
       {/* Main Grid: Active Consultation & Live Waiting Queue */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Active Patient Card (Left 1 col) */}
-        <div className="lg:col-span-1 rounded-3xl bg-card border border-border p-6 shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-1 rounded-2xl sm:rounded-3xl bg-card border border-border p-4 sm:p-6 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4 border-b border-border mb-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -266,25 +266,25 @@ export default function DoctorDashboardPage() {
         </div>
 
         {/* Live Queue Table (Right 2 cols) */}
-        <div className="lg:col-span-2 rounded-3xl bg-card border border-border p-6 shadow-sm">
-          <div className="flex items-center justify-between pb-4 border-b border-border mb-4">
+        <div className="lg:col-span-2 rounded-2xl sm:rounded-3xl bg-card border border-border p-4 sm:p-6 shadow-sm">
+          <div className="flex items-center justify-between pb-4 border-b border-border mb-4 gap-2">
             <div>
-              <h2 className="text-base font-bold text-foreground">Live Waiting Queue</h2>
+              <h2 className="text-sm sm:text-base font-bold text-foreground">Live Waiting Queue</h2>
               <p className="text-xs text-muted-foreground">
                 Today&apos;s appointments{departmentName ? ` at ${departmentName}` : ''}
               </p>
             </div>
             <Link
               href="/doctor/queue"
-              className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 shrink-0"
             >
               <span>View Full Queue</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[540px] text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
                   <th className="pb-3 font-semibold">Ticket</th>

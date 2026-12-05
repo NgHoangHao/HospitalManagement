@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -60,10 +60,9 @@ function toDateTimeLocal(value: string | null | undefined): string {
   )}:${pad(date.getMinutes())}`;
 }
 
-function toIso(value: string): string | undefined {
+function toLocalDateTimeIso(value: string): string | undefined {
   if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  return value.length === 16 ? `${value}:00` : value;
 }
 
 function buildInitialForm(mode: "create" | "edit", testResult?: TestResult | null): FormState {
@@ -111,16 +110,39 @@ export function TestResultFormModal({
 }: TestResultFormModalProps) {
   const [form, setForm] = useState<FormState>(() => buildInitialForm(mode, testResult));
   const [error, setError] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  const clearImage = () => {
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImageFile(null);
+    setImagePreview(null);
+  };
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
       setForm(buildInitialForm(mode, testResult));
       setError(null);
+      clearImage();
     }
     onOpenChange(next);
   };
 
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+    event.target.value = "";
+  };
+
   const updateItem = (index: number, patch: Partial<TestResultItemPayload>) => {
+    setError(null);
     setForm((prev) => ({
       ...prev,
       items: prev.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
@@ -146,8 +168,9 @@ export function TestResultFormModal({
         medicalRecordId: recordId,
         testType: form.testType,
         testName: form.testName.trim(),
-        testDate: toIso(form.testDate),
+        testDate: toLocalDateTimeIso(form.testDate),
         interpretation: form.interpretation.trim() || undefined,
+        image: imageFile,
         items: cleaned,
       });
       return;
@@ -157,7 +180,7 @@ export function TestResultFormModal({
       medicalRecordId: recordId,
       testType: form.testType,
       testName: form.testName.trim(),
-      testDate: toIso(form.testDate),
+      testDate: toLocalDateTimeIso(form.testDate),
       interpretation: form.interpretation.trim() || undefined,
       items: cleaned,
       reason: form.reason.trim() || undefined,
@@ -196,7 +219,10 @@ export function TestResultFormModal({
             <input
               className={inputClass}
               value={form.testName}
-              onChange={(event) => setForm((prev) => ({ ...prev, testName: event.target.value }))}
+              onChange={(event) => {
+                setError(null);
+                setForm((prev) => ({ ...prev, testName: event.target.value }));
+              }}
               placeholder="Complete Blood Count"
             />
           </div>
@@ -231,6 +257,51 @@ export function TestResultFormModal({
               }
             />
           </div>
+          {mode === "create" && (
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold">
+                Attachment image (optional — X-Ray, Ultrasound, Lab scan)
+              </label>
+              {imagePreview ? (
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-2.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imagePreview}
+                    alt="Attachment preview"
+                    className="h-16 w-16 rounded-lg border border-border object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-foreground">
+                      {imageFile?.name}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {imageFile ? `${(imageFile.size / 1024).toFixed(1)} KB` : ""}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={clearImage}
+                    aria-label="Remove attachment image"
+                  >
+                    <X />
+                  </Button>
+                </div>
+              ) : (
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/15 px-3 py-3 text-xs font-medium text-muted-foreground transition hover:border-primary/50 hover:text-foreground">
+                  <ImagePlus className="h-4 w-4 text-primary" />
+                  <span>Choose an image (JPG, PNG) — leave empty for numeric-only lab tests</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-2">

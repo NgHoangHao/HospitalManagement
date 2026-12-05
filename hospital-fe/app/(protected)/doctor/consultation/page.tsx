@@ -39,21 +39,21 @@ export default function DoctorConsultationIndexPage() {
 
       {/* Active Consultation Spotlight */}
       {activePatient ? (
-        <div className="rounded-3xl bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-card border border-emerald-500/30 p-6 sm:p-8 shadow-md">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center font-bold text-lg ring-2 ring-emerald-500/40">
+        <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-card border border-emerald-500/30 p-4 sm:p-8 shadow-md">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center font-bold text-base sm:text-lg ring-2 ring-emerald-500/40">
                 {activePatient.patientName.charAt(0).toUpperCase()}
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                   ● Active in Consultation{roomLabel ? ` – ${roomLabel}` : ''}
                 </span>
-                <h2 className="text-xl font-bold text-foreground mt-0.5">
+                <h2 className="text-lg sm:text-xl font-bold text-foreground mt-0.5 truncate">
                   {activePatient.patientName} ({activePatient.ticketNumber})
                 </h2>
                 {activePatient.chiefComplaint && (
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                     Complaint: &ldquo;{activePatient.chiefComplaint}&rdquo;
                   </p>
                 )}
@@ -62,7 +62,7 @@ export default function DoctorConsultationIndexPage() {
 
             <Link
               href={`/doctor/consultation/${activePatient.ticketId}`}
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-900/30 transition-all active:scale-95"
+              className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-900/30 transition-all active:scale-95 w-full md:w-auto"
             >
               <span>Continue Consultation Desk</span>
               <ArrowRight className="w-4 h-4" />

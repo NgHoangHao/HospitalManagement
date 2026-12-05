@@ -34,7 +34,6 @@ public class TestResultCreateRequest {
     @Size(max = 1000, message = "Interpretation must not exceed 1000 characters")
     private String interpretation;
 
-    @NotNull(message = "Image must not be null")
     private MultipartFile image;
 
     /**

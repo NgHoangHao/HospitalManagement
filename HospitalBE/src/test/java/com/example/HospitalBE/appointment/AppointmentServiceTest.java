@@ -633,6 +633,60 @@ class AppointmentServiceTest {
         verify(hashOps, never()).put(anyString(), eq("status"), anyString());
     }
 
+    @Test
+    void getAppointmentByIdRejectsAnotherPatient() {
+        UUID apptId = UUID.randomUUID();
+        Appointment appt = Appointment.builder()
+                .appointmentId(apptId)
+                .patient(Patient.builder().userId(patientId1).build())
+                .build();
+        when(appointmentRepository.findByIdWithDetails(apptId)).thenReturn(Optional.of(appt));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> appointmentService.getAppointmentById(apptId, patientId2, true));
+        assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
+    }
+
+    @Test
+    void getAppointmentByIdAllowsOwningPatient() {
+        UUID apptId = UUID.randomUUID();
+        Appointment appt = Appointment.builder()
+                .appointmentId(apptId)
+                .patient(Patient.builder().userId(patientId1).build())
+                .build();
+        when(appointmentRepository.findByIdWithDetails(apptId)).thenReturn(Optional.of(appt));
+
+        AppointmentDetailResponse response = appointmentService.getAppointmentById(apptId, patientId1, true);
+        assertNotNull(response);
+    }
+
+    @Test
+    void getAppointmentByIdAllowsStaffWithoutOwnershipCheck() {
+        UUID apptId = UUID.randomUUID();
+        UUID staffId = UUID.randomUUID();
+        Appointment appt = Appointment.builder()
+                .appointmentId(apptId)
+                .patient(Patient.builder().userId(patientId1).build())
+                .build();
+        when(appointmentRepository.findByIdWithDetails(apptId)).thenReturn(Optional.of(appt));
+
+        AppointmentDetailResponse response = appointmentService.getAppointmentById(apptId, staffId, false);
+        assertNotNull(response);
+    }
+
+    @Test
+    void getAppointmentBySlotIdRejectsSlotLockedByAnotherPatient() {
+        Map<Object, Object> slotData = new HashMap<>();
+        slotData.put("startTime", "2026-12-05T09:00:00");
+        slotData.put("endTime", "2026-12-05T09:15:00");
+        slotData.put("lockedByPatientId", patientId1.toString());
+        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(slotData);
+
+        AppException ex = assertThrows(AppException.class,
+                () -> appointmentService.getAppointmentBySlotId(slotId, patientId2, true));
+        assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
+    }
+
     private static void mockDetailsBookedLookup(AppointmentRepository repo, List<Appointment> result) {
         when(repo.findByScheduleIdsAndStatuses(anyCollection(), anyCollection())).thenReturn(result);
     }

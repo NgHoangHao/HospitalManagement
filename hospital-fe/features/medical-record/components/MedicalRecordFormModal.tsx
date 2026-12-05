@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -11,6 +11,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import {
+  useDoctorMe,
+  useDoctorPatients,
+  useDoctorVisits,
+} from "@/features/doctor/hooks/useDoctorData";
 import {
   MedicalRecord,
   MedicalRecordCreatePayload,
@@ -103,12 +108,33 @@ export function MedicalRecordFormModal({
   onUpdate,
 }: MedicalRecordFormModalProps) {
   const [form, setForm] = useState<FormState>(() => buildInitialForm(mode, record, patientId));
+  const [createSource, setCreateSource] = useState<"appointment" | "walk_in">("appointment");
   const [error, setError] = useState<string | null>(null);
+
+  const loadCreateOptions = open && mode === "create";
+  const { data: me } = useDoctorMe();
+  const { data: bookedVisits = [] } = useDoctorVisits({ status: "BOOKED" }, loadCreateOptions);
+  const { data: patients = [] } = useDoctorPatients();
+
+  const doctorIdFromSession = me?.profile?.id ?? "";
+  const availableAppointments = useMemo(
+    () => bookedVisits.filter((visit) => !visit.medicalRecordId),
+    [bookedVisits]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const initial = buildInitialForm(mode, record, patientId);
+    if (mode === "create" && doctorIdFromSession && !initial.doctorId) {
+      initial.doctorId = doctorIdFromSession;
+    }
+    setForm(initial);
+    setCreateSource(patientId ? "walk_in" : "appointment");
+    setError(null);
+  }, [open, mode, record, patientId, doctorIdFromSession]);
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
-      // Re-seed the form so the next opening starts from the current props.
-      setForm(buildInitialForm(mode, record, patientId));
       setError(null);
     }
     onOpenChange(next);
@@ -119,14 +145,31 @@ export function MedicalRecordFormModal({
 
   const handleSubmit = () => {
     if (mode === "create") {
-      if (!form.appointmentId && (!form.patientId.trim() || !form.doctorId.trim())) {
-        setError("Provide an appointment id, or both patient id and doctor id.");
+      if (createSource === "appointment") {
+        if (!form.appointmentId.trim()) {
+          setError("Please select a booked appointment (or switch to Walk-in patient).");
+          return;
+        }
+        onCreate({
+          appointmentId: form.appointmentId.trim(),
+          visitDate: toIso(form.visitDate),
+          symptoms: form.symptoms.trim() || undefined,
+          clinicalFindings: form.clinicalFindings.trim() || undefined,
+          diagnosis: form.diagnosis.trim() || undefined,
+          treatmentPlan: form.treatmentPlan.trim() || undefined,
+          notes: form.notes.trim() || undefined,
+        });
+        return;
+      }
+
+      const resolvedDoctorId = form.doctorId.trim() || doctorIdFromSession;
+      if (!form.patientId.trim() || !resolvedDoctorId) {
+        setError("Please select a patient.");
         return;
       }
       onCreate({
-        appointmentId: form.appointmentId.trim() || undefined,
-        patientId: form.appointmentId ? undefined : form.patientId.trim(),
-        doctorId: form.appointmentId ? undefined : form.doctorId.trim(),
+        patientId: form.patientId.trim(),
+        doctorId: resolvedDoctorId,
         visitDate: toIso(form.visitDate),
         symptoms: form.symptoms.trim() || undefined,
         clinicalFindings: form.clinicalFindings.trim() || undefined,
@@ -155,7 +198,7 @@ export function MedicalRecordFormModal({
           </DialogTitle>
           <DialogDescription>
             {mode === "create"
-              ? "Link the record to an appointment, or enter the patient and doctor ids for a walk-in visit."
+              ? "Select a booked appointment from your schedule or pick a patient for a walk-in visit."
               : "Only records in DRAFT can be edited. Every change is kept in the audit history."}
           </DialogDescription>
         </DialogHeader>
@@ -163,38 +206,99 @@ export function MedicalRecordFormModal({
         <div className="grid gap-3 sm:grid-cols-2">
           {mode === "create" ? (
             <>
-              <Field label="Appointment id (optional)">
-                <input
-                  className={inputClass}
-                  value={form.appointmentId}
-                  onChange={(e) => set("appointmentId", e.target.value)}
-                  placeholder="Leave empty for a walk-in visit"
-                />
-              </Field>
-              <Field label="Visit date">
+              <div className="sm:col-span-2 flex items-center gap-2 rounded-xl border border-border bg-muted/40 p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreateSource("appointment");
+                    setError(null);
+                  }}
+                  className={`flex-1 rounded-lg py-1.5 transition-colors ${
+                    createSource === "appointment"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  From booked appointment ({availableAppointments.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreateSource("walk_in");
+                    set("appointmentId", "");
+                    setError(null);
+                  }}
+                  className={`flex-1 rounded-lg py-1.5 transition-colors ${
+                    createSource === "walk_in"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Walk-in patient
+                </button>
+              </div>
+
+              {createSource === "appointment" ? (
+                <Field label="Booked appointment" className="sm:col-span-2">
+                  <select
+                    className={inputClass}
+                    value={form.appointmentId}
+                    onChange={(e) => set("appointmentId", e.target.value)}
+                  >
+                    <option value="">-- Select an appointment without a record --</option>
+                    {availableAppointments.map((apt) => {
+                      const timeLabel = apt.startTime
+                        ? new Date(apt.startTime).toLocaleString("vi-VN", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "";
+                      return (
+                        <option key={apt.appointmentId} value={apt.appointmentId}>
+                          {apt.queueNumber != null ? `#${apt.queueNumber} · ` : ""}
+                          {apt.patientName ?? "Unknown patient"}
+                          {timeLabel ? ` · ${timeLabel}` : ""}
+                          {apt.reason ? ` — ${apt.reason}` : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </Field>
+              ) : (
+                <>
+                  <Field label="Patient">
+                    <select
+                      className={inputClass}
+                      value={form.patientId}
+                      onChange={(e) => set("patientId", e.target.value)}
+                    >
+                      <option value="">-- Select patient --</option>
+                      {patients.map((p) => (
+                        <option key={p.patientId} value={p.patientId}>
+                          {p.fullName ?? p.email ?? p.patientId.slice(0, 8)}
+                          {p.phone ? ` (${p.phone})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Responsible doctor">
+                    <input
+                      className={`${inputClass} bg-muted/40 text-muted-foreground`}
+                      value={me?.profile?.name ? `${me.profile.name} (You)` : form.doctorId}
+                      readOnly
+                    />
+                  </Field>
+                </>
+              )}
+
+              <Field label="Visit date" className="sm:col-span-2">
                 <input
                   type="datetime-local"
                   className={inputClass}
                   value={form.visitDate}
                   onChange={(e) => set("visitDate", e.target.value)}
-                />
-              </Field>
-              <Field label="Patient id">
-                <input
-                  className={inputClass}
-                  value={form.patientId}
-                  disabled={Boolean(form.appointmentId)}
-                  onChange={(e) => set("patientId", e.target.value)}
-                  placeholder="Patient UUID"
-                />
-              </Field>
-              <Field label="Doctor id">
-                <input
-                  className={inputClass}
-                  value={form.doctorId}
-                  disabled={Boolean(form.appointmentId)}
-                  onChange={(e) => set("doctorId", e.target.value)}
-                  placeholder="Doctor UUID (must be you)"
                 />
               </Field>
             </>

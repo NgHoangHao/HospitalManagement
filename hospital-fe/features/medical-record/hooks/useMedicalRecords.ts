@@ -7,6 +7,7 @@ import {
   MedicalRecordCreatePayload,
   MedicalRecordPageRequest,
   MedicalRecordUpdatePayload,
+  PrescriptionPayload,
 } from "../types";
 
 export const medicalRecordKeys = {
@@ -88,12 +89,14 @@ export function useUpdateMedicalRecord(recordId: string) {
 }
 
 export function useConfirmMedicalRecord(recordId: string) {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateRecords();
   return useMutation({
     mutationFn: () => medicalRecordService.confirm(recordId),
     onSuccess: () => {
-      toast.success("Medical record confirmed");
+      toast.success("Medical record confirmed and visit completed");
       invalidate(recordId);
+      void queryClient.invalidateQueries({ queryKey: ["doctor"] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -105,6 +108,27 @@ export function useCancelMedicalRecord(recordId: string) {
     mutationFn: (reason: string) => medicalRecordService.cancel(recordId, reason),
     onSuccess: () => {
       toast.success("Medical record cancelled");
+      invalidate(recordId);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
+export function useSavePrescription(recordId: string) {
+  const invalidate = useInvalidateRecords();
+  return useMutation({
+    mutationFn: ({
+      payload,
+      hasExisting,
+    }: {
+      payload: PrescriptionPayload;
+      hasExisting: boolean;
+    }) =>
+      hasExisting
+        ? medicalRecordService.updatePrescription(recordId, payload)
+        : medicalRecordService.createPrescription(payload),
+    onSuccess: (_result, variables) => {
+      toast.success(variables.hasExisting ? "Prescription updated" : "Prescription added");
       invalidate(recordId);
     },
     onError: (error: Error) => toast.error(error.message),

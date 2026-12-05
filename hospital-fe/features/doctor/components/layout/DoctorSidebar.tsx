@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -18,6 +18,7 @@ import {
   LogOut,
   Radio,
   CalendarDays,
+  X,
 } from 'lucide-react';
 import { DoctorStatus } from '@/features/doctor/types';
 import { useLogout } from '@/features/auth/hooks/useAuth';
@@ -27,6 +28,8 @@ interface DoctorSidebarProps {
   status: DoctorStatus;
   onStatusChange: (status: DoctorStatus) => void;
   waitingCount: number;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
 const navItems = [
@@ -96,52 +99,75 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
   status,
   onStatusChange,
   waitingCount,
+  mobileOpen = false,
+  onMobileClose,
 }) => {
   const pathname = usePathname();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
-  const getStatusColor = (st: DoctorStatus) => {
-    switch (st) {
-      case 'on_duty':
-        return 'bg-emerald-500 text-white';
-      case 'on_break':
-        return 'bg-amber-500 text-white';
-      case 'off_duty':
-        return 'bg-muted text-muted-foreground';
-    }
-  };
+  // Close mobile drawer on Escape key and lock background scroll while open.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onMobileClose?.();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen, onMobileClose]);
 
-  const getStatusLabel = (st: DoctorStatus) => {
-    switch (st) {
-      case 'on_duty':
-        return 'On Duty (Active)';
-      case 'on_break':
-        return 'On Break';
-      case 'off_duty':
-        return 'Off Duty';
-    }
+  const handleNavClick = () => {
+    onMobileClose?.();
   };
 
   return (
-    <aside className="w-64 border-r border-border bg-card flex flex-col h-screen sticky top-0 z-30 select-none">
-      {/* Brand Header */}
-      <div className="p-5 border-b border-border">
-        <Link href="/doctor" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-md shadow-primary/20 group-hover:scale-105 transition-transform">
-            <HeartPulse className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base text-foreground tracking-tight">SMARTCARE</span>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-                Doctor
-              </span>
+    <>
+      {/* Mobile Backdrop Overlay */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden animate-in fade-in duration-150"
+          onClick={() => onMobileClose?.()}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:w-64 lg:static lg:sticky lg:top-0 lg:z-30 h-dvh lg:h-screen border-r border-border bg-card flex flex-col select-none shadow-2xl lg:shadow-none transition-transform duration-200 ease-out ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+        aria-label="Doctor sidebar navigation"
+      >
+        {/* Brand Header */}
+        <div className="p-4 lg:p-5 border-b border-border flex items-center justify-between gap-2">
+          <Link href="/doctor" onClick={handleNavClick} className="flex items-center gap-3 group min-w-0">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-md shadow-primary/20 group-hover:scale-105 transition-transform">
+              <HeartPulse className="w-6 h-6" />
             </div>
-            <p className="text-xs text-muted-foreground font-medium">Clinical Workspace</p>
-          </div>
-        </Link>
-      </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-base text-foreground tracking-tight truncate">SMARTCARE</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0">
+                  Doctor
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground font-medium truncate">Clinical Workspace</p>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => onMobileClose?.()}
+            className="lg:hidden p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+            aria-label="Close navigation menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
       {/* Shift Status Switcher */}
       <div className="p-4 border-b border-border bg-muted/30">
@@ -208,6 +234,7 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
             <Link
               key={item.href}
               href={item.href}
+              onClick={handleNavClick}
               className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${
                 isActive
                   ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
@@ -244,7 +271,10 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
       <div className="p-4 border-t border-border bg-muted/20 space-y-3">
         <button
           type="button"
-          onClick={() => setShowLogoutConfirm(true)}
+          onClick={() => {
+            onMobileClose?.();
+            setShowLogoutConfirm(true);
+          }}
           disabled={isLoggingOut}
           className="flex w-full items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-60"
         >
@@ -259,6 +289,7 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
           <span className="font-mono text-[10px]">v2.4.0</span>
         </div>
       </div>
+      </aside>
 
       <LogoutConfirmDialog
         open={showLogoutConfirm}
@@ -269,6 +300,6 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
         }}
         isLoading={isLoggingOut}
       />
-    </aside>
+    </>
   );
 };

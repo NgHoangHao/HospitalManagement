@@ -2,6 +2,8 @@ package com.example.HospitalBE.patient.controller;
 
 import com.example.HospitalBE.auth.dto.AuthResponse;
 import com.example.HospitalBE.auth.dto.OtpCheckRequest;
+import com.example.HospitalBE.common.constant.ErrorCode;
+import com.example.HospitalBE.common.exception.AppException;
 import com.example.HospitalBE.common.page.PageRequest;
 import com.example.HospitalBE.common.page.PageResponse;
 import com.example.HospitalBE.common.response.ApiResponse;
@@ -52,6 +54,7 @@ public class PatientController {
         return ApiResponse.success(200, "Verify OTP successful", null);
     }
     @PostMapping("/page")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','CASHIER','DEPARTMENT_MANAGER')")
     public ApiResponse<PageResponse<PatientResponse>> getListPatient(
             @RequestBody PageRequest request) {
         PageResponse<PatientResponse> responses = patientService.getListPatient(request);
@@ -59,6 +62,7 @@ public class PatientController {
     }
 
     @PostMapping("/page-by-doctor")
+    @PreAuthorize("hasAnyRole('DOCTOR','ADMIN')")
     public ApiResponse<PageResponse<PatientResponse>> getListPatientByDoctor(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody PageRequest request) {
@@ -68,7 +72,25 @@ public class PatientController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<PatientResponse> getPatientById(@PathVariable UUID id) {
+    @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','CASHIER','DEPARTMENT_MANAGER','PATIENT')")
+    public ApiResponse<PatientResponse> getPatientById(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Jwt jwt,
+            org.springframework.security.core.Authentication authentication) {
+        boolean isStaff = authentication != null && authentication.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .anyMatch(auth -> "ROLE_ADMIN".equals(auth)
+                        || "ROLE_DOCTOR".equals(auth)
+                        || "ROLE_CASHIER".equals(auth)
+                        || "ROLE_DEPARTMENT_MANAGER".equals(auth));
+        if (!isStaff) {
+            UUID callerId = jwt != null && jwt.getClaimAsString("userId") != null
+                    ? UUID.fromString(jwt.getClaimAsString("userId"))
+                    : null;
+            if (!id.equals(callerId)) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
         PatientResponse response = patientService.getPatientById(id);
         return ApiResponse.success(200, "Get patient successfully", response);
     }

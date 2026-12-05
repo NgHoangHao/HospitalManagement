@@ -15,6 +15,30 @@ const nextConfig: NextConfig = {
         hostname: "localhost",
         port: "8080",
         pathname: "/uploads/**",
+      },
+      {
+        protocol: "http",
+        hostname: "192.168.1.50",
+        port: "8080",
+        pathname: "/uploads/**",
+      },
+      {
+        protocol: "http",
+        hostname: "192.168.1.10",
+        port: "8080",
+        pathname: "/uploads/**",
+      },
+      {
+        protocol: "http",
+        hostname: "10.30.220.221",
+        port: "8080",
+        pathname: "/uploads/**",
+      },
+      {
+        protocol: "http",
+        hostname: "100.103.62.14",
+        port: "8080",
+        pathname: "/uploads/**",
       }
     ],
   }

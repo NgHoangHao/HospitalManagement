@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Bell,
@@ -10,6 +10,7 @@ import {
   User,
   ShieldCheck,
   LogOut,
+  Menu,
 } from 'lucide-react';
 import { DoctorProfile } from '@/features/doctor/types';
 import { resolveAvatarOrDefault } from '@/lib/avatar';
@@ -26,30 +27,68 @@ export interface DoctorHeaderAlert {
 interface DoctorHeaderProps {
   profile: DoctorProfile;
   alerts?: DoctorHeaderAlert[];
+  waitingCount?: number;
+  onMenuClick?: () => void;
 }
 
-export const DoctorHeader: React.FC<DoctorHeaderProps> = ({ profile, alerts = [] }) => {
+export const DoctorHeader: React.FC<DoctorHeaderProps> = ({
+  profile,
+  alerts = [],
+  waitingCount = 0,
+  onMenuClick,
+}) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
+  useEffect(() => {
+    if (!showNotifications && !showUserMenu) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setShowNotifications(false);
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [showNotifications, showUserMenu]);
+
   return (
-    <header className="h-16 border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between px-6">
-      {/* Left: Location & Quick Room Info */}
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
-          <MapPin className="w-3.5 h-3.5" />
-          <span>{profile.room || profile.department || 'Doctor Workspace'}</span>
+    <header
+      ref={headerRef}
+      className="h-14 sm:h-16 border-b border-border bg-card/90 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-6"
+    >
+      {/* Left: Mobile Menu Button + Location & Quick Room Info */}
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+        {onMenuClick && (
+          <button
+            type="button"
+            onClick={onMenuClick}
+            className="lg:hidden relative w-9 h-9 shrink-0 rounded-xl border border-border bg-background flex items-center justify-center text-foreground hover:bg-muted transition-colors"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="w-5 h-5" />
+            {waitingCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">
+                {waitingCount > 9 ? '9+' : waitingCount}
+              </span>
+            )}
+          </button>
+        )}
+        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20 text-[11px] sm:text-xs font-semibold text-primary min-w-0 max-w-[170px] sm:max-w-xs">
+          <MapPin className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{profile.room || profile.department || 'Doctor Workspace'}</span>
         </div>
-        <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground">
-          <Stethoscope className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>{profile.specialty || profile.department || 'General Practice'}</span>
+        <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+          <Stethoscope className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <span className="truncate">{profile.specialty || profile.department || 'General Practice'}</span>
         </div>
       </div>
 
       {/* Right: Actions, Notifications & Profile */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         {/* Notifications */}
         <div className="relative">
           <button
@@ -67,7 +106,7 @@ export const DoctorHeader: React.FC<DoctorHeaderProps> = ({ profile, alerts = []
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-card border border-border rounded-2xl shadow-xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-2 sm:w-80 bg-card border border-border rounded-2xl shadow-xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
                 <h4 className="font-semibold text-sm text-foreground">Clinical Alerts</h4>
                 <span className="text-[11px] text-muted-foreground font-medium">
@@ -112,7 +151,7 @@ export const DoctorHeader: React.FC<DoctorHeaderProps> = ({ profile, alerts = []
               setShowUserMenu(!showUserMenu);
               setShowNotifications(false);
             }}
-            className="flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl border border-border hover:bg-muted/60 transition-colors"
+            className="flex items-center gap-1.5 sm:gap-3 pl-1.5 pr-2 sm:pl-2 sm:pr-3 py-1.5 rounded-xl border border-border hover:bg-muted/60 transition-colors"
           >
             <img
               src={resolveAvatarOrDefault(profile.avatarUrl)}
