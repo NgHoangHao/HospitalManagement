@@ -48,6 +48,7 @@ export function useInvoiceQRPayment() {
         }
 
         // Refresh invoice metadata from backend so status and amount stay accurate.
+        let foundInMyInvoices = false;
         try {
           const pageRes = await billingService.getInvoicesPage({
             page: 1,
@@ -57,6 +58,7 @@ export function useInvoiceQRPayment() {
             (inv) => inv.invoiceId === invoiceId
           );
           if (active && found) {
+            foundInMyInvoices = true;
             setInvoiceInfo(found);
             if (found.status === "PAID") {
               setIsPaid(true);
@@ -85,7 +87,7 @@ export function useInvoiceQRPayment() {
 
         if (!active) return;
 
-        if (typeof window !== "undefined") {
+        if (foundInMyInvoices && typeof window !== "undefined") {
           const cachedQr = sessionStorage.getItem(`invoice_qr_${invoiceId}`);
           if (cachedQr) {
             if (active) {
@@ -102,10 +104,18 @@ export function useInvoiceQRPayment() {
         if (typeof window !== "undefined" && url) {
           sessionStorage.setItem(`invoice_qr_${invoiceId}`, url);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Failed to fetch invoice QR code:", err);
         if (active) {
-          setError("Could not load QR code for this invoice.");
+          if (err?.response?.status === 403) {
+            if (typeof window !== "undefined") {
+              sessionStorage.removeItem(`invoice_qr_${invoiceId}`);
+              sessionStorage.removeItem(`invoice_info_${invoiceId}`);
+            }
+            setError("You do not have permission to access this invoice.");
+          } else {
+            setError("Could not load QR code for this invoice.");
+          }
         }
       } finally {
         if (active) {
@@ -168,9 +178,13 @@ export function useInvoiceQRPayment() {
         sessionStorage.removeItem(`invoice_info_${invoiceId}`);
       }
       router.push("/patient/billing");
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to cancel invoice:", err);
-      alert("Failed to cancel the invoice. Please try again.");
+      if (err?.response?.status === 403) {
+        alert("You do not have permission to cancel this invoice.");
+      } else {
+        alert("Failed to cancel the invoice. Please try again.");
+      }
     } finally {
       setCancelling(false);
     }

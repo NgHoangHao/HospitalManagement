@@ -95,7 +95,7 @@ export default function DoctorMedicalRecordsPage() {
         </div>
       )}
 
-      <div className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-sm">
+      <div className="space-y-4 rounded-2xl sm:rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-border bg-muted p-1 text-xs font-medium">
             {STATUS_TABS.map((tab) => (
@@ -106,7 +106,7 @@ export default function DoctorMedicalRecordsPage() {
                   setPage(1);
                 }}
                 className={cn(
-                  "rounded-xl px-3.5 py-1.5 whitespace-nowrap transition-all",
+                  "rounded-xl px-3.5 py-1.5 whitespace-nowrap shrink-0 transition-all",
                   status === tab.value
                     ? "bg-background font-bold text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
@@ -117,8 +117,8 @@ export default function DoctorMedicalRecordsPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-[240px] flex-1">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:min-w-[240px]">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={search}
@@ -166,7 +166,7 @@ export default function DoctorMedicalRecordsPage() {
         ) : (
           <div className="overflow-hidden rounded-2xl border border-border">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border bg-muted/30 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="px-4 py-3">Record</th>

@@ -85,9 +85,9 @@ export default function DoctorPatientsPage() {
       )}
 
       {/* Grid: Patient List (Left 1 col) & EMR Details (Right 2 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Patient Directory List */}
-        <div className="lg:col-span-1 rounded-3xl bg-card border border-border p-5 shadow-sm space-y-4">
+        <div className="lg:col-span-1 rounded-2xl sm:rounded-3xl bg-card border border-border p-4 sm:p-5 shadow-sm space-y-4">
           <div className="relative">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -99,7 +99,7 @@ export default function DoctorPatientsPage() {
             />
           </div>
 
-          <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[280px] lg:max-h-[600px] overflow-y-auto pr-1">
             {isLoading && patients.length === 0 && (
               <div className="space-y-2">
                 {[0, 1, 2, 3].map((i) => (
@@ -146,7 +146,7 @@ export default function DoctorPatientsPage() {
         </div>
 
         {/* Selected Patient EMR Detailed View */}
-        <div className="lg:col-span-2 rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+        <div className="lg:col-span-2 rounded-2xl sm:rounded-3xl bg-card border border-border p-4 sm:p-6 shadow-sm space-y-5 sm:space-y-6">
           {selectedPatient ? (
             <>
               {/* Header Info */}

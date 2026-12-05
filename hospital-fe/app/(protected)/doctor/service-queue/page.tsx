@@ -111,11 +111,11 @@ export default function ServiceRoomQueuePage() {
             call the next patient from the top.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <select
             value={activeRoomId}
             onChange={(event) => setRoomId(event.target.value)}
-            className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-primary/20"
+            className="flex-1 sm:flex-none min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-primary/20"
           >
             {serviceRooms.length === 0 && <option value="">No service room</option>}
             {serviceRooms.map((room) => (

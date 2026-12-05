@@ -1,38 +1,46 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   Users,
   PhoneCall,
   Volume2,
   RefreshCw,
-  UserX,
   ArrowRight,
   ShieldAlert,
-  Clock,
-  CheckCircle2,
-  Filter,
   Search,
   Radio,
-  Share2,
 } from 'lucide-react';
-import { doctorQueueService } from '@/features/doctor/services/doctorQueueService';
-import { QueuePatient, QueuePriority, TicketStatus } from '@/features/doctor/types';
+import { doctorQueueService, toQueuePatient } from '@/features/doctor/services/doctorQueueService';
+import { useDoctorMe, useDoctorTodaySchedule } from '@/features/doctor/hooks/useDoctorData';
+import { resolveDoctorLocation } from '@/features/doctor/services/doctorApiService';
+import { QueuePatient } from '@/features/doctor/types';
 
 export default function DoctorQueuePage() {
+  const router = useRouter();
+  const { data: me } = useDoctorMe();
+  const { data: todaySchedules = [] } = useDoctorTodaySchedule();
   const [queue, setQueue] = useState<QueuePatient[]>([]);
+  const [queueRoomName, setQueueRoomName] = useState<string>('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCallMessage, setActiveCallMessage] = useState<string | null>(null);
   const [queueError, setQueueError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const location = useMemo(() => resolveDoctorLocation(todaySchedules), [todaySchedules]);
+  const roomLabel = me?.profile?.room || location.room || queueRoomName || 'Consultation Desk';
+
   // The queue is the appointment list of the logged-in doctor for today, ordered by queue number.
   const loadQueue = async () => {
     try {
-      const items = await doctorQueueService.getMyQueueForUi();
-      setQueue(items);
+      const rawItems = await doctorQueueService.getMyQueue();
+      const firstRoom = rawItems.find((item) => item.roomName)?.roomName ?? '';
+      if (firstRoom) setQueueRoomName(firstRoom);
+      setQueue(rawItems.map(toQueuePatient));
       setQueueError(null);
     } catch (error) {
       setQueueError(error instanceof Error ? error.message : 'Failed to load the queue');
@@ -50,26 +58,26 @@ export default function DoctorQueuePage() {
   }, []);
 
   const currentServing = queue.find((p) => p.status === 'in_consultation');
+  const nextWaiting = queue.find((p) => p.status === 'waiting');
+  const spotlightPatient = currentServing ?? nextWaiting ?? null;
 
   const handleCallPatient = (patient: QueuePatient) => {
-    setActiveCallMessage(`Now Calling Ticket ${patient.ticketNumber}: ${patient.patientName} to Room 302`);
+    setActiveCallMessage(`Now Calling Ticket ${patient.ticketNumber}: ${patient.patientName} to ${roomLabel}`);
+    toast.success(`Calling ${patient.patientName} (${patient.ticketNumber}) to ${roomLabel}`);
+    router.push(`/doctor/consultation/${patient.ticketId}`);
   };
 
   const handleRecall = () => {
-    if (currentServing) {
-      setActiveCallMessage(`Re-announcing Ticket ${currentServing.ticketNumber}: ${currentServing.patientName} to Room 302`);
+    if (spotlightPatient) {
+      const msg = `Re-announcing Ticket ${spotlightPatient.ticketNumber}: ${spotlightPatient.patientName} to ${roomLabel}`;
+      setActiveCallMessage(msg);
+      toast.info(msg);
     }
   };
 
-  const handleMarkAbsent = (ticketId: string) => {
-    void ticketId;
-    setActiveCallMessage(`Ticket marked as absent.`);
-  };
-
   const handleNextInLine = () => {
-    const next = queue.find((p) => p.status === 'waiting');
-    if (next) {
-      setActiveCallMessage(`Now Calling Ticket ${next.ticketNumber}: ${next.patientName} to Room 302`);
+    if (nextWaiting) {
+      handleCallPatient(nextWaiting);
     }
   };
 
@@ -92,7 +100,7 @@ export default function DoctorQueuePage() {
             Live Queue Controller
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Real-time patient triage, room calling, and queue flow management for Room 302.
+            Real-time patient triage, room calling, and queue flow management for {roomLabel}.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -105,7 +113,8 @@ export default function DoctorQueuePage() {
           </button>
           <button
             onClick={handleNextInLine}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm shadow-md shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
+            disabled={!nextWaiting}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm shadow-md shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <PhoneCall className="w-4 h-4" />
             <span>Call Next</span>
@@ -113,51 +122,51 @@ export default function DoctorQueuePage() {
         </div>
       </div>
 
-      {/* LED Room Display Simulator */}
-      <div className="rounded-3xl bg-slate-950 text-white p-6 sm:p-8 border border-slate-800 shadow-2xl relative overflow-hidden">
+      {/* LED Room Display */}
+      <div className="rounded-2xl sm:rounded-3xl bg-slate-950 text-white p-4 sm:p-8 border border-slate-800 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 p-6 opacity-10 pointer-events-none">
-          <Radio className="w-48 h-48 text-emerald-500" />
+          <Radio className="w-32 sm:w-48 h-32 sm:h-48 text-emerald-500" />
         </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <div>
-            <div className="flex items-center gap-2 text-xs font-mono tracking-widest text-emerald-400 uppercase mb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping inline-block" />
-              CLINICAL ROOM 302 • LIVE CALLING SCREEN
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono tracking-widest text-emerald-400 uppercase mb-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping inline-block shrink-0" />
+              <span className="truncate">{roomLabel.toUpperCase()} • {currentServing ? 'NOW CONSULTING' : 'NEXT IN QUEUE'}</span>
             </div>
 
-            {currentServing ? (
+            {spotlightPatient ? (
               <div className="space-y-1">
-                <div className="text-4xl sm:text-6xl font-black font-mono tracking-wider text-amber-400">
-                  {currentServing.ticketNumber}
+                <div className="text-3xl sm:text-6xl font-black font-mono tracking-wider text-amber-400">
+                  {spotlightPatient.ticketNumber}
                 </div>
-                <div className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
-                  <span>{currentServing.patientName}</span>
-                  <span className="text-xs font-normal text-slate-400">({currentServing.patientGender}, {currentServing.patientAge} yrs)</span>
+                <div className="text-base sm:text-xl font-bold text-slate-100 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span>{spotlightPatient.patientName}</span>
+                  <span className="text-xs font-normal text-slate-400">({spotlightPatient.patientGender}, {spotlightPatient.patientAge} yrs)</span>
                 </div>
               </div>
             ) : (
-              <div className="text-2xl font-bold text-slate-400 font-mono py-2">
+              <div className="text-lg sm:text-2xl font-bold text-slate-400 font-mono py-2">
                 -- WAITING FOR NEXT PATIENT --
               </div>
             )}
           </div>
 
           {/* LED Controls */}
-          {currentServing && (
-            <div className="flex flex-wrap items-center gap-3">
+          {spotlightPatient && (
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
               <button
                 onClick={handleRecall}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors"
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors"
               >
                 <Volume2 className="w-4 h-4 text-amber-400" />
-                <span>Repeat Call (Chime)</span>
+                <span>Announce Ticket</span>
               </button>
               <Link
-                href={`/doctor/consultation/${currentServing.ticketId}`}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-900/40 transition-all"
+                href={`/doctor/consultation/${spotlightPatient.ticketId}`}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-900/40 transition-all"
               >
-                <span>Enter Clinical Desk</span>
+                <span>{currentServing ? 'Continue Clinical Desk' : 'Start Consultation'}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -173,14 +182,14 @@ export default function DoctorQueuePage() {
       </div>
 
       {/* Queue Management Card */}
-      <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+      <div className="rounded-2xl sm:rounded-3xl bg-card border border-border p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-6">
         {/* Search & Filter Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           {/* Priority Tabs */}
           <div className="flex items-center gap-1.5 p-1 bg-muted rounded-2xl border border-border overflow-x-auto text-xs font-medium">
             <button
               onClick={() => setFilterPriority('all')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
                 filterPriority === 'all' ? 'bg-background text-foreground shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -188,7 +197,7 @@ export default function DoctorQueuePage() {
             </button>
             <button
               onClick={() => setFilterPriority('emergency')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
                 filterPriority === 'emergency' ? 'bg-rose-500 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -196,7 +205,7 @@ export default function DoctorQueuePage() {
             </button>
             <button
               onClick={() => setFilterPriority('priority')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
                 filterPriority === 'priority' ? 'bg-amber-500 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -204,7 +213,7 @@ export default function DoctorQueuePage() {
             </button>
             <button
               onClick={() => setFilterPriority('scheduled')}
-              className={`px-3.5 py-1.5 rounded-xl transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
                 filterPriority === 'scheduled' ? 'bg-blue-500 text-white shadow-sm font-bold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -213,7 +222,7 @@ export default function DoctorQueuePage() {
           </div>
 
           {/* Search bar */}
-          <div className="relative min-w-[240px]">
+          <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -241,8 +250,8 @@ export default function DoctorQueuePage() {
         )}
 
         {/* Patients Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[680px] text-left text-xs">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
                 <th className="pb-3 font-semibold">Ticket #</th>
@@ -357,34 +366,26 @@ export default function DoctorQueuePage() {
                             className="px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-sm transition-all flex items-center gap-1.5"
                           >
                             <PhoneCall className="w-3.5 h-3.5" />
-                            <span>Call</span>
+                            <span>Call &amp; Examine</span>
                           </button>
                         )}
-                        {(patient.status === 'waiting' || patient.status === 'in_consultation') && (
+                        {patient.status === 'in_consultation' && (
                           <Link
                             href={`/doctor/consultation/${patient.ticketId}`}
                             className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-sm transition-all flex items-center gap-1.5"
                           >
-                            <span>{patient.status === 'waiting' ? 'Open' : 'Open Desk'}</span>
+                            <span>Continue Desk</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </Link>
                         )}
                         {patient.recordCode && (
-                          <span
-                            title="A medical record already exists for this visit"
-                            className="px-2 py-1 rounded-lg bg-teal-500/10 text-teal-700 border border-teal-500/30 text-[10px] font-bold"
+                          <Link
+                            href={patient.medicalRecordId ? `/doctor/medical-records/${patient.medicalRecordId}` : '/doctor/medical-records'}
+                            title="Open medical record for this visit"
+                            className="px-2 py-1 rounded-lg bg-teal-500/10 text-teal-700 border border-teal-500/30 text-[10px] font-bold hover:bg-teal-500/20"
                           >
                             {patient.recordCode}
-                          </span>
-                        )}
-                        {patient.status === 'waiting' && (
-                          <button
-                            onClick={() => handleMarkAbsent(patient.ticketId)}
-                            className="p-1.5 rounded-xl border border-border text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
-                            title="Mark Absent"
-                          >
-                            <UserX className="w-3.5 h-3.5" />
-                          </button>
+                          </Link>
                         )}
                       </div>
                     </td>

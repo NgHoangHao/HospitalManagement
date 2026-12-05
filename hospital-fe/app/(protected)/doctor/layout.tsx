@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { DoctorSidebar } from "@/doctor/components/layout/DoctorSidebar";
 import { DoctorHeader, DoctorHeaderAlert } from "@/doctor/components/layout/DoctorHeader";
 import { DoctorStatus } from "@/features/doctor/types";
@@ -21,6 +21,7 @@ export default function DoctorLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: me, isLoading } = useDoctorMe();
   const { data: status = "on_duty" } = useDoctorStatus();
   const { data: queue = [] } = useDoctorQueue();
@@ -85,17 +86,24 @@ export default function DoctorLayout({
   return (
     <RoleGuard allowedRoles={[Role.DOCTOR]}>
       <div className="min-h-screen bg-background text-foreground flex antialiased">
-        {/* Sidebar Navigation */}
+        {/* Sidebar Navigation (Desktop fixed rail + Mobile slide-over drawer) */}
         <DoctorSidebar
           status={status}
           onStatusChange={handleStatusChange}
           waitingCount={waitingCount}
+          mobileOpen={mobileMenuOpen}
+          onMobileClose={() => setMobileMenuOpen(false)}
         />
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          <DoctorHeader profile={profile} alerts={alerts} />
-          <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto overflow-y-auto">
+          <DoctorHeader
+            profile={profile}
+            alerts={alerts}
+            waitingCount={waitingCount}
+            onMenuClick={() => setMobileMenuOpen(true)}
+          />
+          <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto overflow-y-auto overflow-x-hidden">
             {children}
           </main>
         </div>

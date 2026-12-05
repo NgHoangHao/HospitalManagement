@@ -115,15 +115,15 @@ export default function DoctorAppointmentsPage() {
       </div>
 
       {/* Main List Card */}
-      <div className="rounded-3xl bg-card border border-border p-6 shadow-sm space-y-6">
+      <div className="rounded-2xl sm:rounded-3xl bg-card border border-border p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-6">
         {/* Filter Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-1.5 p-1 bg-muted rounded-2xl border border-border overflow-x-auto text-xs font-medium">
             {STATUS_TABS.map((st) => (
               <button
                 key={st.value}
                 onClick={() => setFilterStatus(st.value)}
-                className={`px-3.5 py-1.5 rounded-xl transition-all ${
+                className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
                   filterStatus === st.value
                     ? 'bg-background text-foreground shadow-sm font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -134,7 +134,7 @@ export default function DoctorAppointmentsPage() {
             ))}
           </div>
 
-          <div className="relative min-w-[240px]">
+          <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -209,7 +209,7 @@ export default function DoctorAppointmentsPage() {
                 </div>
 
                 {/* Status & Actions */}
-                <div className="flex items-center gap-3 self-end md:self-center">
+                <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 w-full md:w-auto">
                   {statusBadge(apt.status)}
                   {apt.status === 'BOOKED' && (
                     <Link

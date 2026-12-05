@@ -230,6 +230,14 @@ public class InvoiceQueryService {
     public InvoiceDetailViewResponse cancel(UUID invoiceId, String reason) {
         Invoice invoice = invoiceRepository.findDetailById(invoiceId)
                 .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
+        if (accessService.hasAuthority(com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService.PATIENT_AUTHORITY)
+                && !accessService.hasAuthority("ROLE_CASHIER")
+                && !accessService.isAdmin()) {
+            UUID ownerId = invoice.getPatient() != null ? invoice.getPatient().getUserId() : null;
+            if (!accessService.currentUserId().equals(ownerId)) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new AppException(ErrorCode.INVOICE_ALREADY_CANCELLED);
         }

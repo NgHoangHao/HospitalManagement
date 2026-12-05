@@ -63,8 +63,16 @@ public class AppointmentController {
     }
 
     @GetMapping("/{slotId}")
-    public ApiResponse<AppointmentDetailResponse> getAppointmentByID(@PathVariable("slotId") String slotId) {
-        AppointmentDetailResponse response = appointmentService.getAppointmentBySlotId(slotId);
+    @PreAuthorize("hasAnyRole('PATIENT','DOCTOR','ADMIN','CASHIER','DEPARTMENT_MANAGER')")
+    public ApiResponse<AppointmentDetailResponse> getAppointmentByID(
+            @PathVariable("slotId") String slotId,
+            @AuthenticationPrincipal Jwt jwt,
+            org.springframework.security.core.Authentication authentication
+    ) {
+        UUID callerId = jwt != null && jwt.getClaimAsString("userId") != null
+                ? UUID.fromString(jwt.getClaimAsString("userId"))
+                : null;
+        AppointmentDetailResponse response = appointmentService.getAppointmentBySlotId(slotId, callerId, !isStaff(authentication));
         return ApiResponse.success(200, "Get appointment successfully", response);
     }
 
@@ -127,6 +135,7 @@ public class AppointmentController {
     }
 
     @PostMapping("/page")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','CASHIER','DEPARTMENT_MANAGER')")
     public ApiResponse<PageResponse<AppointmentResponse>> getListAppointment(
             @RequestBody PageRequest request
     ) {
@@ -146,11 +155,29 @@ public class AppointmentController {
     }
 
     @GetMapping("/detail/{id}")
+    @PreAuthorize("hasAnyRole('PATIENT','DOCTOR','ADMIN','CASHIER','DEPARTMENT_MANAGER')")
     public ApiResponse<AppointmentDetailResponse> getAppointmentDetailById(
-            @PathVariable("id") UUID id
+            @PathVariable("id") UUID id,
+            @AuthenticationPrincipal Jwt jwt,
+            org.springframework.security.core.Authentication authentication
     ) {
-        AppointmentDetailResponse response = appointmentService.getAppointmentById(id);
+        UUID callerId = jwt != null && jwt.getClaimAsString("userId") != null
+                ? UUID.fromString(jwt.getClaimAsString("userId"))
+                : null;
+        AppointmentDetailResponse response = appointmentService.getAppointmentById(id, callerId, !isStaff(authentication));
         return ApiResponse.success(200, "Get appointment detail successfully", response);
+    }
+
+    private boolean isStaff(org.springframework.security.core.Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .anyMatch(auth -> "ROLE_ADMIN".equals(auth)
+                        || "ROLE_DOCTOR".equals(auth)
+                        || "ROLE_CASHIER".equals(auth)
+                        || "ROLE_DEPARTMENT_MANAGER".equals(auth));
     }
 
     /**

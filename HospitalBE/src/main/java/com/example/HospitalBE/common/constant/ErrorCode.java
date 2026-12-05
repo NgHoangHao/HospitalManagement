@@ -81,6 +81,8 @@ public enum ErrorCode {
     DEPARTMENT_MANAGER_HAS_NO_DEPARTMENT(HttpStatus.FORBIDDEN, "Department manager is not assigned to any department"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "Access Denied"),
     EMAIL_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "User email is existed"),
+    PHONE_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Phone number already exists"),
+    CITIZEN_ID_ALREADY_EXISTED(HttpStatus.BAD_REQUEST, "Citizen ID already exists"),
 
     // Import
     AVATAR_LOAD_FAILED(HttpStatus.BAD_REQUEST, "Failed to load avatar"),

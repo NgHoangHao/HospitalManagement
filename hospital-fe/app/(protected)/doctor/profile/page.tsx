@@ -106,9 +106,9 @@ export default function DoctorProfilePage() {
       )}
 
       {/* Main Profile Form */}
-      <form onSubmit={handleSave} className="rounded-3xl bg-card border border-border p-6 sm:p-8 shadow-sm space-y-6">
+      <form onSubmit={handleSave} className="rounded-2xl sm:rounded-3xl bg-card border border-border p-4 sm:p-8 shadow-sm space-y-5 sm:space-y-6">
         {/* Avatar & License Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-6 pb-6 border-b border-border">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 pb-5 sm:pb-6 border-b border-border">
           {profile?.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -123,7 +123,7 @@ export default function DoctorProfilePage() {
           )}
 
           <div className="space-y-1 flex-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold text-foreground">
                 {isLoading ? 'Loading...' : profile?.name || 'Doctor'}
               </h2>
@@ -246,7 +246,7 @@ export default function DoctorProfilePage() {
           <button
             type="submit"
             disabled={saving || isLoading}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{saving ? 'Saving...' : 'Save Profile Changes'}</span>

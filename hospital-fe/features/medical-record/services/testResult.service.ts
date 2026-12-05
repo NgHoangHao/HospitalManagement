@@ -58,7 +58,30 @@ export const testResultService = {
 
   async create(payload: TestResultCreatePayload): Promise<TestResult> {
     try {
-      const res = await api.post<ApiResponse<TestResult>>("/test-results", payload);
+      if (payload.image) {
+        const formData = new FormData();
+        formData.append("medicalRecordId", payload.medicalRecordId);
+        formData.append("testName", payload.testName);
+        if (payload.testType) {
+          formData.append("testType", payload.testType);
+        }
+        if (payload.testDate) {
+          formData.append("testDate", payload.testDate);
+        }
+        if (payload.interpretation) {
+          formData.append("interpretation", payload.interpretation);
+        }
+        formData.append("items", JSON.stringify(payload.items));
+        formData.append("image", payload.image);
+
+        const res = await api.post<ApiResponse<TestResult>>("/test-results", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        return res.data.data;
+      }
+
+      const { image: _ignored, ...jsonPayload } = payload;
+      const res = await api.post<ApiResponse<TestResult>>("/test-results", jsonPayload);
       return res.data.data;
     } catch (error) {
       throw new Error(extractApiError(error, "Failed to create the test result"));

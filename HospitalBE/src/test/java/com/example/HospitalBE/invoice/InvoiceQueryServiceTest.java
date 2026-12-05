@@ -262,6 +262,30 @@ class InvoiceQueryServiceTest {
                     () -> invoiceQueryService.cancel(INVOICE_ID, "x"));
             assertEquals(ErrorCode.INVOICE_ALREADY_PAID, ex.getErrorCode());
         }
+
+        @Test
+        void cancelRejectsAnotherPatientsInvoice() {
+            when(accessService.hasAuthority("ROLE_PATIENT")).thenReturn(true);
+            when(accessService.hasAuthority("ROLE_CASHIER")).thenReturn(false);
+            when(accessService.isAdmin()).thenReturn(false);
+            when(accessService.currentUserId()).thenReturn(UUID.randomUUID());
+
+            AppException ex = assertThrows(AppException.class,
+                    () -> invoiceQueryService.cancel(INVOICE_ID, "IDOR attempt"));
+            assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
+            verify(invoiceRepository, never()).save(any());
+        }
+
+        @Test
+        void cancelAllowsOwningPatient() {
+            when(accessService.hasAuthority("ROLE_PATIENT")).thenReturn(true);
+            when(accessService.hasAuthority("ROLE_CASHIER")).thenReturn(false);
+            when(accessService.isAdmin()).thenReturn(false);
+            when(accessService.currentUserId()).thenReturn(PATIENT_ID);
+
+            InvoiceDetailViewResponse result = invoiceQueryService.cancel(INVOICE_ID, "Changed mind");
+            assertEquals(InvoiceStatus.CANCELLED, result.getStatus());
+        }
     }
 
     // ================================================================== PAYMENT

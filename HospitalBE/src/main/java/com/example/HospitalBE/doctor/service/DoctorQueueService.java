@@ -9,6 +9,7 @@ import com.example.HospitalBE.doctor.dto.response.DoctorQueueItemResponse;
 import com.example.HospitalBE.doctor.enums.DoctorStatus;
 import com.example.HospitalBE.doctor.repository.DoctorQueueRepository;
 import com.example.HospitalBE.doctor.repository.DoctorRepository;
+import com.example.HospitalBE.medicalrecord.enums.MedicalRecordStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -263,7 +264,9 @@ public class DoctorQueueService {
     }
 
     private DoctorQueueItemResponse toItem(Appointment appointment) {
-        var record = appointment.getMedicalRecord();
+        var rawRecord = appointment.getMedicalRecord();
+        var record = (rawRecord != null && rawRecord.getStatus() != MedicalRecordStatus.CANCELLED)
+                ? rawRecord : null;
         var patient = appointment.getPatient();
         var user = patient != null ? patient.getUser() : null;
         var schedule = appointment.getSchedule();

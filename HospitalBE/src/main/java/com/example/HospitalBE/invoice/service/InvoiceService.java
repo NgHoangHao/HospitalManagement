@@ -13,6 +13,7 @@ import com.example.HospitalBE.invoice.entity.InvoiceDetail;
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
 import com.example.HospitalBE.invoice.mapper.InvoiceMapper;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
+import com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.utils.QRCodeService;
@@ -44,6 +45,7 @@ public class InvoiceService {
     private final InvoiceServiceSupport invoiceServiceSupport;
     private final InvoiceMapper invoiceMapper;
     private final QRCodeService qrCodeService;
+    private final MedicalRecordAccessService accessService;
 
     /**
      * Creates the invoice for a signed visit. Services were already recorded on the
@@ -147,6 +149,14 @@ public class InvoiceService {
     public String generateInvoiceQRCode(UUID invoiceId) {
         Invoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
+        if (accessService.hasAuthority(MedicalRecordAccessService.PATIENT_AUTHORITY)
+                && !accessService.hasAuthority("ROLE_CASHIER")
+                && !accessService.isAdmin()) {
+            UUID ownerId = invoice.getPatient() != null ? invoice.getPatient().getUserId() : null;
+            if (!accessService.currentUserId().equals(ownerId)) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
         BigDecimal baseAmount = invoice.getGrandTotal() != null
                 ? invoice.getGrandTotal()
                 : invoice.getTotalAmount();
