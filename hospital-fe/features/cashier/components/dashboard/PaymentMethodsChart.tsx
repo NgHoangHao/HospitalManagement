@@ -23,7 +23,12 @@ export function PaymentMethodsChart({
                 Payment Methods
             </h2>
 
-            <div className="flex flex-col items-center">
+            {data.length === 0 ? (
+                <div className="flex h-[220px] items-center justify-center text-sm text-gray-400">
+                    No successful payments yet
+                </div>
+            ) : (
+                <div className="flex flex-col items-center">
                 <div className="h-[180px] w-full relative mb-4">
                     <ResponsiveContainer
                         width="100%"
@@ -95,6 +100,7 @@ export function PaymentMethodsChart({
                     ))}
                 </div>
             </div>
+            )}
         </div>
     );
 }

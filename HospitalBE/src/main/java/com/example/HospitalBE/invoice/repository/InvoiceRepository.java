@@ -2,6 +2,7 @@ package com.example.HospitalBE.invoice.repository;
 
 import com.example.HospitalBE.invoice.entity.Invoice;
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -96,4 +97,25 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>,
           AND p.status = com.example.HospitalBE.payment.enums.PaymentStatus.SUCCESS
     """)
     java.math.BigDecimal sumSuccessfulPaymentsForInvoice(@Param("invoiceId") UUID invoiceId);
+
+    @Query("""
+        SELECT p.createdAt, p.amount
+        FROM Payment p
+        WHERE p.status = com.example.HospitalBE.payment.enums.PaymentStatus.SUCCESS
+          AND p.createdAt >= :from
+          AND p.createdAt < :to
+        ORDER BY p.createdAt ASC
+    """)
+    List<Object[]> findSuccessfulPaymentsBetween(@Param("from") LocalDateTime from,
+                                                 @Param("to") LocalDateTime to);
+
+    @Query("""
+        SELECT d.service.serviceId, d.service.serviceName, SUM(d.quantity), COALESCE(SUM(d.lineTotal), 0)
+        FROM InvoiceDetail d
+        WHERE d.invoice.status <> com.example.HospitalBE.invoice.enums.InvoiceStatus.CANCELLED
+          AND d.invoice.status <> com.example.HospitalBE.invoice.enums.InvoiceStatus.REFUNDED
+        GROUP BY d.service.serviceId, d.service.serviceName
+        ORDER BY COALESCE(SUM(d.lineTotal), 0) DESC
+    """)
+    List<Object[]> aggregateTrendingServices(Pageable pageable);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Search, Bell, Settings, User, ChevronDown, LogOut, Menu } from "lucide-react";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useLogout } from "@/features/auth/hooks/useAuth";
@@ -20,6 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { resolveAvatar } from "@/lib/avatar";
 
 export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -132,7 +134,13 @@ export function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-border" />
-                  <DropdownMenuItem className="focus:bg-muted focus:text-foreground">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setMenuOpen(false);
+                      router.push("/cashier/profile");
+                    }}
+                    className="focus:bg-muted focus:text-foreground cursor-pointer"
+                  >
                     <User
                       className="mr-2 h-4 w-4 text-primary"
                       aria-hidden="true"

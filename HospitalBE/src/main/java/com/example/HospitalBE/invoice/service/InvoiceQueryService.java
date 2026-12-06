@@ -173,7 +173,7 @@ public class InvoiceQueryService {
                 today.atStartOfDay(), today.plusDays(1).atStartOfDay()));
 
         for (Object[] row : invoiceRepository.aggregatePaymentsByMethod()) {
-            if (row[0] == null) {
+            if (row[0] == null || !PaymentStatus.SUCCESS.name().equals(String.valueOf(row[1]))) {
                 continue;
             }
             InvoiceStatsResponse.PaymentMethodBreakdown breakdown =
@@ -183,9 +183,41 @@ public class InvoiceQueryService {
             breakdown.setCount(((Number) row[2]).longValue());
             breakdown.setAmount(toBigDecimal(row[3]));
             stats.getPaymentMethods().add(breakdown);
-            if (PaymentStatus.SUCCESS.name().equals(String.valueOf(row[1]))) {
-                stats.getPaymentMethods().get(stats.getPaymentMethods().size() - 1);
+        }
+
+        // Last 7 days daily collections (inclusive of today)
+        LocalDate weekStart = today.minusDays(6);
+        Map<LocalDate, BigDecimal> dailyMap = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < 7; i++) {
+            dailyMap.put(weekStart.plusDays(i), BigDecimal.ZERO);
+        }
+        for (Object[] row : invoiceRepository.findSuccessfulPaymentsBetween(
+                weekStart.atStartOfDay(), today.plusDays(1).atStartOfDay())) {
+            if (row[0] instanceof LocalDateTime paidAt) {
+                LocalDate day = paidAt.toLocalDate();
+                if (dailyMap.containsKey(day)) {
+                    dailyMap.put(day, dailyMap.get(day).add(toBigDecimal(row[1])));
+                }
             }
+        }
+        for (Map.Entry<LocalDate, BigDecimal> entry : dailyMap.entrySet()) {
+            InvoiceStatsResponse.DailyCollectionPoint point =
+                    new InvoiceStatsResponse.DailyCollectionPoint();
+            point.setDate(entry.getKey().toString());
+            point.setAmount(entry.getValue());
+            stats.getDailyCollections().add(point);
+        }
+
+        // Top 5 services by revenue
+        for (Object[] row : invoiceRepository.aggregateTrendingServices(
+                org.springframework.data.domain.PageRequest.of(0, 5))) {
+            InvoiceStatsResponse.TrendingServiceItem item =
+                    new InvoiceStatsResponse.TrendingServiceItem();
+            item.setServiceId((UUID) row[0]);
+            item.setServiceName(row[1] != null ? String.valueOf(row[1]) : "Unknown service");
+            item.setCount(row[2] != null ? ((Number) row[2]).longValue() : 0L);
+            item.setRevenue(toBigDecimal(row[3]));
+            stats.getTrendingServices().add(item);
         }
 
         return stats;
