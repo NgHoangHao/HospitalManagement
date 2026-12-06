@@ -1,33 +1,33 @@
 'use client';
 
+import Link from 'next/link';
 import {
-    BarChart2,
     CreditCard,
     Eye,
+    FilePlus2,
     FileText,
-    RotateCcw,
 } from 'lucide-react';
 
 const actions = [
     {
-        label: 'Generate Invoice',
+        label: 'Create Invoice',
+        href: '/cashier/invoice-management/create',
+        icon: FilePlus2,
+    },
+    {
+        label: 'All Invoices',
+        href: '/cashier/invoice-management',
         icon: FileText,
     },
     {
-        label: 'Receive Payment',
+        label: 'Awaiting Cash',
+        href: '/cashier/invoice-management?status=AWAITING_CASH',
         icon: CreditCard,
     },
     {
-        label: 'Refund Payment',
-        icon: RotateCcw,
-    },
-    {
-        label: 'Check Outstanding',
+        label: 'Pending Invoices',
+        href: '/cashier/invoice-management?status=PENDING',
         icon: Eye,
-    },
-    {
-        label: 'End of Day Report',
-        icon: BarChart2,
     },
 ];
 
@@ -39,18 +39,19 @@ export function DashboardQuickActions() {
                     const Icon = action.icon;
 
                     return (
-                        <button
+                        <Link
                             key={action.label}
+                            href={action.href}
                             className="flex flex-col items-center gap-3 group flex-1 min-w-[120px]"
                         >
                             <div className="w-12 h-12 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center group-hover:bg-teal-100 transition-colors">
-                                <Icon className="w-5 h-5" />
+                                <Icon className="w-5 h-5" aria-hidden="true" />
                             </div>
 
                             <span className="text-sm font-medium text-gray-600 group-hover:text-teal-600 text-center">
                                 {action.label}
                             </span>
-                        </button>
+                        </Link>
                     );
                 })}
             </div>

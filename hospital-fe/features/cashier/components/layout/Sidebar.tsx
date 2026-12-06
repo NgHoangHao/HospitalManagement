@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Calendar,
-  Users,
   LogOut,
   Star,
 } from "lucide-react";
@@ -17,7 +16,6 @@ import Image from "next/image";
 const navigation = [
   { name: "Dashboard", href: "/cashier", icon: LayoutDashboard },
   { name: "Invoice-List", href: "/cashier/invoice-management", icon: Calendar },
-  { name: "Patients", href: "/cashier/patient-management", icon: Users },
 ];
 
 interface SidebarProps {

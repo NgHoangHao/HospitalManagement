@@ -99,6 +99,16 @@ export interface InvoiceStatsDTO {
         count: number;
         amount: number;
     }[];
+    dailyCollections?: {
+        date: string;
+        amount: number;
+    }[];
+    trendingServices?: {
+        serviceId: string;
+        serviceName: string;
+        count: number;
+        revenue: number;
+    }[];
 }
 
 export const SERVER_STATUS_LABEL: Record<ServerInvoiceStatus, InvoiceStatus> = {

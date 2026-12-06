@@ -25,6 +25,8 @@ public class InvoiceStatsResponse {
     private BigDecimal collectedToday = BigDecimal.ZERO;
 
     private List<PaymentMethodBreakdown> paymentMethods = new ArrayList<>();
+    private List<DailyCollectionPoint> dailyCollections = new ArrayList<>();
+    private List<TrendingServiceItem> trendingServices = new ArrayList<>();
 
     @Data
     public static class PaymentMethodBreakdown {
@@ -32,5 +34,19 @@ public class InvoiceStatsResponse {
         private long count;
         private BigDecimal amount;
         private InvoiceStatus status;
+    }
+
+    @Data
+    public static class DailyCollectionPoint {
+        private String date;
+        private BigDecimal amount = BigDecimal.ZERO;
+    }
+
+    @Data
+    public static class TrendingServiceItem {
+        private java.util.UUID serviceId;
+        private String serviceName;
+        private long count;
+        private BigDecimal revenue = BigDecimal.ZERO;
     }
 }

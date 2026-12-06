@@ -1,3 +1,5 @@
+import type { InvoiceStatus } from '@/features/cashier/types/invoice';
+
 export interface DashboardStat {
     title: string;
     value: string;
@@ -17,13 +19,11 @@ export interface PaymentMethod {
     color: string;
 }
 
-export type InvoiceStatus =
-    | 'Paid'
-    | 'Pending'
-    | 'Overdue';
+export type { InvoiceStatus };
 
 export interface RecentInvoice {
     id: string;
+    code: string;
     patient: string;
     amount: string;
     status: InvoiceStatus;

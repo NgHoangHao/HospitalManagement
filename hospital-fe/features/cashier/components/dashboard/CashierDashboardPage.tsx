@@ -1,6 +1,7 @@
 "use client";
 
 import { useDashboard } from "@/features/cashier/hooks/useDashboard";
+import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { CashierPageShell } from "@/features/cashier/components/layout/CashierPageShell";
 import { DashboardStats } from "@/features/cashier/components/dashboard/DashboardStats";
 import { CollectionOverviewChart } from "@/features/cashier/components/dashboard/CollectionOverviewChart";
@@ -9,8 +10,18 @@ import { RecentInvoicesTable } from "@/features/cashier/components/dashboard/Rec
 import { TrendingServicesTable } from "@/features/cashier/components/dashboard/TrendingServicesTable";
 import { DashboardQuickActions } from "@/features/cashier/components/dashboard/DashboardQuickActions";
 
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 export function CashierDashboardPage() {
   const { data, loading } = useDashboard();
+  const { data: currentUser } = useCurrentUser();
+  const displayName =
+    currentUser?.data?.fullName?.trim().split(" ").slice(-1)[0] || "Cashier";
 
   return (
     <CashierPageShell>
@@ -22,17 +33,21 @@ export function CashierDashboardPage() {
         <>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">
-              Good morning, Sarah 👋
+              {getGreeting()}, {displayName}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Here&apos;s what&apos;s happening today
+              Here&apos;s what&apos;s happening with billing &amp; payments today
             </p>
           </div>
 
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
-            Collection chart and trending services are sample data: no endpoint
-            exists for them yet.
-          </div>
+          {data.error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800"
+            >
+              {data.error}
+            </div>
+          )}
 
           <DashboardStats stats={data.stats} />
 

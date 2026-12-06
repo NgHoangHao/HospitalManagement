@@ -1,13 +1,11 @@
-import {
-    collectionData,
-    recentInvoices,
-    trendingServices,
-} from '@/features/cashier/data/mock/dashboard';
 import { invoiceService } from '@/features/cashier/services/invoice.service';
 import { formatCurrency } from '@/features/cashier/types/invoice';
 import {
+    CollectionData,
     DashboardStat,
     PaymentMethod,
+    RecentInvoice,
+    TrendingService,
 } from '@/features/cashier/types/dashboard';
 
 const METHOD_COLORS: Record<string, string> = {
@@ -16,21 +14,37 @@ const METHOD_COLORS: Record<string, string> = {
     CREDIT_CARD: '#f59e0b',
 };
 
+const METHOD_LABELS: Record<string, string> = {
+    CASH: 'Cash',
+    BANK_TRANSFER: 'Bank Transfer',
+    CREDIT_CARD: 'Credit Card',
+};
+
+function formatDayLabel(isoDate: string): string {
+    const date = new Date(`${isoDate}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return isoDate;
+    return date.toLocaleDateString('en-US', { weekday: 'short' });
+}
+
 /**
- * Cashier dashboard.
- *
- * Stats and the payment-method split come from GET /invoices/stats. The daily collection
- * chart and the trending-services table have no endpoint yet, so those two widgets stay
- * on sample data and are labelled as such in the UI.
+ * Cashier dashboard service — backed 100% by real BE endpoints:
+ * - GET /api/v1/invoices/stats (KPIs, payment methods, 7-day collection, trending services)
+ * - POST /api/v1/invoices/page (latest 5 invoices)
  */
 export const dashboardService = {
     async getDashboardData() {
         let stats: DashboardStat[] = [];
+        let collectionData: CollectionData[] = [];
         let paymentMethodsData: PaymentMethod[] = [];
+        let recentInvoices: RecentInvoice[] = [];
+        let trendingServices: TrendingService[] = [];
         let error: string | null = null;
 
         try {
-            const api = await invoiceService.getStats();
+            const [api, recentPage] = await Promise.all([
+                invoiceService.getStats(),
+                invoiceService.getPage({ page: 1, size: 5 }),
+            ]);
 
             stats = [
                 {
@@ -59,15 +73,43 @@ export const dashboardService = {
                 },
             ];
 
-            const totalPaid = api.paymentMethods.reduce((sum, row) => sum + (row.amount ?? 0), 0);
+            collectionData = (api.dailyCollections ?? []).map((point) => ({
+                name: formatDayLabel(point.date),
+                value: Number(point.amount ?? 0),
+            }));
+
+            const totalPaid = api.paymentMethods.reduce(
+                (sum, row) => sum + Number(row.amount ?? 0),
+                0
+            );
             paymentMethodsData = api.paymentMethods.map((row) => ({
-                name: row.paymentMethod,
-                value: totalPaid > 0 ? Math.round(((row.amount ?? 0) / totalPaid) * 100) : 0,
+                name: METHOD_LABELS[row.paymentMethod] ?? row.paymentMethod,
+                value:
+                    totalPaid > 0
+                        ? Math.round((Number(row.amount ?? 0) / totalPaid) * 100)
+                        : 0,
                 amount: formatCurrency(row.amount),
                 color: METHOD_COLORS[row.paymentMethod] ?? '#94a3b8',
             }));
+
+            recentInvoices = (recentPage.data ?? []).map((inv) => ({
+                id: inv.id,
+                code: inv.invoiceCode ?? inv.id.slice(0, 8),
+                patient: inv.patient,
+                amount: inv.amount,
+                status: inv.status,
+            }));
+
+            trendingServices = (api.trendingServices ?? []).map((svc) => ({
+                name: svc.serviceName,
+                count: Number(svc.count ?? 0),
+                revenue: formatCurrency(svc.revenue),
+            }));
         } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to load invoice statistics';
+            error =
+                err instanceof Error
+                    ? err.message
+                    : 'Failed to load cashier dashboard data';
         }
 
         return {
