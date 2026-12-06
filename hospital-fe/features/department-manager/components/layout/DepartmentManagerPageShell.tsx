@@ -45,8 +45,18 @@ export function DepartmentManagerPageShell({
           )}
         >
           {children}
-          {footer && <Footer />}
+
         </main>
+        {footer && (
+          <div
+            className={cn(
+              "px-4 sm:px-6 lg:px-7 max-w-[1600px] w-full mx-auto",
+              contentClassName
+            )}
+          >
+            <Footer />
+          </div>
+        )}
       </div>
 
       {sidebarOpen && (
