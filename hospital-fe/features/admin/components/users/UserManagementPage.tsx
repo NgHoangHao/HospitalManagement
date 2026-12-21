@@ -13,11 +13,10 @@ import {
 import { AdminPageShell } from "@/features/admin/components/layout/AdminPageShell";
 import { UserToolbar } from "@/features/admin/components/users/UserToolbar";
 import { RoleFilterTabs } from "@/features/admin/components/users/RoleFilterTabs";
-import { UserCard } from "@/features/admin/components/users/UserCard";
+import { UsersTable } from "@/features/admin/components/users/UsersTable";
 import { UserDetailModal } from "@/features/admin/components/users/UserDetailModal";
 import { ImportTypeDialog } from "@/features/admin/components/users/ImportTypeDialog";
 import { ExcelImportDialog } from "@/features/admin/components/imports/ExcelImportDialog";
-import { AddDoctorModal } from "@/doctor/components/AddDoctorModal";
 import { EditDoctorModal } from "@/doctor/components/EditDoctorModal";
 import { DeactivateDoctorModal } from "@/doctor/components/DeactivateDoctorModal";
 import { ActivateDoctorModal } from "@/doctor/components/ActivateDoctorModal";
@@ -26,12 +25,11 @@ import {
   getUserSummary,
   getUsersPage,
 } from "@/features/admin/services/user.service";
-import { createDoctor } from "@/features/admin/services/doctor.service";
 import {
   AdminUserListItem,
   AdminUserSummary,
 } from "@/features/admin/types/user";
-import { DoctorCreateInput, DoctorListItem } from "@/features/admin/types/doctor";
+import { DoctorListItem } from "@/features/admin/types/doctor";
 import { ImportEntity } from "@/features/admin/types/import";
 import { resolveAvatar } from "@/lib/avatar";
 
@@ -73,7 +71,7 @@ export function UserManagementPage() {
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
 
   const [page, setPage] = useState(1);
-  const [size, setSize] = useState(12);
+  const [size, setSize] = useState(10);
   const [users, setUsers] = useState<AdminUserListItem[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
@@ -86,7 +84,6 @@ export function UserManagementPage() {
   const [selectedUser, setSelectedUser] = useState<AdminUserListItem | null>(null);
   const [isImportPickerOpen, setIsImportPickerOpen] = useState(false);
   const [importEntity, setImportEntity] = useState<ImportEntity | null>(null);
-  const [isAddDoctorOpen, setIsAddDoctorOpen] = useState(false);
   const [editingDoctorId, setEditingDoctorId] = useState<string | null>(null);
   const [deactivatingDoctor, setDeactivatingDoctor] = useState<DoctorListItem | null>(null);
   const [activatingDoctor, setActivatingDoctor] = useState<DoctorListItem | null>(null);
@@ -185,11 +182,6 @@ export function UserManagementPage() {
     setReloadKey((k) => k + 1);
   }, []);
 
-  const handleCreateDoctor = async (input: DoctorCreateInput) => {
-    await createDoctor(input);
-    refreshAll();
-  };
-
   const startItem = totalElements === 0 ? 0 : (page - 1) * size + 1;
   const endItem = Math.min(page * size, totalElements);
 
@@ -235,7 +227,6 @@ export function UserManagementPage() {
           setPage(1);
         }}
         onOpenImport={() => setIsImportPickerOpen(true)}
-        onOpenAddDoctor={() => setIsAddDoctorOpen(true)}
       />
 
       {/* Role Filter Tabs */}
@@ -245,7 +236,7 @@ export function UserManagementPage() {
         summary={summary}
       />
 
-      {/* Card Grid / Loading Skeletons / Error / Empty State */}
+      {/* Table / Loading Skeletons / Error / Empty State */}
       {error ? (
         <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-12 text-center space-y-4 shadow-xs">
           <div className="mx-auto h-16 w-16 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
@@ -266,25 +257,21 @@ export function UserManagementPage() {
           </button>
         </div>
       ) : loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6">
-          {[...Array(8)].map((_, i) => (
-            <div
-              key={i}
-              className="rounded-2xl border border-border bg-card p-5 space-y-4 animate-pulse"
-            >
-              <div className="flex justify-between items-center">
-                <div className="h-5 w-28 rounded-full bg-muted" />
-                <div className="h-4 w-4 rounded-full bg-muted" />
+        <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden animate-pulse">
+          <div className="h-11 border-b border-border bg-muted/30" />
+          <div className="divide-y divide-border">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="flex items-center gap-4 px-4 py-3.5">
+                <div className="h-9 w-9 rounded-full bg-muted shrink-0" />
+                <div className="space-y-1.5 flex-1">
+                  <div className="h-3.5 w-40 rounded bg-muted" />
+                  <div className="h-3 w-56 rounded bg-muted" />
+                </div>
+                <div className="h-5 w-20 rounded-full bg-muted hidden sm:block" />
+                <div className="h-5 w-16 rounded-full bg-muted" />
               </div>
-              <div className="flex flex-col items-center space-y-2 py-2">
-                <div className="h-20 w-20 rounded-full bg-muted" />
-                <div className="h-4 w-32 rounded-md bg-muted" />
-                <div className="h-3 w-40 rounded-md bg-muted" />
-              </div>
-              <div className="h-12 w-full rounded-xl bg-muted" />
-              <div className="h-9 w-full rounded-xl bg-muted" />
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       ) : users.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card p-12 text-center space-y-4 shadow-xs">
@@ -308,18 +295,13 @@ export function UserManagementPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6">
-            {users.map((user) => (
-              <UserCard
-                key={user.userId}
-                user={user}
-                onViewModal={(u) => setSelectedUser(u)}
-                onEditDoctor={(u) => setEditingDoctorId(u.userId)}
-                onDeactivateDoctor={(u) => setDeactivatingDoctor(toDoctorListItem(u))}
-                onActivateDoctor={(u) => setActivatingDoctor(toDoctorListItem(u))}
-              />
-            ))}
-          </div>
+          <UsersTable
+            users={users}
+            onViewModal={(u) => setSelectedUser(u)}
+            onEditDoctor={(u) => setEditingDoctorId(u.userId)}
+            onDeactivateDoctor={(u) => setDeactivatingDoctor(toDoctorListItem(u))}
+            onActivateDoctor={(u) => setActivatingDoctor(toDoctorListItem(u))}
+          />
 
           {/* Pagination Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground shadow-xs">
@@ -337,9 +319,9 @@ export function UserManagementPage() {
                 className="rounded-lg border border-border bg-background px-2 py-1 text-xs text-foreground cursor-pointer"
                 aria-label="Users per page"
               >
-                <option value={12}>12 / page</option>
-                <option value={24}>24 / page</option>
-                <option value={48}>48 / page</option>
+                <option value={10}>10 / page</option>
+                <option value={20}>20 / page</option>
+                <option value={50}>50 / page</option>
               </select>
             </div>
 
@@ -414,12 +396,6 @@ export function UserManagementPage() {
       />
 
       {/* Doctor Lifecycle Modals */}
-      <AddDoctorModal
-        isOpen={isAddDoctorOpen}
-        onClose={() => setIsAddDoctorOpen(false)}
-        onAddDoctor={handleCreateDoctor}
-      />
-
       <EditDoctorModal
         isOpen={!!editingDoctorId}
         doctorId={editingDoctorId}
