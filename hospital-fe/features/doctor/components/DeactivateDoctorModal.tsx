@@ -52,10 +52,10 @@ export function DeactivateDoctorModal({
 
   if (!isOpen || !doctor) return null;
 
-  const doctorName = doctor.name || (doctor as DoctorDetail).fullName || "(Chưa có tên)";
+  const doctorName = doctor.name || (doctor as DoctorDetail).fullName || "(Unnamed)";
   const doctorDepartment =
-    doctor.department || (doctor as DoctorDetail).departmentName || "Chưa phân khoa";
-  const doctorSpecialty = doctor.specialty || "(Chưa có chuyên khoa)";
+    doctor.department || (doctor as DoctorDetail).departmentName || "Unassigned";
+  const doctorSpecialty = doctor.specialty || "(No specialty)";
   const doctorId = doctor.id || (doctor as DoctorDetail).doctorId || "";
 
   const handleConfirm = async () => {
@@ -74,15 +74,15 @@ export function DeactivateDoctorModal({
       const serverMsg = axiosErr?.response?.data?.message || "";
 
       if (status === 404) {
-        setApiError("Không tìm thấy thông tin bác sĩ trên hệ thống (Mã lỗi: 404).");
+        setApiError("Doctor not found in the system (Error 404).");
       } else if (status === 403) {
-        setApiError("Bạn không có quyền ngừng hoạt động bác sĩ này.");
+        setApiError("You do not have permission to deactivate this doctor.");
       } else if (status === 401) {
-        setApiError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        setApiError("Your session has expired. Please sign in again.");
       } else if (status === 400) {
-        setApiError(serverMsg || "Mã định danh bác sĩ không hợp lệ (Mã lỗi: 400).");
+        setApiError(serverMsg || "Invalid doctor identifier (Error 400).");
       } else {
-        setApiError(serverMsg || axiosErr?.message || "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+        setApiError(serverMsg || axiosErr?.message || "Unable to connect to server. Please try again later.");
       }
     } finally {
       setIsSubmitting(false);
@@ -108,10 +108,10 @@ export function DeactivateDoctorModal({
                 id="deactivate-doctor-title"
                 className="text-base sm:text-lg font-bold text-foreground"
               >
-                Ngừng hoạt động bác sĩ?
+                Deactivate Doctor?
               </h2>
               <p className="text-xs text-muted-foreground">
-                Xác nhận vô hiệu hóa tài khoản bác sĩ
+                Confirm deactivating this doctor&apos;s account
               </p>
             </div>
           </div>
@@ -120,7 +120,7 @@ export function DeactivateDoctorModal({
             onClick={onClose}
             disabled={isSubmitting}
             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
-            aria-label="Đóng"
+            aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
@@ -158,24 +158,24 @@ export function DeactivateDoctorModal({
           {/* Warning Text & Bullet Points */}
           <div className="space-y-2 text-xs text-muted-foreground leading-relaxed">
             <p className="text-foreground font-medium">
-              Bạn có chắc chắn muốn ngừng hoạt động tài khoản của bác sĩ{" "}
-              <strong className="text-foreground">{doctorName}</strong> không?
+              Are you sure you want to deactivate{" "}
+              <strong className="text-foreground">{doctorName}</strong>&apos;s account?
             </p>
 
             <ul className="space-y-1.5 list-disc list-inside pl-1 text-[11px]">
               <li>
-                Bác sĩ sẽ <strong className="text-foreground">không thể đăng nhập</strong> khi tài khoản đã bị vô hiệu hóa.
+                The doctor will <strong className="text-foreground">not be able to sign in</strong> while the account is deactivated.
               </li>
               <li>
-                Bác sĩ sẽ <strong className="text-foreground">không còn đủ điều kiện</strong> tham gia phân ca tự động trong tương lai.
+                The doctor will <strong className="text-foreground">no longer be eligible</strong> for automated shift scheduling.
               </li>
               <li>
-                Hồ sơ bác sĩ, lịch sử khám bệnh và dữ liệu liên quan <strong className="text-foreground">vẫn được lưu trữ an toàn</strong> trong hệ thống.
+                Doctor profile, clinical records, and history <strong className="text-foreground">remain safely preserved</strong> in the system.
               </li>
             </ul>
 
             <p className="text-[11px] italic text-muted-foreground pt-1">
-              Bạn có thể tiếp tục hoặc hủy thao tác này.
+              You can proceed or cancel this action.
             </p>
           </div>
         </div>
@@ -188,7 +188,7 @@ export function DeactivateDoctorModal({
             disabled={isSubmitting}
             className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
           >
-            Hủy bỏ
+            Cancel
           </button>
           <button
             type="button"
@@ -199,12 +199,12 @@ export function DeactivateDoctorModal({
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Đang xử lý...</span>
+                <span>Processing...</span>
               </>
             ) : (
               <>
                 <UserRoundX className="h-4 w-4" />
-                <span>Ngừng hoạt động</span>
+                <span>Deactivate</span>
               </>
             )}
           </button>

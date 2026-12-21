@@ -28,7 +28,7 @@ export function RoomTable({
                 "Floor",
                 "Department",
                 "Status",
-                "Doctor Slots",
+                "Patient Slots",
                 "",
               ].map((h) => (
                 <th
@@ -67,7 +67,7 @@ export function RoomTable({
                   </td>
                   <td className="px-5 py-3.5">
                     <span className="text-xs text-foreground whitespace-nowrap">
-                      Floor {room.floor}
+                      {/^floor\b/i.test(room.floor) ? room.floor : `Floor ${room.floor}`}
                     </span>
                   </td>
                   <td className="px-5 py-3.5">

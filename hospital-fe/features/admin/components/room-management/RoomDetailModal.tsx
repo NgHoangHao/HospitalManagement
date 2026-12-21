@@ -40,10 +40,10 @@ export function RoomDetailModal({
       icon: Building2,
     },
     {
-      label: "Doctor Slots",
+      label: "Patient Slots",
       value: `${room.capacity ?? 0} ${
-        room.capacity === 1 ? "doctor" : "doctors"
-      } per schedule`,
+        room.capacity === 1 ? "patient" : "patients"
+      } per shift`,
       icon: Users,
     },
   ];

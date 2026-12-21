@@ -51,10 +51,10 @@ export function ActivateDoctorModal({
 
   if (!isOpen || !doctor) return null;
 
-  const doctorName = doctor.name || (doctor as DoctorDetail).fullName || "(Chưa có tên)";
+  const doctorName = doctor.name || (doctor as DoctorDetail).fullName || "(Unnamed)";
   const doctorDepartment =
-    doctor.department || (doctor as DoctorDetail).departmentName || "Chưa phân khoa";
-  const doctorSpecialty = doctor.specialty || "(Chưa có chuyên khoa)";
+    doctor.department || (doctor as DoctorDetail).departmentName || "Unassigned";
+  const doctorSpecialty = doctor.specialty || "(No specialty)";
   const doctorId = doctor.id || (doctor as DoctorDetail).doctorId || "";
 
   const handleConfirm = async () => {
@@ -73,15 +73,15 @@ export function ActivateDoctorModal({
       const serverMsg = axiosErr?.response?.data?.message || "";
 
       if (status === 404) {
-        setApiError("Không tìm thấy thông tin bác sĩ trên hệ thống (Mã lỗi: 404).");
+        setApiError("Doctor not found in the system (Error 404).");
       } else if (status === 403) {
-        setApiError("Bạn không có quyền hạn quản trị (ADMIN) để kích hoạt lại bác sĩ này.");
+        setApiError("You do not have administrator (ADMIN) permission to reactivate this doctor.");
       } else if (status === 401) {
-        setApiError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        setApiError("Your session has expired. Please sign in again.");
       } else if (status === 400) {
-        setApiError(serverMsg || "Mã định danh bác sĩ không hợp lệ (Mã lỗi: 400).");
+        setApiError(serverMsg || "Invalid doctor identifier (Error 400).");
       } else {
-        setApiError(serverMsg || axiosErr?.message || "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+        setApiError(serverMsg || axiosErr?.message || "Unable to connect to server. Please try again later.");
       }
     } finally {
       setIsSubmitting(false);
@@ -107,10 +107,10 @@ export function ActivateDoctorModal({
                 id="activate-doctor-title"
                 className="text-base sm:text-lg font-bold text-foreground"
               >
-                Kích hoạt lại bác sĩ?
+                Reactivate Doctor?
               </h2>
               <p className="text-xs text-muted-foreground">
-                Xác nhận mở lại tài khoản hoạt động của bác sĩ
+                Confirm reactivating this doctor&apos;s account
               </p>
             </div>
           </div>
@@ -119,7 +119,7 @@ export function ActivateDoctorModal({
             onClick={onClose}
             disabled={isSubmitting}
             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
-            aria-label="Đóng"
+            aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
@@ -157,24 +157,24 @@ export function ActivateDoctorModal({
           {/* Explanation Text & Bullet Points */}
           <div className="space-y-2 text-xs text-muted-foreground leading-relaxed">
             <p className="text-foreground font-medium">
-              Bạn có chắc chắn muốn kích hoạt lại tài khoản của bác sĩ{" "}
-              <strong className="text-foreground">{doctorName}</strong> không?
+              Are you sure you want to reactivate{" "}
+              <strong className="text-foreground">{doctorName}</strong>&apos;s account?
             </p>
 
             <ul className="space-y-1.5 list-disc list-inside pl-1 text-[11px]">
               <li>
-                Bác sĩ sẽ <strong className="text-foreground">có thể đăng nhập lại</strong> vào hệ thống bằng tài khoản của mình.
+                The doctor will <strong className="text-foreground">be able to sign in again</strong> with their account credentials.
               </li>
               <li>
-                Bác sĩ sẽ <strong className="text-foreground">đủ điều kiện tham gia phân ca làm việc tự động</strong> trong tương lai.
+                The doctor will <strong className="text-foreground">be eligible for automated shift scheduling</strong> going forward.
               </li>
               <li>
-                Trạng thái tài khoản của bác sĩ sẽ chuyển sang <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">Available (Hoạt động)</strong>.
+                Account status will switch to <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">Available (Active)</strong>.
               </li>
             </ul>
 
             <p className="text-[11px] italic text-muted-foreground pt-1">
-              Bạn có thể tiếp tục hoặc hủy thao tác này.
+              You can proceed or cancel this action.
             </p>
           </div>
         </div>
@@ -187,7 +187,7 @@ export function ActivateDoctorModal({
             disabled={isSubmitting}
             className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
           >
-            Hủy bỏ
+            Cancel
           </button>
           <button
             type="button"
@@ -198,12 +198,12 @@ export function ActivateDoctorModal({
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Đang xử lý...</span>
+                <span>Processing...</span>
               </>
             ) : (
               <>
                 <UserCheck className="h-4 w-4" />
-                <span>Kích hoạt lại</span>
+                <span>Reactivate</span>
               </>
             )}
           </button>

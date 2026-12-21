@@ -178,7 +178,7 @@ export function mapToPatientDetail(
     (item.email || "").trim() ||
     `${name.toLowerCase().replace(/\s+/g, ".")}@hospital.com`;
   const phone = (item.phone || "").trim() || "+84 901 234 567";
-  const address = (isDto ? item.address : undefined) || "Việt Nam";
+  const address = (isDto ? item.address : undefined) || "Vietnam";
   const rawGender = isDto ? item.gender : item.gender;
   const gender = mapGender(rawGender).gender;
   const dob = isDto ? formatDob(item.dateOfBirth) : "—";
@@ -203,12 +203,12 @@ export function mapToPatientDetail(
   const doctorName =
     item.doctorName && item.doctorName !== "—"
       ? item.doctorName
-      : "Chưa có bác sĩ điều trị";
+      : "No attending doctor assigned";
   const location =
     item.location && item.location !== "—"
       ? item.location
-      : "Phòng khám Đa khoa";
-  const createdAt = (isDto ? item.createdAt : item.createdAt) || "Hôm nay";
+      : "General Clinic";
+  const createdAt = (isDto ? item.createdAt : item.createdAt) || "Today";
 
   return {
     id,
@@ -217,14 +217,14 @@ export function mapToPatientDetail(
     phone,
     email,
     address,
-    emergencyContact: phone ? `${phone} (Gia đình)` : "+84 909 000 000 (Gia đình)",
+    emergencyContact: phone ? `${phone} (Family)` : "+84 909 000 000 (Family)",
     age,
     gender,
     dob,
     bloodType: "O+",
-    occupation: "Kinh doanh tự do",
+    occupation: "Self-employed",
     status,
-    insurance: citizenId ? `BHYT - ${citizenId}` : "BHYT Toàn dân",
+    insurance: citizenId ? `Insurance - ${citizenId}` : "National Health Insurance",
 
     memberCard: {
       tier: "Silver",
@@ -246,12 +246,12 @@ export function mapToPatientDetail(
 
     conditions: [
       {
-        name: location ? `Theo dõi tại ${location}` : "Khám sức khỏe định kỳ",
-        note: "Đang được theo dõi sức khỏe",
+        name: location ? `Monitored at ${location}` : "Routine Health Checkup",
+        note: "Currently under medical observation",
       },
     ],
 
-    allergies: ["Không có ghi nhận dị ứng"],
+    allergies: ["No known allergies"],
 
     medications: [],
 
@@ -261,9 +261,9 @@ export function mapToPatientDetail(
       doctorName,
       date: createdAt,
       content:
-        doctorName !== "Chưa có bác sĩ điều trị"
-          ? `Bệnh nhân ${name} đang được quản lý và theo dõi sức khỏe bởi ${doctorName} tại ${location}.`
-          : `Hồ sơ bệnh nhân ${name} đã được tạo thành công trên hệ thống MedLink.`,
+        doctorName !== "No attending doctor assigned"
+          ? `Patient ${name} is currently under the care of ${doctorName} at ${location}.`
+          : `Patient record for ${name} has been created in SmartCare.`,
     },
 
     appointments: [
@@ -271,11 +271,11 @@ export function mapToPatientDetail(
         id: `apt-${id.slice(0, 6)}`,
         date: createdAt,
         time: "08:30",
-        type: "Khám bệnh",
+        type: "Consultation",
         doctor: doctorName,
         department: location,
         status: "Scheduled",
-        note: "Khám định kỳ theo lịch hẹn",
+        note: "Scheduled routine checkup",
       },
     ],
   };

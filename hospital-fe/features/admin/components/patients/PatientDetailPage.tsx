@@ -38,15 +38,15 @@ export default function PatientDetailPage({ params }: PageProps) {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <Link
-                                href="/admin/patient-management"
+                                href="/admin/user-management?role=PATIENT"
                                 className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground hover:bg-muted transition-colors"
-                                aria-label="Back to patients list"
+                                aria-label="Back to users list"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div>
                                 <nav className="text-xs text-muted-foreground mb-0.5">
-                                    <span>Patients</span> / <span className="text-foreground font-medium">Patient Details</span>
+                                    <span>Users</span> / <span className="text-foreground font-medium">Patient Details</span>
                                 </nav>
                                 <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                                     Patient Overview
@@ -72,10 +72,10 @@ export default function PatientDetailPage({ params }: PageProps) {
                                 No patient record matches ID <span className="font-mono font-semibold">#{id}</span>.
                             </p>
                             <Link
-                                href="/admin/patient-management"
+                                href="/admin/user-management?role=PATIENT"
                                 className="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
                             >
-                                Back to Patients List
+                                Back to Users
                             </Link>
                         </div>
                     ) : (

@@ -1,3 +1,5 @@
-import PatientManagementPage from "@/features/admin/components/patients/PatietManagementPage";
+import { redirect } from "next/navigation";
 
-export default PatientManagementPage;
+export default function PatientManagementRedirectPage() {
+  redirect("/admin/user-management?role=PATIENT");
+}

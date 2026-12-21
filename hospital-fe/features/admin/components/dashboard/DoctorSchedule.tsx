@@ -22,7 +22,7 @@ export function DoctorSchedule({
           Doctor Directory
         </h3>
         <Link
-          href="/admin/doctor-management"
+          href="/admin/user-management?role=DOCTOR"
           className="text-xs text-primary font-medium hover:underline"
         >
           View all

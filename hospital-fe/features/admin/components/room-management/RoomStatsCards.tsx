@@ -42,9 +42,9 @@ export function RoomStatsCards({ summary }: RoomStatsCardsProps) {
       extra: null,
     },
     {
-      label: "Doctor Slots",
+      label: "Patient Slots",
       value: totalDoctorSlots,
-      sub: "doctors schedulable across rooms",
+      sub: "patient capacity across rooms",
       icon: <Users size={20} className="text-blue-500" />,
       bg: "bg-blue-50",
       extra: null,

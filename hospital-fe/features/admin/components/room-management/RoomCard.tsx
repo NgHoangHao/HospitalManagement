@@ -31,7 +31,7 @@ export function RoomCard({ room, onClick }: RoomCardProps) {
                 #{room.roomNumber}
               </span>
               <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">
-                Floor {room.floor}
+                {/^floor\b/i.test(room.floor) ? room.floor : `Floor ${room.floor}`}
               </span>
             </div>
           </div>
@@ -59,14 +59,14 @@ export function RoomCard({ room, onClick }: RoomCardProps) {
         </div>
       </div>
 
-      {/* Doctor scheduling slots */}
+      {/* Patient slots */}
       <div className="flex items-center gap-1.5 mt-auto pt-3 border-t border-border/60">
         <Users size={13} className="text-muted-foreground" />
         <span className="text-[11px] font-semibold text-foreground">
           {room.capacity ?? 0}
         </span>
         <span className="text-[11px] text-muted-foreground">
-          {room.capacity === 1 ? "doctor slot" : "doctor slots"}
+          {room.capacity === 1 ? "patient slot" : "patient slots"}
         </span>
       </div>
     </button>

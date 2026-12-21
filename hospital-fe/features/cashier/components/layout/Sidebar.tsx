@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Calendar,
   LogOut,
-  Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLogout } from "@/features/auth/hooks/useAuth";
@@ -78,7 +77,7 @@ export function Sidebar({ className }: SidebarProps) {
           })}
         </nav>
 
-        <div className="border-t border-sidebar-border p-4 space-y-3">
+        <div className="border-t border-sidebar-border p-4">
           <button
             onClick={() => logout()}
             disabled={isLoggingOut}

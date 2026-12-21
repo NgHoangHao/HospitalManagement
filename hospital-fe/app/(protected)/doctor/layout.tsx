@@ -85,8 +85,8 @@ export default function DoctorLayout({
 
   return (
     <RoleGuard allowedRoles={[Role.DOCTOR]}>
-      <div className="min-h-screen bg-background text-foreground flex antialiased">
-        {/* Sidebar Navigation (Desktop fixed rail + Mobile slide-over drawer) */}
+      <div className="min-h-screen bg-background font-sans antialiased text-foreground">
+        {/* Sidebar Navigation (Fixed desktop rail + Mobile slide-over drawer) */}
         <DoctorSidebar
           status={status}
           onStatusChange={handleStatusChange}
@@ -95,15 +95,15 @@ export default function DoctorLayout({
           onMobileClose={() => setMobileMenuOpen(false)}
         />
 
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0">
+        {/* Main Content Area (lg:pl-64 matching Admin / Cashier / Department Manager / Patient) */}
+        <div className="lg:pl-64 flex flex-col min-h-screen">
           <DoctorHeader
             profile={profile}
             alerts={alerts}
             waitingCount={waitingCount}
             onMenuClick={() => setMobileMenuOpen(true)}
           />
-          <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto overflow-y-auto overflow-x-hidden">
+          <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto overflow-x-hidden">
             {children}
           </main>
         </div>

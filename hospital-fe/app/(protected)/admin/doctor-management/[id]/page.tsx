@@ -72,8 +72,8 @@ export default function DoctorDetailPage() {
       setLoading(false);
       setError({
         status: 400,
-        title: "Mã bác sĩ không hợp lệ",
-        message: "Không tìm thấy mã định danh bác sĩ trong đường dẫn.",
+        title: "Invalid Doctor ID",
+        message: "No doctor identifier was found in the URL.",
         isNotFound: true,
       });
       return;
@@ -98,29 +98,29 @@ export default function DoctorDetailPage() {
           if (status === 404) {
             setError({
               status: 404,
-              title: "Bác sĩ không tồn tại",
-              message: `Không tìm thấy bác sĩ với mã định danh "${idParam}". Bác sĩ có thể đã bị xóa hoặc không tồn tại trong hệ thống (Mã lỗi: 404).`,
+              title: "Doctor Not Found",
+              message: `No doctor was found with ID "${idParam}". The doctor may have been removed or does not exist (Error 404).`,
               isNotFound: true,
             });
           } else if (status === 400) {
             setError({
               status: 400,
-              title: "Mã định danh không hợp lệ",
-              message: `Mã "${idParam}" không đúng chuẩn định dạng UUID của hệ thống${serverMsg ? `: ${serverMsg}` : ""}. (Mã lỗi: 400).`,
+              title: "Invalid Identifier",
+              message: `ID "${idParam}" is not a valid UUID${serverMsg ? `: ${serverMsg}` : ""} (Error 400).`,
               isNotFound: true,
             });
           } else if (status === 403) {
             setError({
               status: 403,
-              title: "Truy cập bị từ chối",
-              message: "Bạn không có quyền hạn quản trị (ADMIN) để truy cập thông tin chi tiết của bác sĩ này (Mã lỗi: 403).",
+              title: "Access Denied",
+              message: "You do not have administrator (ADMIN) permission to view this doctor's details (Error 403).",
               isForbidden: true,
             });
           } else {
             setError({
               status: status,
-              title: "Không thể kết nối máy chủ",
-              message: `Đã xảy ra sự cố khi tải thông tin chi tiết bác sĩ${status ? ` (Mã lỗi: ${status})` : ""}. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.`,
+              title: "Unable to Connect to Server",
+              message: `An error occurred while loading doctor details${status ? ` (Error ${status})` : ""}. Please check your connection and try again.`,
             });
           }
           setLoading(false);
@@ -149,11 +149,11 @@ export default function DoctorDetailPage() {
             <div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                 <Link
-                  href="/admin/doctor-management"
+                  href="/admin/user-management?role=DOCTOR"
                   className="hover:text-primary transition-colors flex items-center gap-1 font-medium"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  <span>Doctors</span>
+                  <span>Users</span>
                 </Link>
                 <span>/</span>
                 <span className="font-semibold text-primary">Doctor Details</span>
@@ -203,11 +203,11 @@ export default function DoctorDetailPage() {
                 </>
               )}
               <Link
-                href="/admin/doctor-management"
+                href="/admin/user-management?role=DOCTOR"
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
               >
                 <ArrowLeft className="h-4 w-4 text-muted-foreground" />
-                <span>Back to Doctors</span>
+                <span>Back to Users</span>
               </Link>
             </div>
           </div>
@@ -243,11 +243,11 @@ export default function DoctorDetailPage() {
                   </p>
                 </div>
                 <Link
-                  href="/admin/doctor-management"
+                  href="/admin/user-management?role=DOCTOR"
                   className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  <span>Quay lại danh sách bác sĩ</span>
+                  <span>Back to Doctors</span>
                 </Link>
               </div>
             ) : error.isForbidden ? (
@@ -263,11 +263,11 @@ export default function DoctorDetailPage() {
                   </p>
                 </div>
                 <Link
-                  href="/admin/doctor-management"
+                  href="/admin/user-management?role=DOCTOR"
                   className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  <span>Quay lại danh sách bác sĩ</span>
+                  <span>Back to Doctors</span>
                 </Link>
               </div>
             ) : (
@@ -289,14 +289,14 @@ export default function DoctorDetailPage() {
                     className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw className="h-4 w-4" />
-                    <span>Thử lại</span>
+                    <span>Retry</span>
                   </button>
                   <Link
-                    href="/admin/doctor-management"
+                    href="/admin/user-management?role=DOCTOR"
                     className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
                   >
                     <ArrowLeft className="h-4 w-4 text-muted-foreground" />
-                    <span>Quay lại danh sách</span>
+                    <span>Back to List</span>
                   </Link>
                 </div>
               </div>
@@ -314,11 +314,11 @@ export default function DoctorDetailPage() {
                 </p>
               </div>
               <Link
-                href="/admin/doctor-management"
+                href="/admin/user-management?role=DOCTOR"
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>Return to Doctors Directory</span>
+                <span>Return to Users Directory</span>
               </Link>
             </div>
           ) : (
@@ -389,7 +389,7 @@ export default function DoctorDetailPage() {
             onClose={() => setIsDeactivateModalOpen(false)}
             onSuccess={() => {
               setIsDeactivateModalOpen(false);
-              router.push("/admin/doctor-management");
+              router.push("/admin/user-management?role=DOCTOR");
             }}
           />
 
