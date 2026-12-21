@@ -157,10 +157,13 @@ public class DoctorController {
                 doctorService.getScheduleByDoctor(email, from, to));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize(ADMIN_OR_DEPARTMENT_MANAGER)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Object> importDoctors(@RequestParam("file") MultipartFile file) {
-        List<String> errors = doctorService.importDoctorsFromExcel(file);
+        List<String> errors = doctorService.importDoctorsFromExcel(
+                file,
+                currentDepartmentManagerService.findScopeDepartmentId()
+        );
         if (!errors.isEmpty()) {
             return new ApiResponse<>(false, HttpStatus.BAD_REQUEST.value(), "Excel validation failed", errors, java.time.LocalDateTime.now());
         }
