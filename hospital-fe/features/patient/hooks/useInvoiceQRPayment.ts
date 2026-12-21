@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { AxiosError } from "axios";
 import { billingService } from "../services/billing.service";
 import { PatientInvoiceDTO } from "../types";
 
@@ -16,6 +17,8 @@ export function useInvoiceQRPayment() {
   );
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPaid, setIsPaid] = useState(false);
 
@@ -133,41 +136,59 @@ export function useInvoiceQRPayment() {
     };
   }, [invoiceId]);
 
-  // Poll invoice status so the patient sees confirmation as soon as transfer reconciliation marks it PAID
+  const clearCachedInvoice = useCallback(() => {
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem(`invoice_qr_${invoiceId}`);
+      sessionStorage.removeItem(`invoice_info_${invoiceId}`);
+    }
+  }, [invoiceId]);
+
+  const applyPaymentStatus = useCallback(
+    (status?: string, message?: string) => {
+      if (status === "PAID") {
+        setIsPaid(true);
+        setConfirmError(null);
+        setInvoiceInfo((prev) => (prev ? { ...prev, status: "PAID" } : prev));
+        clearCachedInvoice();
+      } else if (status === "CANCELLED") {
+        clearCachedInvoice();
+        setError("This invoice has been cancelled.");
+      } else if (status === "FAILED") {
+        setConfirmError(
+          message ||
+            "Payment failed (insufficient amount). Please contact the cashier."
+        );
+      }
+    },
+    [clearCachedInvoice]
+  );
+
+  // Listen for realtime invoice status updates pushed by backend when PayOS webhook arrives
   useEffect(() => {
     if (!invoiceId || loading || isPaid || error) return;
-    let cancelled = false;
+    return billingService.subscribeInvoicePaymentStream(invoiceId, (payload) => {
+      applyPaymentStatus(payload.status, payload.message);
+    });
+  }, [invoiceId, loading, isPaid, error, applyPaymentStatus]);
 
-    const pollStatus = async () => {
-      try {
-        const pageRes = await billingService.getInvoicesPage({
-          page: 1,
-          size: 100,
-        });
-        const found = pageRes.data.find((inv) => inv.invoiceId === invoiceId);
-        if (!cancelled && found) {
-          setInvoiceInfo(found);
-          if (found.status === "PAID") {
-            setIsPaid(true);
-            if (typeof window !== "undefined") {
-              sessionStorage.removeItem(`invoice_qr_${invoiceId}`);
-              sessionStorage.removeItem(`invoice_info_${invoiceId}`);
-            }
-          } else if (found.status === "CANCELLED") {
-            setError("This invoice has been cancelled.");
-          }
-        }
-      } catch {
-        /* ignore transient polling errors */
-      }
-    };
-
-    const interval = window.setInterval(pollStatus, 5_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, [invoiceId, loading, isPaid, error]);
+  // Fallback manual confirmation (e.g. local dev without public PayOS webhook URL)
+  const handleConfirmPayment = useCallback(async () => {
+    if (!invoiceId || confirming || isPaid) return;
+    setConfirming(true);
+    setConfirmError(null);
+    try {
+      const status = await billingService.confirmInvoicePayment(invoiceId);
+      applyPaymentStatus(status);
+    } catch (err) {
+      const axiosErr = err as AxiosError<{ message?: string }>;
+      setConfirmError(
+        axiosErr?.response?.data?.message ||
+          "Payment has not been received yet. Please try again in a few seconds."
+      );
+    } finally {
+      setConfirming(false);
+    }
+  }, [invoiceId, confirming, isPaid, applyPaymentStatus]);
 
   const handleCancelInvoice = async () => {
     setCancelling(true);
@@ -203,11 +224,14 @@ export function useInvoiceQRPayment() {
     invoiceInfo,
     loading,
     cancelling,
+    confirming,
+    confirmError,
     error,
     isPaid,
     displayCode,
     displayAmount,
     transferContent,
+    handleConfirmPayment,
     handleCancelInvoice,
   };
 }

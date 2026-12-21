@@ -18,8 +18,11 @@ interface InvoiceQRPaymentCardProps {
   qrCodeUrl: string | null;
   loading: boolean;
   cancelling: boolean;
+  confirming: boolean;
+  confirmError: string | null;
   error: string | null;
   isPaid?: boolean;
+  onConfirmPayment: () => void;
   onCancelInvoice: () => void;
 }
 
@@ -30,8 +33,11 @@ export function InvoiceQRPaymentCard({
   qrCodeUrl,
   loading,
   cancelling,
+  confirming,
+  confirmError,
   error,
   isPaid = false,
+  onConfirmPayment,
   onCancelInvoice,
 }: InvoiceQRPaymentCardProps) {
   return (
@@ -162,27 +168,52 @@ export function InvoiceQRPaymentCard({
             </>
           )}
 
-          {/* Cancel Button */}
-          {!isPaid && (
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                disabled={cancelling}
-                onClick={onCancelInvoice}
-                className="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-xs shadow-sm shadow-rose-600/20 flex items-center justify-center gap-2 transition-all"
-              >
-                {cancelling ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Cancelling Invoice...</span>
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="w-4 h-4" />
-                    <span>Cancel Invoice</span>
-                  </>
-                )}
-              </button>
+          {/* Action Buttons */}
+          {!isPaid && !loading && !error && (
+            <div className="pt-2 border-t border-slate-100 space-y-3">
+              {confirmError && (
+                <p className="text-xs text-rose-600 text-center">
+                  {confirmError}
+                </p>
+              )}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={cancelling || confirming}
+                  onClick={onCancelInvoice}
+                  className="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-xs shadow-sm shadow-rose-600/20 flex items-center justify-center gap-2 transition-all"
+                >
+                  {cancelling ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Cancelling Invoice...</span>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="w-4 h-4" />
+                      <span>Cancel Invoice</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={confirming || cancelling}
+                  onClick={onConfirmPayment}
+                  className="w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-bold text-xs shadow-sm shadow-teal-600/20 flex items-center justify-center gap-2 transition-all"
+                >
+                  {confirming ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Checking Payment...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>I Have Paid</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           )}
         </div>

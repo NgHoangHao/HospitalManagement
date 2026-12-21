@@ -1,4 +1,5 @@
 import { api } from "@/lib/axios";
+import { tokenManager } from "@/lib/token-manager";
 import { ApiResponse } from "@/components/types/ApiResponse";
 import {
   Invoice,
@@ -113,6 +114,110 @@ export const billingService = {
       undefined,
       { params: reason ? { reason } : undefined }
     );
+  },
+
+  async confirmInvoicePayment(invoiceId: string): Promise<string> {
+    const res = await api.post<ApiResponse<string>>(
+      `/invoices/${encodeURIComponent(invoiceId)}/confirm-payment`
+    );
+    return res.data.data;
+  },
+
+  subscribeInvoicePaymentStream(
+    invoiceId: string,
+    onStatus: (payload: {
+      invoiceId?: string;
+      status?: string;
+      message?: string;
+    }) => void
+  ): () => void {
+    const controller = new AbortController();
+    let closed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const baseUrl =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+    const url = `${baseUrl}/invoices/${encodeURIComponent(invoiceId)}/payment-stream`;
+
+    const connect = async () => {
+      if (closed) return;
+      try {
+        const accessToken = tokenManager.getAccessToken();
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            Accept: "text/event-stream",
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          },
+          signal: controller.signal,
+        });
+
+        if (!response.ok || !response.body) {
+          throw new Error(`SSE connection failed: HTTP ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (!closed) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split(/\r?\n\r?\n/);
+          buffer = frames.pop() ?? "";
+
+          for (const frame of frames) {
+            if (!frame.trim()) continue;
+            let eventName = "message";
+            const dataLines: string[] = [];
+
+            for (const line of frame.split(/\r?\n/)) {
+              if (line.startsWith("event:")) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith("data:")) {
+                dataLines.push(line.slice(5).trim());
+              }
+            }
+
+            if (eventName === "status") {
+              let payload: {
+                invoiceId?: string;
+                status?: string;
+                message?: string;
+              } = {};
+              const rawData = dataLines.join("\n");
+              if (rawData) {
+                try {
+                  payload = JSON.parse(rawData);
+                } catch {
+                  /* ignore malformed JSON */
+                }
+              }
+              closed = true;
+              controller.abort();
+              onStatus(payload);
+              return;
+            }
+          }
+        }
+      } catch {
+        /* reconnect below if still active */
+      }
+
+      if (!closed) {
+        reconnectTimer = setTimeout(connect, 2_000);
+      }
+    };
+
+    connect();
+
+    return () => {
+      closed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      controller.abort();
+    };
   },
 
   async getInvoices(): Promise<Invoice[]> {

@@ -117,9 +117,7 @@ export function usePatientBilling() {
     fetchInvoices(page, statusFilter);
   }, [page, statusFilter, fetchInvoices]);
 
-  const hasUnpaidInvoices = invoices.some((inv) => isUnpaidStatus(inv.status));
-
-  // Keep unpaid invoices synced when cashier updates payment method (e.g. BANK_TRANSFER)
+  // Refresh silently when returning to the tab (no background polling)
   useEffect(() => {
     const refreshSilently = () => {
       if (document.visibilityState === "visible") {
@@ -130,18 +128,11 @@ export function usePatientBilling() {
     window.addEventListener("focus", refreshSilently);
     document.addEventListener("visibilitychange", refreshSilently);
 
-    const interval = hasUnpaidInvoices
-      ? window.setInterval(refreshSilently, 10_000)
-      : null;
-
     return () => {
       window.removeEventListener("focus", refreshSilently);
       document.removeEventListener("visibilitychange", refreshSilently);
-      if (interval !== null) {
-        window.clearInterval(interval);
-      }
     };
-  }, [page, statusFilter, hasUnpaidInvoices, fetchInvoices]);
+  }, [page, statusFilter, fetchInvoices]);
 
   const handleRefresh = useCallback(() => {
     void fetchInvoices(page, statusFilter, { silent: true });
