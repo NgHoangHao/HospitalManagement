@@ -39,18 +39,18 @@ function formatValue(
 export function PatientVitalsCards({ vitals }: PatientVitalsCardsProps) {
   // Blood Sugar Evaluation
   const bs = formatValue(vitals?.bloodSugar, "mg/dL");
-  let bsStatus = { text: "Chưa ghi nhận", style: "bg-muted text-muted-foreground border-border" };
+  let bsStatus = { text: "Not recorded", style: "bg-muted text-muted-foreground border-border" };
   if (bs.hasData) {
     if (bs.numeric !== null) {
       if (bs.numeric < 70) {
-        bsStatus = { text: "Thấp", style: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20" };
+        bsStatus = { text: "Low", style: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20" };
       } else if (bs.numeric <= 140) {
-        bsStatus = { text: "Bình thường", style: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" };
+        bsStatus = { text: "Normal", style: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" };
       } else {
-        bsStatus = { text: "Cao", style: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20" };
+        bsStatus = { text: "High", style: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20" };
       }
     } else {
-      bsStatus = { text: "Đã cập nhật", style: "bg-secondary text-secondary-foreground border-border" };
+      bsStatus = { text: "Updated", style: "bg-secondary text-secondary-foreground border-border" };
     }
   }
 
@@ -58,23 +58,23 @@ export function PatientVitalsCards({ vitals }: PatientVitalsCardsProps) {
   const weightInput = vitals && "bodyWeight" in vitals ? vitals.bodyWeight : (vitals as { weight?: string | number | null })?.weight;
   const bw = formatValue(weightInput, "kg");
   const bwStatus = bw.hasData
-    ? { text: "Ổn định", style: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20" }
-    : { text: "Chưa ghi nhận", style: "bg-muted text-muted-foreground border-border" };
+    ? { text: "Stable", style: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20" }
+    : { text: "Not recorded", style: "bg-muted text-muted-foreground border-border" };
 
   // Temperature Evaluation
   const temp = formatValue(vitals?.temperature, "°C");
-  let tempStatus = { text: "Chưa ghi nhận", style: "bg-muted text-muted-foreground border-border" };
+  let tempStatus = { text: "Not recorded", style: "bg-muted text-muted-foreground border-border" };
   if (temp.hasData) {
     if (temp.numeric !== null) {
       if (temp.numeric < 36.0) {
-        tempStatus = { text: "Thân nhiệt thấp", style: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20" };
+        tempStatus = { text: "Low Temp", style: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20" };
       } else if (temp.numeric <= 37.5) {
-        tempStatus = { text: "Bình thường", style: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" };
+        tempStatus = { text: "Normal", style: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" };
       } else {
-        tempStatus = { text: "Sốt cao", style: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20" };
+        tempStatus = { text: "Fever", style: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20" };
       }
     } else {
-      tempStatus = { text: "Đã cập nhật", style: "bg-secondary text-secondary-foreground border-border" };
+      tempStatus = { text: "Updated", style: "bg-secondary text-secondary-foreground border-border" };
     }
   }
 
@@ -82,7 +82,7 @@ export function PatientVitalsCards({ vitals }: PatientVitalsCardsProps) {
     {
       title: "Blood Sugar",
       value: bs.display,
-      subtitle: "Chỉ số chuẩn: 70 – 140 mg/dL",
+      subtitle: "Normal range: 70 – 140 mg/dL",
       icon: Droplet,
       color: "text-rose-500",
       bgColor: "bg-rose-50 dark:bg-rose-950/30",
@@ -92,7 +92,7 @@ export function PatientVitalsCards({ vitals }: PatientVitalsCardsProps) {
     {
       title: "Body Weight",
       value: bw.display,
-      subtitle: "Trọng lượng cơ thể hiện tại",
+      subtitle: "Current body weight",
       icon: Scale,
       color: "text-blue-500",
       bgColor: "bg-blue-50 dark:bg-blue-950/30",
@@ -102,7 +102,7 @@ export function PatientVitalsCards({ vitals }: PatientVitalsCardsProps) {
     {
       title: "Temperature",
       value: temp.display,
-      subtitle: "Chỉ số chuẩn: 36.5 – 37.5 °C",
+      subtitle: "Normal range: 36.5 – 37.5 °C",
       icon: Thermometer,
       color: "text-amber-500",
       bgColor: "bg-amber-50 dark:bg-amber-950/30",

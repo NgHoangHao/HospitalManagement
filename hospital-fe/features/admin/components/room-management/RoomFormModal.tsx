@@ -113,9 +113,9 @@ export function RoomFormModal({
 
     const capacity = Number(form.capacity);
     if (!form.capacity.trim() || Number.isNaN(capacity)) {
-      next.capacity = "Doctor slots must be a valid number.";
+      next.capacity = "Patient slots must be a valid number.";
     } else if (!Number.isInteger(capacity) || capacity < 1) {
-      next.capacity = "Doctor slots must be a whole number of at least 1.";
+      next.capacity = "Patient slots must be a whole number of at least 1.";
     }
 
     setErrors(next);
@@ -178,7 +178,7 @@ export function RoomFormModal({
             </div>
             <DialogDescription className="text-xs text-gray-500">
               {isEdit
-                ? "Update room details, doctor scheduling slots, department assignment, or status."
+                ? "Update room details, patient slots, department assignment, or status."
                 : "Register a new room in the hospital room directory."}
             </DialogDescription>
           </DialogHeader>
@@ -235,7 +235,7 @@ export function RoomFormModal({
 
               <div>
                 <label className={labelClass}>
-                  Doctor Slots <span className="text-red-500">*</span>
+                  Patient Slots <span className="text-red-500">*</span>
                 </label>
                 <Input
                   type="number"
@@ -248,7 +248,7 @@ export function RoomFormModal({
                   disabled={submitting}
                 />
                 <p className="text-[10px] text-gray-400 mt-1">
-                  How many doctors can be scheduled in this room.
+                  Maximum number of patients this room can handle.
                 </p>
                 {errors.capacity && (
                   <p className="text-[11px] text-red-500 mt-1 font-medium">{errors.capacity}</p>

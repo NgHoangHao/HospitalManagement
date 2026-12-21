@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Calendar,
   Users,
-  Stethoscope,
   Building2,
   CalendarDays,
   FlaskConical,
@@ -17,7 +16,6 @@ import {
   Star,
   ChevronRight,
   UserRound,
-  FileSpreadsheet,
 } from "lucide-react";
 import { MdMeetingRoom } from 'react-icons/md'
 import { cn } from "@/lib/utils";
@@ -30,15 +28,13 @@ import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Appointments", href: "/admin/appointments", icon: Calendar },
-  { name: "Patients", href: "/admin/patient-management", icon: Users },
-  { name: "Doctors", href: "/admin/doctor-management", icon: Stethoscope },
+  { name: "Users", href: "/admin/user-management", icon: Users },
   { name: "Departments", href: "/admin/departments", icon: Building2 },
   { name: "Services", href: "/admin/services", icon: BriefcaseMedical },
   { name: "Rooms", href: "/admin/room-management", icon: MdMeetingRoom },
   { name: "Schedules", href: "/admin/schedule-management", icon: CalendarDays },
   { name: "Payment", href: "/admin/payment-management", icon: CreditCard },
   { name: "Service Requests", href: "/admin/service-requests", icon: FlaskConical },
-  { name: "Data Import", href: "/admin/data-import", icon: FileSpreadsheet },
   { name: "Profile", href: "/admin/profile", icon: UserRound },
 ];
 
@@ -84,7 +80,10 @@ export function Sidebar({ className, onLogout }: SidebarProps) {
           {navigation.map((item) => {
             const isActive =
               pathname === item.href ||
-              (item.name === "Doctors" && pathname.includes("doctor-management")) ||
+              (item.href === "/admin/user-management" &&
+                (pathname.startsWith("/admin/user-management") ||
+                  pathname.startsWith("/admin/patient-management") ||
+                  pathname.startsWith("/admin/doctor-management"))) ||
               pathname.endsWith(item.href) ||
               (item.href !== "/admin" && pathname.startsWith(item.href));
             return (

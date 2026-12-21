@@ -85,7 +85,7 @@ export function AddDoctorModal({
         })
         .catch(() => {
           if (!cancelled) {
-            setDepartmentError("Không thể tải danh sách khoa từ máy chủ.");
+            setDepartmentError("Unable to load departments from server.");
             setLoadingDepartments(false);
           }
         });
@@ -128,25 +128,25 @@ export function AddDoctorModal({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!fullName.trim()) newErrors.fullName = "Họ và tên bác sĩ là bắt buộc";
+    if (!fullName.trim()) newErrors.fullName = "Doctor full name is required";
     if (!email.trim()) {
-      newErrors.email = "Email là bắt buộc";
+      newErrors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      newErrors.email = "Định dạng email không hợp lệ";
+      newErrors.email = "Invalid email format";
     }
     if (!phone.trim()) {
-      newErrors.phone = "Số điện thoại là bắt buộc";
+      newErrors.phone = "Phone number is required";
     } else if (!/^[0-9+() -]{8,20}$/.test(phone.trim())) {
-      newErrors.phone = "Số điện thoại không hợp lệ (8 - 20 ký tự)";
+      newErrors.phone = "Invalid phone number (8 - 20 characters)";
     }
-    if (!dateOfBirth) newErrors.dateOfBirth = "Ngày sinh là bắt buộc";
-    if (!address.trim()) newErrors.address = "Địa chỉ là bắt buộc";
-    if (!specialty.trim()) newErrors.specialty = "Chuyên khoa là bắt buộc";
-    if (!licenseNumber.trim()) newErrors.licenseNumber = "Số chứng chỉ hành nghề là bắt buộc";
-    if (experienceYears < 0) newErrors.experienceYears = "Kinh nghiệm không được âm";
-    if (monthlyTargetHours <= 0) newErrors.monthlyTargetHours = "Định mức giờ/tháng phải lớn hơn 0";
-    if (!departmentId) newErrors.departmentId = "Vui lòng chọn khoa trực thuộc";
-    if (!avatar) newErrors.avatar = "Vui lòng tải lên ảnh đại diện của bác sĩ";
+    if (!dateOfBirth) newErrors.dateOfBirth = "Date of birth is required";
+    if (!address.trim()) newErrors.address = "Address is required";
+    if (!specialty.trim()) newErrors.specialty = "Specialty is required";
+    if (!licenseNumber.trim()) newErrors.licenseNumber = "License number is required";
+    if (experienceYears < 0) newErrors.experienceYears = "Experience cannot be negative";
+    if (monthlyTargetHours <= 0) newErrors.monthlyTargetHours = "Monthly target hours must be greater than 0";
+    if (!departmentId) newErrors.departmentId = "Please select a department";
+    if (!avatar) newErrors.avatar = "Please upload the doctor's avatar";
 
     setFormErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -213,19 +213,19 @@ export function AddDoctorModal({
 
       const fieldErrs: Record<string, string> = {};
       if (serverMsg.includes("User email is existed")) {
-        fieldErrs.email = "Email này đã được sử dụng trong hệ thống.";
-        setApiError("Email bác sĩ đã tồn tại trên hệ thống. Vui lòng nhập email khác.");
+        fieldErrs.email = "This email is already registered in the system.";
+        setApiError("Doctor email already exists. Please use a different email.");
       } else if (serverMsg.includes("License number already exist")) {
-        fieldErrs.licenseNumber = "Số chứng chỉ hành nghề này đã tồn tại.";
-        setApiError("Số CCHN đã tồn tại trên hệ thống. Vui lòng kiểm tra lại.");
+        fieldErrs.licenseNumber = "This license number already exists.";
+        setApiError("License number already exists in the system. Please check again.");
       } else if (status === 403) {
-        setApiError("Bạn không có quyền quản lý bác sĩ của khoa này.");
+        setApiError("You do not have permission to manage doctors in this department.");
       } else if (status === 404) {
-        setApiError("Khoa đã chọn không tồn tại hoặc đã bị xóa.");
+        setApiError("Selected department does not exist or has been removed.");
       } else if (status === 400) {
-        setApiError(serverMsg || "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại các trường.");
+        setApiError(serverMsg || "Invalid input data. Please check all fields.");
       } else {
-        setApiError(serverMsg || "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+        setApiError(serverMsg || "Unable to connect to server. Please try again later.");
       }
       setFieldApiErrors(fieldErrs);
     } finally {
@@ -247,7 +247,7 @@ export function AddDoctorModal({
             <div className="p-2 rounded-xl bg-primary/10 text-primary">
               <UserPlus className="h-5 w-5" />
             </div>
-            <span>Thêm bác sĩ mới</span>
+            <span>Add New Doctor</span>
           </div>
           <button
             onClick={onClose}
@@ -272,7 +272,7 @@ export function AddDoctorModal({
           {/* Avatar Upload Frame */}
           <div>
             <label className="block text-xs font-bold text-foreground mb-1.5">
-              Ảnh đại diện bác sĩ *
+              Doctor Avatar *
             </label>
             <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-border bg-muted/20">
               <div className="relative h-16 w-16 rounded-full overflow-hidden bg-secondary border border-border flex items-center justify-center shrink-0">
@@ -298,10 +298,10 @@ export function AddDoctorModal({
                   className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
                 >
                   <Upload className="h-3.5 w-3.5 text-primary" />
-                  <span>{avatar ? "Đổi ảnh khác" : "Tải ảnh lên (bắt buộc)"}</span>
+                  <span>{avatar ? "Change photo" : "Upload photo (required)"}</span>
                 </button>
                 <p className="text-[11px] text-muted-foreground">
-                  {avatar ? avatar.name : "Hỗ trợ PNG, JPG, WebP. Tối đa 5MB."}
+                  {avatar ? avatar.name : "Supports PNG, JPG, WebP. Max 5MB."}
                 </p>
               </div>
             </div>
@@ -314,11 +314,11 @@ export function AddDoctorModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Họ và tên bác sĩ *
+                Full Name *
               </label>
               <input
                 type="text"
-                placeholder="Ví dụ: BS. Nguyễn Văn An"
+                placeholder="e.g. Dr. Nguyen Van An"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden"
@@ -334,7 +334,7 @@ export function AddDoctorModal({
               </label>
               <input
                 type="email"
-                placeholder="nguyenvanan@hospital.com"
+                placeholder="doctor@hospital.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className={`w-full rounded-xl border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden ${
@@ -353,7 +353,7 @@ export function AddDoctorModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Số điện thoại *
+                Phone Number *
               </label>
               <input
                 type="tel"
@@ -369,7 +369,7 @@ export function AddDoctorModal({
 
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Ngày sinh *
+                Date of Birth *
               </label>
               <input
                 type="date"
@@ -387,26 +387,26 @@ export function AddDoctorModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Giới tính *
+                Gender *
               </label>
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value as DoctorGender)}
                 className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden cursor-pointer"
               >
-                <option value="MALE">Nam</option>
-                <option value="FEMALE">Nữ</option>
-                <option value="OTHER">Khác</option>
+                <option value="MALE">Male</option>
+                <option value="FEMALE">Female</option>
+                <option value="OTHER">Other</option>
               </select>
             </div>
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-foreground mb-1">
-                Địa chỉ cư trú *
+                Address *
               </label>
               <input
                 type="text"
-                placeholder="Số nhà, Tên đường, Quận/Huyện, Tỉnh/TP"
+                placeholder="Street address, District, City"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden"
@@ -421,8 +421,8 @@ export function AddDoctorModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-foreground mb-1 flex items-center justify-between">
-                <span>Khoa trực thuộc *</span>
-                {!lockedDepartment && loadingDepartments && <span className="text-[10px] text-muted-foreground font-normal">Đang tải...</span>}
+                <span>Department *</span>
+                {!lockedDepartment && loadingDepartments && <span className="text-[10px] text-muted-foreground font-normal">Loading...</span>}
               </label>
               <div className="relative">
                 {lockedDepartment ? (
@@ -438,7 +438,7 @@ export function AddDoctorModal({
                     className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden cursor-pointer disabled:opacity-50"
                   >
                     {departments.length === 0 ? (
-                      <option value="">-- Không có khoa nào --</option>
+                      <option value="">-- No departments --</option>
                     ) : (
                       departments.map((dept) => (
                         <option key={dept.departmentId} value={dept.departmentId}>
@@ -459,11 +459,11 @@ export function AddDoctorModal({
 
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Chuyên khoa *
+                Specialty *
               </label>
               <input
                 type="text"
-                placeholder="Ví dụ: Tim mạch can thiệp"
+                placeholder="e.g. Interventional Cardiology"
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
                 className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden"
@@ -478,11 +478,11 @@ export function AddDoctorModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Số CCHN (Giấy phép) *
+                License Number *
               </label>
               <input
                 type="text"
-                placeholder="CCHN-12345"
+                placeholder="LIC-12345"
                 value={licenseNumber}
                 onChange={(e) => setLicenseNumber(e.target.value)}
                 className={`w-full rounded-xl border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-hidden ${
@@ -498,7 +498,7 @@ export function AddDoctorModal({
 
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Kinh nghiệm (Năm) *
+                Experience (Years) *
               </label>
               <input
                 type="number"
@@ -515,7 +515,7 @@ export function AddDoctorModal({
 
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Định mức (Giờ/tháng) *
+                Target Hours / Month *
               </label>
               <input
                 type="number"
@@ -539,7 +539,7 @@ export function AddDoctorModal({
               disabled={isSubmitting}
               className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors disabled:opacity-50"
             >
-              Hủy bỏ
+              Cancel
             </button>
             <button
               type="submit"
@@ -549,10 +549,10 @@ export function AddDoctorModal({
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Đang lưu...</span>
+                  <span>Saving...</span>
                 </>
               ) : (
-                <span>Lưu thông tin bác sĩ</span>
+                <span>Save Doctor</span>
               )}
             </button>
           </div>

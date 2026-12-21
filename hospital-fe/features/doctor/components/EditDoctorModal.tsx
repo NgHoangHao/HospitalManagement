@@ -122,13 +122,13 @@ export function EditDoctorModal({
   const populateFields = (doc: DoctorDetail) => {
     setFullName(doc.fullName || doc.name || "");
     setEmail(doc.email || "");
-    setPhone(doc.phone && doc.phone !== "(Chưa cập nhật)" ? doc.phone : "");
+    setPhone(doc.phone && doc.phone !== "(Not updated)" && doc.phone !== "(Chưa cập nhật)" ? doc.phone : "");
     setDateOfBirth(formatToInputDate(doc.dateOfBirth || doc.dob));
     setGender(mapGenderToEnum(doc.gender, doc.rawGender));
-    setAddress(doc.address && doc.address !== "(Chưa cập nhật)" ? doc.address : "");
-    setSpecialty(doc.specialty && doc.specialty !== "(Chưa có chuyên khoa)" ? doc.specialty : "");
+    setAddress(doc.address && doc.address !== "(Not updated)" && doc.address !== "(Chưa cập nhật)" ? doc.address : "");
+    setSpecialty(doc.specialty && doc.specialty !== "(No specialty)" && doc.specialty !== "(Chưa có chuyên khoa)" ? doc.specialty : "");
     setLicenseNumber(
-      doc.licenseNumber && doc.licenseNumber !== "(Chưa có số CCHN)"
+      doc.licenseNumber && doc.licenseNumber !== "(No license number)" && doc.licenseNumber !== "(Chưa có số CCHN)"
         ? doc.licenseNumber
         : ""
     );
@@ -160,7 +160,7 @@ export function EditDoctorModal({
         })
         .catch(() => {
           if (!cancelled) {
-            setDepartmentError("Không thể tải danh sách khoa từ máy chủ.");
+            setDepartmentError("Unable to load departments from server.");
             setLoadingDepartments(false);
           }
         });
@@ -191,7 +191,7 @@ export function EditDoctorModal({
             const axiosErr = err as AxiosError<{ message?: string }>;
             const msg =
               axiosErr?.response?.data?.message ||
-              "Không thể tải thông tin chi tiết bác sĩ để chỉnh sửa.";
+              "Unable to load doctor details for editing.";
             setLoadError(msg);
             setLoadingDoctor(false);
           }
@@ -238,19 +238,19 @@ export function EditDoctorModal({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!fullName.trim()) newErrors.fullName = "Họ và tên bác sĩ là bắt buộc";
+    if (!fullName.trim()) newErrors.fullName = "Doctor full name is required";
     if (!phone.trim()) {
-      newErrors.phone = "Số điện thoại là bắt buộc";
+      newErrors.phone = "Phone number is required";
     } else if (!/^[0-9+() -]{8,20}$/.test(phone.trim())) {
-      newErrors.phone = "Số điện thoại không hợp lệ (8 - 20 ký tự)";
+      newErrors.phone = "Invalid phone number (8 - 20 characters)";
     }
-    if (!dateOfBirth) newErrors.dateOfBirth = "Ngày sinh là bắt buộc";
-    if (!address.trim()) newErrors.address = "Địa chỉ là bắt buộc";
-    if (!specialty.trim()) newErrors.specialty = "Chuyên khoa là bắt buộc";
-    if (!licenseNumber.trim()) newErrors.licenseNumber = "Số chứng chỉ hành nghề là bắt buộc";
-    if (experienceYears < 0) newErrors.experienceYears = "Kinh nghiệm không được âm";
-    if (monthlyTargetHours <= 0) newErrors.monthlyTargetHours = "Định mức giờ/tháng phải lớn hơn 0";
-    if (!departmentId) newErrors.departmentId = "Vui lòng chọn khoa trực thuộc";
+    if (!dateOfBirth) newErrors.dateOfBirth = "Date of birth is required";
+    if (!address.trim()) newErrors.address = "Address is required";
+    if (!specialty.trim()) newErrors.specialty = "Specialty is required";
+    if (!licenseNumber.trim()) newErrors.licenseNumber = "License number is required";
+    if (experienceYears < 0) newErrors.experienceYears = "Experience cannot be negative";
+    if (monthlyTargetHours <= 0) newErrors.monthlyTargetHours = "Monthly target hours must be greater than 0";
+    if (!departmentId) newErrors.departmentId = "Please select a department";
 
     setFormErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -299,16 +299,16 @@ export function EditDoctorModal({
         serverMsg.toLowerCase().includes("license_number_already_existed")
       ) {
         fieldErrs.licenseNumber =
-          "Số chứng chỉ hành nghề này đã được sử dụng bởi bác sĩ khác.";
-        setApiError("Số CCHN đã tồn tại trên hệ thống. Vui lòng kiểm tra lại.");
+          "This license number is already used by another doctor.";
+        setApiError("License number already exists in the system. Please check again.");
       } else if (status === 403) {
-        setApiError("Bạn không có quyền hạn quản trị (ADMIN) để cập nhật bác sĩ.");
+        setApiError("You do not have administrator (ADMIN) permission to update this doctor.");
       } else if (status === 404) {
-        setApiError("Không tìm thấy thông tin bác sĩ hoặc khoa trên hệ thống (Mã lỗi: 404).");
+        setApiError("Doctor or department not found in the system (Error 404).");
       } else if (status === 400) {
-        setApiError(serverMsg || "Dữ liệu cập nhật không hợp lệ. Vui lòng kiểm tra lại các trường.");
+        setApiError(serverMsg || "Invalid update data. Please check all fields.");
       } else {
-        setApiError(serverMsg || "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+        setApiError(serverMsg || "Unable to connect to server. Please try again later.");
       }
       setFieldApiErrors(fieldErrs);
     } finally {
@@ -332,10 +332,10 @@ export function EditDoctorModal({
             </div>
             <div>
               <h2 id="edit-doctor-title" className="text-base sm:text-lg font-bold text-foreground">
-                Cập nhật thông tin bác sĩ
+                Edit Doctor Profile
               </h2>
               <p className="text-xs text-muted-foreground">
-                Mã định danh: <span className="font-mono text-primary font-semibold">{doctorId}</span>
+                ID: <span className="font-mono text-primary font-semibold">{doctorId}</span>
               </p>
             </div>
           </div>
@@ -344,7 +344,7 @@ export function EditDoctorModal({
             onClick={onClose}
             disabled={isSubmitting}
             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
-            aria-label="Đóng"
+            aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
@@ -363,7 +363,7 @@ export function EditDoctorModal({
           <div className="p-12 flex flex-col items-center justify-center text-center space-y-3">
             <Loader2 className="h-8 w-8 text-primary animate-spin" />
             <p className="text-xs text-muted-foreground font-medium">
-              Đang tải dữ liệu chi tiết của bác sĩ từ máy chủ...
+              Loading doctor details from server...
             </p>
           </div>
         ) : loadError ? (
@@ -372,7 +372,7 @@ export function EditDoctorModal({
               <AlertCircle className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-foreground">Không thể tải thông tin bác sĩ</h3>
+              <h3 className="font-bold text-sm text-foreground">Unable to load doctor profile</h3>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">{loadError}</p>
             </div>
             <button
@@ -380,7 +380,7 @@ export function EditDoctorModal({
               onClick={onClose}
               className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
             >
-              Đóng
+              Close
             </button>
           </div>
         ) : (
@@ -389,7 +389,7 @@ export function EditDoctorModal({
             {/* Avatar Section */}
             <div>
               <label className="block text-xs font-bold text-foreground mb-1.5">
-                Ảnh đại diện bác sĩ
+                Doctor Avatar
               </label>
               <div className="flex items-center gap-4 p-3 rounded-xl border border-border bg-muted/20">
                 <div className="relative h-16 w-16 rounded-full overflow-hidden bg-secondary border border-border flex items-center justify-center shrink-0">
@@ -420,7 +420,7 @@ export function EditDoctorModal({
                       className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
                     >
                       <Upload className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{avatarPreview ? "Thay đổi ảnh..." : "Chọn ảnh đại diện..."}</span>
+                      <span>{avatarPreview ? "Change photo..." : "Select avatar..."}</span>
                     </button>
 
                     {newAvatarFile && (
@@ -428,20 +428,20 @@ export function EditDoctorModal({
                         type="button"
                         onClick={handleRevertAvatar}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
-                        title="Dùng lại ảnh hiện tại"
+                        title="Keep current photo"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Dùng lại ảnh cũ</span>
+                        <span>Revert photo</span>
                       </button>
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground">
                     {newAvatarFile ? (
                       <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                        <CheckCircle2 className="h-3 w-3 inline" /> Đã chọn ảnh mới ({newAvatarFile.name})
+                        <CheckCircle2 className="h-3 w-3 inline" /> Selected new photo ({newAvatarFile.name})
                       </span>
                     ) : (
-                      "Để trống nếu bạn muốn giữ nguyên ảnh đại diện hiện tại."
+                      "Leave empty to keep the current avatar."
                     )}
                   </p>
                 </div>
@@ -451,9 +451,9 @@ export function EditDoctorModal({
             {/* Email Field - READ ONLY */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-bold text-foreground">Email tài khoản</label>
+                <label className="text-xs font-bold text-foreground">Account Email</label>
                 <span className="text-[11px] text-muted-foreground italic font-normal">
-                  (Không thể thay đổi sau khi tạo)
+                  (Cannot be changed after creation)
                 </span>
               </div>
               <input
@@ -469,12 +469,12 @@ export function EditDoctorModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Họ và tên bác sĩ *
+                  Full Name *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ví dụ: BSCKII. Nguyễn Văn A"
+                  placeholder="e.g. Dr. Nguyen Van A"
                   value={fullName}
                   onChange={(e) => {
                     setFullName(e.target.value);
@@ -493,12 +493,12 @@ export function EditDoctorModal({
 
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Số điện thoại liên hệ *
+                  Contact Phone *
                 </label>
                 <input
                   type="tel"
                   required
-                  placeholder="Ví dụ: 0912345678"
+                  placeholder="e.g. 0912345678"
                   value={phone}
                   onChange={(e) => {
                     setPhone(e.target.value);
@@ -520,7 +520,7 @@ export function EditDoctorModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Ngày sinh *
+                  Date of Birth *
                 </label>
                 <input
                   type="date"
@@ -545,16 +545,16 @@ export function EditDoctorModal({
 
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Giới tính *
+                  Gender *
                 </label>
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value as DoctorGender)}
                   className="w-full rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
                 >
-                  <option value="MALE">Nam (Male)</option>
-                  <option value="FEMALE">Nữ (Female)</option>
-                  <option value="OTHER">Khác (Other)</option>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
                 </select>
               </div>
             </div>
@@ -563,10 +563,10 @@ export function EditDoctorModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-foreground">Khoa trực thuộc *</label>
+                  <label className="text-xs font-bold text-foreground">Department *</label>
                   {!lockedDepartment && loadingDepartments && (
                     <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" /> Đang tải khoa...
+                      <Loader2 className="h-3 w-3 animate-spin" /> Loading departments...
                     </span>
                   )}
                 </div>
@@ -594,7 +594,7 @@ export function EditDoctorModal({
                       }`}
                     >
                       <option value="" disabled>
-                        {loadingDepartments ? "Đang tải danh sách khoa..." : "-- Chọn khoa phòng --"}
+                        {loadingDepartments ? "Loading departments..." : "-- Select department --"}
                       </option>
                       {departments.map((dept) => (
                         <option key={dept.departmentId} value={dept.departmentId}>
@@ -614,12 +614,12 @@ export function EditDoctorModal({
 
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Chuyên khoa chuyên môn *
+                  Specialty *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ví dụ: Tim mạch can thiệp, Nội tiết"
+                  placeholder="e.g. Interventional Cardiology, Endocrinology"
                   value={specialty}
                   onChange={(e) => {
                     setSpecialty(e.target.value);
@@ -641,12 +641,12 @@ export function EditDoctorModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Số CCHN *
+                  License Number *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ví dụ: CCHN-12345"
+                  placeholder="e.g. LIC-12345"
                   value={licenseNumber}
                   onChange={(e) => {
                     setLicenseNumber(e.target.value);
@@ -675,7 +675,7 @@ export function EditDoctorModal({
 
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Số năm kinh nghiệm *
+                  Experience (Years) *
                 </label>
                 <input
                   type="number"
@@ -702,7 +702,7 @@ export function EditDoctorModal({
 
               <div>
                 <label className="block text-xs font-bold text-foreground mb-1.5">
-                  Định mức giờ/tháng *
+                  Target Hours / Month *
                 </label>
                 <input
                   type="number"
@@ -731,12 +731,12 @@ export function EditDoctorModal({
             {/* Address */}
             <div>
               <label className="block text-xs font-bold text-foreground mb-1.5">
-                Địa chỉ liên lạc *
+                Contact Address *
               </label>
               <textarea
                 required
                 rows={2}
-                placeholder="Địa chỉ cư trú hoặc nơi làm việc"
+                placeholder="Residential or workplace address"
                 value={address}
                 onChange={(e) => {
                   setAddress(e.target.value);
@@ -761,7 +761,7 @@ export function EditDoctorModal({
                 disabled={isSubmitting}
                 className="rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
               >
-                Hủy
+                Cancel
               </button>
               <button
                 type="submit"
@@ -771,10 +771,10 @@ export function EditDoctorModal({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Đang lưu thay đổi...</span>
+                    <span>Saving changes...</span>
                   </>
                 ) : (
-                  <span>Lưu thay đổi</span>
+                  <span>Save Changes</span>
                 )}
               </button>
             </div>

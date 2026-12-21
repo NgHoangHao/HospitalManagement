@@ -244,7 +244,7 @@ async function fetchDashboardSnapshot(): Promise<DashboardData> {
       time: "Staff",
       icon: "wheelchair",
       iconColor: "text-violet-600",
-      href: "/admin/doctor-management",
+      href: "/admin/user-management?role=DOCTOR",
     });
   }
 

@@ -21,17 +21,17 @@ function mapStatus(status: string): DoctorAvailabilityStatus {
 function mapToListItem(d: DoctorResponse): DoctorListItem {
   return {
     id: d.doctorId,
-    name: normalizeString(d.fullName, "(Chưa có tên)"),
+    name: normalizeString(d.fullName, "(Unnamed)"),
     avatar: resolveAvatar(d.avatar),
-    department: normalizeString(d.departmentName, "Chưa phân khoa"),
-    specialty: normalizeString(d.specialty, "(Chưa có chuyên khoa)"),
+    department: normalizeString(d.departmentName, "Unassigned"),
+    specialty: normalizeString(d.specialty, "(No specialty)"),
     status: mapStatus(d.status),
     userStatus: d.status,
     // workingDays / workingHours: DoctorCard renders these two string fields.
     // The API does not expose a schedule, so we surface experienceYears and
     // monthlyTargetHours here without altering DoctorCard.
-    workingDays: `Kinh nghiệm: ${d.experienceYears} năm`,
-    workingHours: `Định mức: ${d.monthlyTargetHours} giờ/tháng`,
+    workingDays: `Experience: ${d.experienceYears} ${d.experienceYears === 1 ? "year" : "years"}`,
+    workingHours: `Quota: ${d.monthlyTargetHours} hrs/month`,
     experienceYears: d.experienceYears,
     monthlyTargetHours: d.monthlyTargetHours,
   };
@@ -51,7 +51,7 @@ export async function getDoctors(): Promise<DoctorListItem[]> {
  * Handles ISO string, Array [year, month, day], timestamp number, or custom string.
  */
 function formatDateOfBirth(val: unknown): string {
-  if (val == null) return "(Chưa cập nhật)";
+  if (val == null) return "(Not updated)";
 
   // Array representation from Jackson: [year, month, day, ...]
   if (Array.isArray(val) && val.length >= 3) {
@@ -75,7 +75,7 @@ function formatDateOfBirth(val: unknown): string {
   // String (ISO 8601 or standard date format)
   if (typeof val === "string") {
     const trimmed = val.trim();
-    if (!trimmed) return "(Chưa cập nhật)";
+    if (!trimmed) return "(Not updated)";
     const date = new Date(trimmed);
     if (!isNaN(date.getTime())) {
       const d = String(date.getDate()).padStart(2, "0");
@@ -86,25 +86,25 @@ function formatDateOfBirth(val: unknown): string {
     return trimmed;
   }
 
-  return "(Chưa cập nhật)";
+  return "(Not updated)";
 }
 
 function mapGender(gender: string | null | undefined): string {
-  if (!gender) return "(Chưa cập nhật)";
+  if (!gender) return "(Not updated)";
   const upper = gender.trim().toUpperCase();
-  if (upper === "MALE") return "Nam";
-  if (upper === "FEMALE") return "Nữ";
-  if (upper === "OTHER") return "Khác";
-  return normalizeString(gender, "(Chưa cập nhật)");
+  if (upper === "MALE") return "Male";
+  if (upper === "FEMALE") return "Female";
+  if (upper === "OTHER") return "Other";
+  return normalizeString(gender, "(Not updated)");
 }
 
 function mapToDoctorDetail(d: DoctorResponse): DoctorDetail {
-  const fullName = normalizeString(d.fullName, "(Chưa có tên)");
-  const departmentName = normalizeString(d.departmentName, "Chưa phân khoa");
-  const specialty = normalizeString(d.specialty, "(Chưa có chuyên khoa)");
-  const licenseNumber = normalizeString(d.licenseNumber, "(Chưa có số CCHN)");
-  const phone = normalizeString(d.phone, "(Chưa cập nhật)");
-  const address = normalizeString(d.address, "(Chưa cập nhật)");
+  const fullName = normalizeString(d.fullName, "(Unnamed)");
+  const departmentName = normalizeString(d.departmentName, "Unassigned");
+  const specialty = normalizeString(d.specialty, "(No specialty)");
+  const licenseNumber = normalizeString(d.licenseNumber, "(No license number)");
+  const phone = normalizeString(d.phone, "(Not updated)");
+  const address = normalizeString(d.address, "(Not updated)");
   const formattedDob = formatDateOfBirth(d.dateOfBirth);
 
   return {
@@ -125,14 +125,14 @@ function mapToDoctorDetail(d: DoctorResponse): DoctorDetail {
     gender: mapGender(d.gender),
     rawGender: (d.gender as DoctorGender) || null,
     bio: d.fullName
-      ? `Bác sĩ ${d.fullName} là chuyên gia thuộc khoa ${departmentName}, chuyên môn ${specialty}. Định mức công tác: ${d.monthlyTargetHours ?? 0} giờ/tháng.`
-      : "(Chưa có thông tin giới thiệu)",
-    roomNumber: "(Chưa xếp phòng)",
+      ? `Dr. ${d.fullName} is a specialist in ${departmentName} (${specialty}). Monthly target: ${d.monthlyTargetHours ?? 0} hrs/month.`
+      : "(No bio available)",
+    roomNumber: "(Not assigned)",
     phone: phone,
-    email: normalizeString(d.email, "(Chưa có email)"),
+    email: normalizeString(d.email, "(No email)"),
     dateOfBirth: typeof d.dateOfBirth === "string" ? d.dateOfBirth : null,
     dob: formattedDob,
-    emergencyContact: "(Chưa cập nhật)",
+    emergencyContact: "(Not updated)",
     address: address,
     performance: {
       satisfactionRate: 100,
@@ -237,7 +237,7 @@ export async function updateDoctor(doctorId: string, input: DoctorUpdateInput): 
   });
 
   if (!res.data?.data) {
-    throw new Error("Không nhận được dữ liệu phản hồi từ máy chủ sau khi cập nhật");
+    throw new Error("No response data received from server after update.");
   }
 
   return res.data.data;
