@@ -7,12 +7,12 @@ import com.example.HospitalBE.invoice.entity.Invoice;
 import com.example.HospitalBE.invoice.enums.InvoiceStatus;
 import com.example.HospitalBE.invoice.mapper.InvoiceMapper;
 import com.example.HospitalBE.invoice.repository.InvoiceRepository;
+import com.example.HospitalBE.invoice.service.InvoicePaymentService;
 import com.example.HospitalBE.invoice.service.InvoiceService;
 import com.example.HospitalBE.invoice.service.InvoiceServiceSupport;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
-import com.example.HospitalBE.utils.QRCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,8 +29,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -44,7 +44,7 @@ class InvoiceServiceIdorTest {
     @Mock private AppointmentRepository appointmentRepository;
     @Mock private InvoiceServiceSupport invoiceServiceSupport;
     @Mock private InvoiceMapper invoiceMapper;
-    @Mock private QRCodeService qrCodeService;
+    @Mock private InvoicePaymentService invoicePaymentService;
     @Mock private MedicalRecordAccessService accessService;
 
     @InjectMocks private InvoiceService invoiceService;
@@ -71,7 +71,7 @@ class InvoiceServiceIdorTest {
 
         when(invoiceRepository.findById(INVOICE_ID)).thenReturn(Optional.of(invoice));
         when(invoiceRepository.sumSuccessfulPaymentsForInvoice(INVOICE_ID)).thenReturn(BigDecimal.ZERO);
-        when(qrCodeService.generateQRCodeDataUrl(anyLong(), anyString())).thenReturn("data:image/png;base64,QR");
+        when(invoicePaymentService.createOrGetPaymentQrUrl(any(Invoice.class), anyLong())).thenReturn("https://img.vietqr.io/image/970422-123-compact2.png");
     }
 
     @Test
@@ -84,7 +84,7 @@ class InvoiceServiceIdorTest {
         AppException ex = assertThrows(AppException.class,
                 () -> invoiceService.generateInvoiceQRCode(INVOICE_ID));
         assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
-        verifyNoInteractions(qrCodeService);
+        verifyNoInteractions(invoicePaymentService);
     }
 
     @Test
@@ -95,7 +95,7 @@ class InvoiceServiceIdorTest {
         when(accessService.currentUserId()).thenReturn(OWNER_PATIENT_ID);
 
         String url = invoiceService.generateInvoiceQRCode(INVOICE_ID);
-        assertEquals("data:image/png;base64,QR", url);
+        assertEquals("https://img.vietqr.io/image/970422-123-compact2.png", url);
     }
 
     @Test
@@ -106,6 +106,6 @@ class InvoiceServiceIdorTest {
         when(accessService.currentUserId()).thenReturn(UUID.randomUUID());
 
         String url = invoiceService.generateInvoiceQRCode(INVOICE_ID);
-        assertEquals("data:image/png;base64,QR", url);
+        assertEquals("https://img.vietqr.io/image/970422-123-compact2.png", url);
     }
 }

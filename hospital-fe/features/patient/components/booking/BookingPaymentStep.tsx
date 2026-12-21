@@ -3,12 +3,15 @@
 import React from "react";
 import { Clock } from "lucide-react";
 import { BookSlotResult } from "../../types";
-import { formatVnd, outlineBtn } from "../../data/booking";
+import { formatVnd, outlineBtn, primaryBtn } from "../../data/booking";
 
 interface BookingPaymentStepProps {
   payment: BookSlotResult;
   mm: string;
   ss: string;
+  confirming: boolean;
+  confirmError: string | null;
+  onConfirm: () => void;
   onCancel: () => void;
 }
 
@@ -16,6 +19,9 @@ export function BookingPaymentStep({
   payment,
   mm,
   ss,
+  confirming,
+  confirmError,
+  onConfirm,
   onCancel,
 }: BookingPaymentStepProps) {
   return (
@@ -64,11 +70,22 @@ export function BookingPaymentStep({
           <Clock className="w-5 h-5" />
           {mm}:{ss}
         </p>
+
+        {confirmError && (
+          <p className="mt-3 text-xs text-rose-600">{confirmError}</p>
+        )}
       </div>
 
-      <div className="flex justify-start mt-8">
+      <div className="flex items-center justify-between gap-3 mt-8">
         <button className={outlineBtn} onClick={onCancel}>
           Cancel Transaction
+        </button>
+        <button
+          className={primaryBtn}
+          onClick={onConfirm}
+          disabled={confirming}
+        >
+          {confirming ? "Checking Payment..." : "I Have Paid"}
         </button>
       </div>
     </div>

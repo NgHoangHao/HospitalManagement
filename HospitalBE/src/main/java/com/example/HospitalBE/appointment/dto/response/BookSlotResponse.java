@@ -24,4 +24,10 @@ public class BookSlotResponse {
     private String qrCodeUrl;
     private String transferContent;
     private Long amount;
+    /** PayOS order code of this booking. */
+    private Long orderCode;
+    /** PayOS hosted checkout page (alternative to scanning the QR). */
+    private String checkoutUrl;
+    /** Raw VietQR string from PayOS (for FE-side QR rendering if preferred). */
+    private String paymentQrCode;
 }

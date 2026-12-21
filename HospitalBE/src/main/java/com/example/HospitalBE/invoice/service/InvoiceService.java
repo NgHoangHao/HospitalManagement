@@ -16,7 +16,6 @@ import com.example.HospitalBE.invoice.repository.InvoiceRepository;
 import com.example.HospitalBE.medicalrecord.service.MedicalRecordAccessService;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
-import com.example.HospitalBE.utils.QRCodeService;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +43,7 @@ public class InvoiceService {
     private final AppointmentRepository appointmentRepository;
     private final InvoiceServiceSupport invoiceServiceSupport;
     private final InvoiceMapper invoiceMapper;
-    private final QRCodeService qrCodeService;
+    private final InvoicePaymentService invoicePaymentService;
     private final MedicalRecordAccessService accessService;
 
     /**
@@ -165,9 +164,8 @@ public class InvoiceService {
                 .subtract(alreadyPaid != null ? alreadyPaid : BigDecimal.ZERO)
                 .max(BigDecimal.ZERO);
         Long amount = remaining.longValue();
-        String addInfo = "HD " + invoiceId.toString().substring(0, 8);
-        log.info("Generating QR code for invoice id={}, amount={}", invoiceId, amount);
-        return qrCodeService.generateQRCodeDataUrl(amount, addInfo);
+        log.info("Generating PayOS QR code for invoice id={}, amount={}", invoiceId, amount);
+        return invoicePaymentService.createOrGetPaymentQrUrl(invoice, amount);
     }
 
     /** Generates INV-yyyy-######, retrying while the candidate is already taken. */

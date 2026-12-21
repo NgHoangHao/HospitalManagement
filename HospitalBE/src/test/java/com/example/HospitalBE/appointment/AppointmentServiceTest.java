@@ -17,8 +17,10 @@ import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
-import com.example.HospitalBE.utils.MBBankService;
-import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;
+import com.example.HospitalBE.utils.PayOSService;
+import com.example.HospitalBE.utils.dto.payos.PayOSPaymentInfo;
+import com.example.HospitalBE.utils.dto.payos.PayOSPaymentLink;
+import com.example.HospitalBE.utils.dto.payos.PayOSWebhookData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -75,7 +77,7 @@ class AppointmentServiceTest {
     private ZSetOperations<String, String> zsetOps;
 
     @Mock
-    private MBBankService mbBankService;
+    private PayOSService payOSService;
 
     @Mock
     private com.example.HospitalBE.doctor.repository.DoctorRepository doctorRepository;
@@ -116,6 +118,17 @@ class AppointmentServiceTest {
 
         when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(slotData);
         when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(payOSService.createPaymentLink(anyLong(), eq(2000L), anyString(), any(), any(), anyLong()))
+                .thenAnswer(inv -> PayOSPaymentLink.builder()
+                        .orderCode(inv.getArgument(0))
+                        .amount(2000L)
+                        .description("DATLICHKHAM")
+                        .checkoutUrl("https://pay.payos.vn/web/abc")
+                        .qrCode("000201...")
+                        .bin("970422")
+                        .accountNumber("123456789")
+                        .accountName("HOSPITAL")
+                        .build());
 
         BookSlotRequest request = BookSlotRequest.builder()
                 .slotId(slotId)
@@ -126,6 +139,10 @@ class AppointmentServiceTest {
         assertNotNull(response);
         assertEquals(AppointmentStatus.LOCKED, response.getStatus());
         assertEquals(patientId1, response.getPatientId());
+        assertEquals("https://pay.payos.vn/web/abc", response.getCheckoutUrl());
+        assertNotNull(response.getOrderCode());
+        assertTrue(response.getQrCodeUrl().startsWith("https://img.vietqr.io/image/970422-123456789"));
+        verify(hashOps).putAll(eq("appointment:payos:order:" + response.getOrderCode()), anyMap());
 
         // Verify status changed to LOCKED on Redis
         verify(hashOps).put("appointment:slot:" + slotId, "status", AppointmentStatus.LOCKED.name());
@@ -151,9 +168,7 @@ class AppointmentServiceTest {
         verify(lock).unlock();
     }
 
-    @Test
-    void testConfirmPaymentAndCreateAppointment_Success() {
-        String transferContent = "BK261018ABCDEF";
+    private Map<Object, Object> lockedSlotData(String orderCode) {
         Map<Object, Object> slotData = new HashMap<>();
         slotData.put("slotId", slotId);
         slotData.put("scheduleId", scheduleId.toString());
@@ -163,19 +178,20 @@ class AppointmentServiceTest {
         slotData.put("startTime", LocalDateTime.now().plusHours(2).toString());
         slotData.put("endTime", LocalDateTime.now().plusHours(2).plusMinutes(15).toString());
         slotData.put("queueNumber", "2");
-        slotData.put("transferContent", transferContent);
         slotData.put("amount", "2000");
+        slotData.put("payosOrderCode", orderCode);
+        return slotData;
+    }
 
-        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(slotData);
-        when(redis.opsForZSet()).thenReturn(zsetOps);
+    private Map<Object, Object> orderMapping() {
+        Map<Object, Object> order = new HashMap<>();
+        order.put("slotId", slotId);
+        order.put("patientId", patientId1.toString());
+        order.put("amount", "2000");
+        return order;
+    }
 
-        MBTransaction tx = MBTransaction.builder()
-                .refNo("FT26290270668943")
-                .description("NGUYEN HOANG HAO chuyen tien " + transferContent)
-                .creditAmount("2000")
-                .build();
-        when(mbBankService.fetchTodayTransactions()).thenReturn(List.of(tx));
-
+    private void stubAppointmentCreation() {
         ScheduleAssignment schedule = new ScheduleAssignment();
         schedule.setId(scheduleId);
         when(scheduleRepository.findByIdWithDetails(scheduleId)).thenReturn(Optional.of(schedule));
@@ -194,58 +210,96 @@ class AppointmentServiceTest {
                 .queueNumber(2)
                 .build();
         when(appointmentRepository.save(any(Appointment.class))).thenReturn(savedAppointment);
+    }
 
-        ConfirmPaymentRequest request = ConfirmPaymentRequest.builder()
-                .slotId(slotId)
-                .build();
+    @Test
+    void testPayOSWebhook_PaidOrderBooksSlot() {
+        String orderCode = "1766300000000123";
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(lockedSlotData(orderCode));
+        when(hashOps.entries("appointment:payos:order:" + orderCode)).thenReturn(orderMapping());
+        when(payOSService.verifyWebhook("raw-body")).thenReturn(PayOSWebhookData.builder()
+                .orderCode(Long.parseLong(orderCode))
+                .amount(2000L)
+                .reference("FT26290270668943")
+                .code("00")
+                .build());
+        stubAppointmentCreation();
 
-        AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(request, patientId1);
+        appointmentService.handlePayOSWebhook("raw-body");
 
-        assertNotNull(response);
-        // AppointmentResponse does not expose status; the Redis slot hash below still asserts BOOKED.
-
-        // Verify slot status on Redis updated to BOOKED and slot is NOT deleted
         verify(hashOps).put("appointment:slot:" + slotId, "status", AppointmentStatus.BOOKED.name());
+        verify(hashOps).put("appointment:slot:" + slotId, "paymentRefNo", "FT26290270668943");
+        verify(setOps).add("appointment:payos:processed_orders", orderCode);
         verify(redis, never()).delete(anyString());
-        verify(setOps).add("appointment:bank:processed_refs", "FT26290270668943");
         verify(lock).unlock();
     }
 
     @Test
-    void testMatchTransaction_NormalizationMatches() {
-        MBTransaction tx = MBTransaction.builder()
-                .refNo("FT1001")
-                .description("CUSTOMER NGUYEN HOANG HAO chuyen tien DC-TT261017ABCD")
-                .creditAmount("5000")
-                .build();
+    void testPayOSWebhook_UnderpaidOrderIsNotBooked() {
+        String orderCode = "1766300000000456";
+        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(lockedSlotData(orderCode));
+        when(hashOps.entries("appointment:payos:order:" + orderCode)).thenReturn(orderMapping());
+        when(payOSService.verifyWebhook("raw-body")).thenReturn(PayOSWebhookData.builder()
+                .orderCode(Long.parseLong(orderCode))
+                .amount(1000L)
+                .code("00")
+                .build());
 
-        boolean matched = appointmentService.matchTransaction(tx, "DC-TT261017ABCD", 2000L, slotId, patientId1.toString());
-        assertTrue(matched, "Nội dung chuẩn hoá chứa transferContent và đủ tiền thì phải khớp");
+        appointmentService.handlePayOSWebhook("raw-body");
+
+        verify(hashOps, never()).put("appointment:slot:" + slotId, "status", AppointmentStatus.BOOKED.name());
+        verify(setOps).add("appointment:payos:processed_orders", orderCode);
+        verify(appointmentRepository, never()).save(any());
     }
 
     @Test
-    void testMatchTransaction_User1Underpaid_RejectedAndMarkedNotAssignedToUser2() {
-        // User 1 chuyển khoản thiếu tiền (yêu cầu 5000, chỉ chuyển 2000)
-        MBTransaction tx = MBTransaction.builder()
-                .refNo("FT1002")
-                .description("CUSTOMER NGUYEN HOANG HAO chuyen tien BK-USER1")
-                .creditAmount("2000")
-                .build();
+    void testPayOSWebhook_UnknownOrderIsIgnored() {
+        when(hashOps.entries("appointment:payos:order:123")).thenReturn(Collections.emptyMap());
+        when(payOSService.verifyWebhook("raw-body")).thenReturn(PayOSWebhookData.builder()
+                .orderCode(123L).amount(3000L).code("00").build());
 
-        // Kiểm tra khớp cho User 1
-        boolean matchedUser1 = appointmentService.matchTransaction(tx, "BK-USER1", 5000L, "slot-user-1", patientId1.toString());
-        assertFalse(matchedUser1, "User 1 chuyển thiếu tiền phải bị từ chối");
+        appointmentService.handlePayOSWebhook("raw-body");
 
-        // Giao dịch FT1002 phải được đưa vào danh sách processed_refs và underpaid_refs
-        verify(setOps).add("appointment:bank:processed_refs", "FT1002");
-        verify(setOps).add("appointment:bank:underpaid_refs", "FT1002");
+        verify(appointmentRepository, never()).save(any());
+        verify(redissonClient, never()).getLock(anyString());
+    }
 
-        // Giả lập sau đó Redis đã có FT1002 trong processed_refs
-        when(setOps.isMember("appointment:bank:processed_refs", "FT1002")).thenReturn(true);
+    @Test
+    void testConfirmPayment_FallsBackToPayOSStatusWhenWebhookMissing() {
+        String orderCode = "1766300000000789";
+        when(redis.opsForZSet()).thenReturn(zsetOps);
+        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(lockedSlotData(orderCode));
+        when(hashOps.entries("appointment:payos:order:" + orderCode)).thenReturn(orderMapping());
+        when(payOSService.getPaymentLinkInfo(Long.parseLong(orderCode))).thenReturn(PayOSPaymentInfo.builder()
+                .orderCode(Long.parseLong(orderCode))
+                .amount(2000L)
+                .amountPaid(2000L)
+                .status("PAID")
+                .reference("FT999")
+                .build());
+        stubAppointmentCreation();
 
-        // Kiểm tra cho User 2 (kể cả User 2 có yêu cầu số tiền là 2000)
-        boolean matchedUser2 = appointmentService.matchTransaction(tx, "BK-USER2", 2000L, "slot-user-2", patientId2.toString());
-        assertFalse(matchedUser2, "Giao dịch thiếu tiền của User 1 tuyệt đối không được gán cho User 2");
+        AppointmentResponse response = appointmentService.confirmPaymentAndCreateAppointment(
+                ConfirmPaymentRequest.builder().slotId(slotId).build(), patientId1);
+
+        assertNotNull(response);
+        verify(hashOps).put("appointment:slot:" + slotId, "status", AppointmentStatus.BOOKED.name());
+        verify(setOps).add("appointment:payos:processed_orders", orderCode);
+        verify(lock, times(2)).unlock();
+    }
+
+    @Test
+    void testConfirmPayment_NotPaidYetThrows() {
+        String orderCode = "1766300000000999";
+        when(hashOps.entries("appointment:slot:" + slotId)).thenReturn(lockedSlotData(orderCode));
+        when(payOSService.getPaymentLinkInfo(Long.parseLong(orderCode))).thenReturn(PayOSPaymentInfo.builder()
+                .orderCode(Long.parseLong(orderCode)).amount(2000L).amountPaid(0L).status("PENDING").build());
+
+        assertThrows(com.example.HospitalBE.common.exception.BusinessException.class, () ->
+                appointmentService.confirmPaymentAndCreateAppointment(
+                        ConfirmPaymentRequest.builder().slotId(slotId).build(), patientId1));
+        verify(appointmentRepository, never()).save(any());
     }
 
     @Test

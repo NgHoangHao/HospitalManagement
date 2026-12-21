@@ -5,7 +5,16 @@ import { BookingPaymentStep } from "@/features/patient/components/booking/Bookin
 import { useBookingPayment } from "@/features/patient/hooks/useBookingPayment";
 
 export default function BookingPaymentPage() {
-  const { router, payment, mm, ss, reset } = useBookingPayment();
+  const {
+    router,
+    payment,
+    mm,
+    ss,
+    confirming,
+    confirmError,
+    handleConfirmPayment,
+    reset,
+  } = useBookingPayment();
 
   if (!payment) return null;
 
@@ -14,6 +23,9 @@ export default function BookingPaymentPage() {
       payment={payment}
       mm={mm}
       ss={ss}
+      confirming={confirming}
+      confirmError={confirmError}
+      onConfirm={handleConfirmPayment}
       onCancel={() => {
         reset();
         router.push("/patient/appointments");

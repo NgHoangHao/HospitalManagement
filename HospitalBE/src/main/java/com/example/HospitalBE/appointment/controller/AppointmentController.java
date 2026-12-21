@@ -14,10 +14,12 @@ import com.example.HospitalBE.doctor.dto.response.DoctorResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -80,6 +82,12 @@ public class AppointmentController {
     public ApiResponse<Boolean> isBooked(@PathVariable("slotId") String slotId) {
         boolean isBooked = appointmentService.isBooked(slotId);
         return ApiResponse.success(200, "Check appointment booking status successfully", isBooked);
+    }
+
+    @GetMapping(value = "/{slotId}/payment-stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PreAuthorize("hasRole('PATIENT')")
+    public SseEmitter streamPaymentStatus(@PathVariable("slotId") String slotId) {
+        return appointmentService.subscribePaymentStatus(slotId);
     }
 
     @PostMapping("/slots/book")

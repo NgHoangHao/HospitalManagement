@@ -1,17 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AxiosError } from "axios";
 import { bookingService } from "../services/booking.service";
 import { useBookingStore } from "./useBookingStore";
-
-const POLL_INTERVAL_MS = 5_000;
 
 export function useBookingPayment() {
   const router = useRouter();
   const { slotId, payment, setQueueNumber, reset } = useBookingStore();
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const done = useRef(false);
+
+  const completeBooking = useCallback(
+    async (queueNumber?: string | number | null) => {
+      if (done.current || !slotId) return;
+      done.current = true;
+      if (queueNumber != null) {
+        setQueueNumber(queueNumber);
+      } else {
+        try {
+          const info = await bookingService.getAppointment(slotId);
+          if (info.queueNumber != null) setQueueNumber(info.queueNumber);
+        } catch {
+          /* keep queue number from booking response */
+        }
+      }
+      router.push("/patient/appointments/booking/complete");
+    },
+    [slotId, router, setQueueNumber]
+  );
 
   // Guard
   useEffect(() => {
@@ -30,29 +50,32 @@ export function useBookingPayment() {
     return () => clearInterval(t);
   }, [payment]);
 
-  // Poll is-booked every 5s
+  // Listen for realtime payment confirmation pushed by backend when PayOS webhook arrives
   useEffect(() => {
     if (!slotId) return;
-    const poll = async () => {
-      try {
-        const booked = await bookingService.isBooked(slotId);
-        if (booked && !done.current) {
-          done.current = true;
-          try {
-            const info = await bookingService.getAppointment(slotId);
-            if (info.queueNumber != null) setQueueNumber(info.queueNumber);
-          } catch {
-            /* keep queue number from booking response */
-          }
-          router.push("/patient/appointments/booking/complete");
-        }
-      } catch {
-        /* ignore transient errors, retry next tick */
-      }
-    };
-    const t = setInterval(poll, POLL_INTERVAL_MS);
-    return () => clearInterval(t);
-  }, [slotId, router, setQueueNumber]);
+    return bookingService.subscribePaymentStream(slotId, (payload) => {
+      void completeBooking(payload.queueNumber);
+    });
+  }, [slotId, completeBooking]);
+
+  // Fallback manual confirmation (e.g. local dev without public PayOS webhook URL)
+  const handleConfirmPayment = useCallback(async () => {
+    if (!slotId || confirming || done.current) return;
+    setConfirming(true);
+    setConfirmError(null);
+    try {
+      const result = await bookingService.confirmPayment(slotId);
+      await completeBooking(result?.queueNumber);
+    } catch (err) {
+      const axiosErr = err as AxiosError<{ message?: string }>;
+      setConfirmError(
+        axiosErr?.response?.data?.message ||
+          "Payment has not been received yet. Please try again in a few seconds."
+      );
+    } finally {
+      setConfirming(false);
+    }
+  }, [slotId, confirming, completeBooking]);
 
   const mm =
     remaining != null
@@ -68,6 +91,9 @@ export function useBookingPayment() {
     remaining,
     mm,
     ss,
+    confirming,
+    confirmError,
+    handleConfirmPayment,
     reset,
   };
 }
