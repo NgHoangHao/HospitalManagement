@@ -16,6 +16,7 @@ import {
   useDepartmentDoctors,
 } from "@/features/department-manager/hooks/useDepartmentDoctors";
 import { useDoctorFilters } from "@/features/department-manager/hooks/useDoctorFilters";
+import { ExcelImportDialog } from "@/features/admin/components/imports/ExcelImportDialog";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { DoctorCreateInput, DoctorListItem } from "@/features/department-manager/types/doctor";
 import { Stethoscope, RefreshCw, Building2, ShieldAlert } from "lucide-react";
@@ -24,6 +25,7 @@ const DOCTOR_DETAILS_BASE_PATH = "/department-manager/doctor-management";
 
 export function DoctorManagementPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingDoctorId, setEditingDoctorId] = useState<string | null>(null);
   const [deactivatingDoctor, setDeactivatingDoctor] = useState<DoctorListItem | null>(null);
   const [activatingDoctor, setActivatingDoctor] = useState<DoctorListItem | null>(null);
@@ -121,6 +123,7 @@ export function DoctorManagementPage() {
                 onDepartmentChange={setSelectedDepartment}
                 departments={departments}
                 onOpenAddModal={() => setIsAddModalOpen(true)}
+                onOpenImport={() => setIsImportOpen(true)}
                 canAddDoctor={Boolean(lockedDepartment)}
               />
 
@@ -256,6 +259,15 @@ export function DoctorManagementPage() {
         doctor={assignDoctor}
         isOpen={!!assignDoctor}
         onClose={() => setAssignDoctor(null)}
+      />
+
+      <ExcelImportDialog
+        open={isImportOpen}
+        entity="department-doctors"
+        onClose={() => setIsImportOpen(false)}
+        onSuccess={() => {
+          doctorsQuery.refetch();
+        }}
       />
     </DepartmentManagerPageShell>
   );

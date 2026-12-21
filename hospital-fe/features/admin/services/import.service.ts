@@ -54,6 +54,30 @@ export const IMPORT_SPECS: Record<ImportEntity, ImportEntitySpec> = {
       "The whole file is rejected if any row fails.",
     ],
   },
+  "department-doctors": {
+    key: "department-doctors",
+    title: "Import Department Doctors",
+    description:
+      "Upload a .xlsx file to bulk-create doctors in your own department. The first row must be the header row.",
+    endpoint: "/doctors/import",
+    columns: [
+      { name: "fullName" },
+      { name: "email" },
+      { name: "phone" },
+      { name: "dateOfBirth", type: "date", description: "yyyy-MM-dd or Excel date" },
+      { name: GENDER_ENUM, type: "enum" },
+      { name: "address" },
+      { name: "specialty" },
+      { name: "licenseNumber" },
+      { name: "experienceYears", type: "number" },
+      { name: "monthlyTargetHours", type: "number" },
+    ],
+    notes: [
+      "Maximum 500 data rows per file.",
+      "Email, phone and license number must be unique in the file and in the system.",
+      "Every imported doctor is assigned to your department automatically.",
+    ],
+  },
   "department-managers": {
     key: "department-managers",
     title: "Import Department Managers",

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Filter, Plus, ChevronDown, Check } from "lucide-react";
+import { Filter, Plus, ChevronDown, Check, FileUp } from "lucide-react";
 import { DoctorAvailabilityStatus } from "@/features/department-manager/types/doctor";
 
 interface DoctorToolbarProps {
@@ -13,6 +13,7 @@ interface DoctorToolbarProps {
   onDepartmentChange: (dept: string) => void;
   departments: string[];
   onOpenAddModal: () => void;
+  onOpenImport?: () => void;
   /** False when the current user has no department to create doctors in. */
   canAddDoctor?: boolean;
 }
@@ -26,6 +27,7 @@ export function DoctorToolbar({
   onDepartmentChange,
   departments,
   onOpenAddModal,
+  onOpenImport,
   canAddDoctor = true,
 }: DoctorToolbarProps) {
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
@@ -137,6 +139,20 @@ export function DoctorToolbar({
             </div>
           )}
         </div>
+
+        {/* Import from Excel */}
+        {onOpenImport && (
+          <button
+            type="button"
+            onClick={onOpenImport}
+            disabled={!canAddDoctor}
+            title={canAddDoctor ? undefined : "Your account is not assigned to any department"}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/50 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <FileUp className="h-4 w-4" />
+            <span>Import Excel</span>
+          </button>
+        )}
 
         {/* Add New Doctor Button */}
         <button
