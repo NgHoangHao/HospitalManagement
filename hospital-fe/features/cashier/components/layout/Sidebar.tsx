@@ -79,22 +79,6 @@ export function Sidebar({ className }: SidebarProps) {
         </nav>
 
         <div className="border-t border-sidebar-border p-4 space-y-3">
-          <div className="relative rounded-xl bg-sidebar-accent/50 p-4 border border-sidebar-border">
-            <div className="flex items-center gap-2 text-sidebar-accent-foreground mb-1.5 font-semibold text-sm">
-              <Star
-                className="h-4 w-4 text-sidebar-primary fill-sidebar-primary"
-                aria-hidden="true"
-              />
-              <span>Upgrade to Pro</span>
-            </div>
-            <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-              Unlock premium features & enhance your IM experience!
-            </p>
-            <button className="w-full rounded-lg bg-sidebar-primary px-3 py-2 text-xs font-semibold text-sidebar-primary-foreground hover:bg-sidebar-primary/90 transition-colors shadow-sm">
-              Upgrade Now
-            </button>
-          </div>
-
           <button
             onClick={() => logout()}
             disabled={isLoggingOut}
