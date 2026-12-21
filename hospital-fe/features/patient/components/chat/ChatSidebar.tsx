@@ -41,9 +41,9 @@ export function ChatSidebar({
   );
 
   return (
-    <div className="border-r border-slate-100 flex flex-col h-full bg-slate-50/50">
+    <div className="border-r border-slate-100 flex flex-col h-full min-h-0 bg-slate-50/50">
       {/* Sidebar Header */}
-      <div className="p-4 border-b border-slate-100 space-y-3 bg-white">
+      <div className="shrink-0 p-4 border-b border-slate-100 space-y-3 bg-white">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-slate-900 text-sm">
@@ -80,7 +80,7 @@ export function ChatSidebar({
       </div>
 
       {/* Conversations & Eligible Doctors List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-3">
         {/* Active Conversations */}
         {conversations.length > 0 && (
           <div className="space-y-1">
@@ -226,10 +226,6 @@ export function ChatSidebar({
             </p>
           </div>
         )}
-      </div>
-
-      <div className="p-3 border-t border-slate-100 text-[11px] text-slate-400 bg-white text-center">
-        Secure online consultation powered by STOMP WebSocket
       </div>
     </div>
   );

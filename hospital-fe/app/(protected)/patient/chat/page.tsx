@@ -63,63 +63,11 @@ export default function PatientChatPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Doctor Consultation & Post-Visit Chat
-          </h1>
-          <p className="text-xs text-slate-500">
-            Direct STOMP WebSocket messaging channel with doctors you have had
-            appointments with
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
-              wsConnected
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-amber-50 text-amber-700 border-amber-200"
-            }`}
-          >
-            {wsConnected ? (
-              <>
-                <Wifi className="w-3.5 h-3.5" />
-                STOMP Connected
-              </>
-            ) : (
-              <>
-                <WifiOff className="w-3.5 h-3.5" />
-                Connecting to WS...
-              </>
-            )}
-          </span>
-
-          <button
-            type="button"
-            onClick={refreshChat}
-            className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors"
-            title="Refresh list"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsDoctorModalOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition-colors"
-          >
-            <MessageSquarePlus className="w-4 h-4" />
-            <span>Select a Past Doctor ({allEligibleDoctors.length})</span>
-          </button>
-        </div>
-      </div>
+    <div className="w-full flex flex-col gap-4 h-[calc(100dvh-6rem)] sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7.5rem)] min-h-[500px]">
 
       {/* Error Alert */}
       {error && (
-        <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between gap-2">
+        <div className="shrink-0 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -135,7 +83,7 @@ export default function PatientChatPage() {
       )}
 
       {/* Main Chat Layout */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 h-[680px]">
+      <div className="flex-1 min-h-0 bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-3">
         <ChatSidebar
           conversations={conversations}
           eligibleDoctors={eligibleDoctors}

@@ -113,9 +113,9 @@ export function ChatWindow({
   }
 
   return (
-    <div className="md:col-span-2 flex flex-col h-full bg-slate-50/30">
+    <div className="md:col-span-2 flex flex-col h-full min-h-0 bg-slate-50/30">
       {/* Chat Top Bar */}
-      <div className="p-4 bg-white border-b border-slate-100 flex items-center justify-between">
+      <div className="shrink-0 p-4 bg-white border-b border-slate-100 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <img
             src={activeConv.doctorAvatar}
@@ -183,7 +183,7 @@ export function ChatWindow({
       </div>
 
       {/* Messages Thread */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         <div className="text-center my-2">
           <span className="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">
             Secure consultation channel for patients with past appointments with
@@ -257,7 +257,7 @@ export function ChatWindow({
       </div>
 
       {/* Quick Suggested Prompts */}
-      <div className="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
+      <div className="shrink-0 px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
         <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap flex items-center gap-1">
           <Sparkles className="w-3 h-3 text-teal-600" /> Quick replies:
         </span>
@@ -276,7 +276,7 @@ export function ChatWindow({
       {/* Input Form */}
       <form
         onSubmit={onSendMessage}
-        className="p-3 bg-white border-t border-slate-100 flex items-center gap-2"
+        className="shrink-0 p-3 bg-white border-t border-slate-100 flex items-center gap-2"
       >
         <input
           type="text"
