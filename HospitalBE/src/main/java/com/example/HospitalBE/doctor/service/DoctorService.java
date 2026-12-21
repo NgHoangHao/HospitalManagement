@@ -186,9 +186,15 @@ public class DoctorService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public List<String> importDoctorsFromExcel(org.springframework.web.multipart.MultipartFile file) {
+    public List<String> importDoctorsFromExcel(org.springframework.web.multipart.MultipartFile file, UUID scopeDepartmentId) {
         if (!com.example.HospitalBE.utils.ExcelHelper.hasExcelFormat(file)) {
             return List.of("File must be in Excel format (.xlsx)");
+        }
+
+        Department scopedDepartment = null;
+        if (scopeDepartmentId != null) {
+            scopedDepartment = departmentRepository.findById(scopeDepartmentId)
+                    .orElseThrow(() -> new AppException(ErrorCode.DEPARTMENT_NOT_FOUND));
         }
 
         List<com.example.HospitalBE.doctor.dto.request.DoctorImportRequest> requests;
@@ -224,7 +230,7 @@ public class DoctorService {
             if (req.getLicenseNumber() == null || req.getLicenseNumber().trim().isEmpty()) errors.add("Row " + row + ": licenseNumber is missing");
             if (req.getExperienceYears() == null || req.getExperienceYears() < 0) errors.add("Row " + row + ": experienceYears is missing or invalid");
             if (req.getMonthlyTargetHours() == null || req.getMonthlyTargetHours() < 0) errors.add("Row " + row + ": monthlyTargetHours is missing or invalid");
-            if (req.getDepartmentName() == null || req.getDepartmentName().trim().isEmpty()) errors.add("Row " + row + ": departmentName is missing");
+            if (scopedDepartment == null && (req.getDepartmentName() == null || req.getDepartmentName().trim().isEmpty())) errors.add("Row " + row + ": departmentName is missing");
 
             if (!excelEmails.add(req.getEmail())) errors.add("Row " + row + ": Duplicate email in file");
             if (!excelLicenses.add(req.getLicenseNumber())) errors.add("Row " + row + ": Duplicate licenseNumber in file");
@@ -234,22 +240,24 @@ public class DoctorService {
             if (req.getPhone() != null && !req.getPhone().trim().isEmpty() && userRepository.existsByPhone(req.getPhone())) errors.add("Row " + row + ": Phone already exists in database");
             if (doctorRepository.existsByLicenseNumber(req.getLicenseNumber())) errors.add("Row " + row + ": LicenseNumber already exists in database");
 
-            Department validatedDept = null;
-            try {
-                UUID deptId = UUID.fromString(req.getDepartmentName());
-                validatedDept = departmentRepository.findById(deptId).orElse(null);
-            } catch (IllegalArgumentException e) {
-                List<Department> deps = departmentRepository.findByDepartmentName(req.getDepartmentName());
-                if (deps.size() == 1) {
-                    validatedDept = deps.get(0);
-                } else if (deps.size() > 1) {
-                    errors.add("Row " + row + ": Department name is ambiguous (multiple found)");
-                    continue;
+            if (scopedDepartment == null) {
+                Department validatedDept = null;
+                try {
+                    UUID deptId = UUID.fromString(req.getDepartmentName());
+                    validatedDept = departmentRepository.findById(deptId).orElse(null);
+                } catch (IllegalArgumentException e) {
+                    List<Department> deps = departmentRepository.findByDepartmentName(req.getDepartmentName());
+                    if (deps.size() == 1) {
+                        validatedDept = deps.get(0);
+                    } else if (deps.size() > 1) {
+                        errors.add("Row " + row + ": Department name is ambiguous (multiple found)");
+                        continue;
+                    }
                 }
-            }
 
-            if (validatedDept == null) {
-                errors.add("Row " + row + ": Department not found");
+                if (validatedDept == null) {
+                    errors.add("Row " + row + ": Department not found");
+                }
             }
         }
 
@@ -276,12 +284,14 @@ public class DoctorService {
         List<ImportInfo> importInfos = new java.util.ArrayList<>();
 
         for (com.example.HospitalBE.doctor.dto.request.DoctorImportRequest req : requests) {
-            Department department = null;
-            try {
-                UUID deptId = UUID.fromString(req.getDepartmentName());
-                department = departmentRepository.findById(deptId).orElse(null);
-            } catch (Exception e) {
-                department = departmentRepository.findByDepartmentName(req.getDepartmentName()).get(0);
+            Department department = scopedDepartment;
+            if (department == null) {
+                try {
+                    UUID deptId = UUID.fromString(req.getDepartmentName());
+                    department = departmentRepository.findById(deptId).orElse(null);
+                } catch (Exception e) {
+                    department = departmentRepository.findByDepartmentName(req.getDepartmentName()).get(0);
+                }
             }
 
             User user = new User();

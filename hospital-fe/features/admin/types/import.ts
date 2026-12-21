@@ -1,4 +1,8 @@
-export type ImportEntity = "doctors" | "cashiers" | "department-managers";
+export type ImportEntity =
+  | "doctors"
+  | "cashiers"
+  | "department-managers"
+  | "department-doctors";
 
 export type ImportColumnType = "text" | "date" | "number" | "enum";
 
