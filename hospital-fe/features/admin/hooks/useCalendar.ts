@@ -8,6 +8,7 @@ import {
   CalendarViewMode,
   DaySlotInfo,
   DoctorOption,
+  HOSPITAL_DUTY_VIEW_ID,
   NewScheduleInput,
   ScheduleAssignmentResponse,
   ScheduleItem,
@@ -16,6 +17,15 @@ import {
 import { Room } from "@/features/admin/types/room";
 import { roomService } from "@/features/admin/services/room.service";
 import { scheduleService } from "@/features/admin/services/schedule.service";
+
+export interface UseCalendarOptions {
+  /** When set, restricts rooms, doctor options, and hospital duty queries to this department ID. */
+  departmentId?: string | null;
+  /** Delays loading reference data until ready (e.g. while currentUser loads). */
+  enabled?: boolean;
+  /** Optional callback fired after creating or cancelling a schedule. */
+  onScheduleChanged?: () => void;
+}
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof AxiosError) {
@@ -33,7 +43,7 @@ function normalizeTime(value: string | null | undefined): string {
 
 function toScheduleItem(schedule: ScheduleAssignmentResponse): ScheduleItem {
   return {
-    id: `${schedule.roomId ?? "room"}-${schedule.workDate}-${schedule.shiftId}`,
+    id: `${schedule.roomId ?? "hospital-duty"}-${schedule.departmentName ?? "dept"}-${schedule.workDate}-${schedule.shiftId}`,
     roomId: schedule.roomId,
     roomName: schedule.roomName,
     shiftId: schedule.shiftId,
@@ -52,7 +62,9 @@ function currentWeekStart(): Date {
   return startOfWeek(new Date(), { weekStartsOn: 1 });
 }
 
-export function useCalendar() {
+export function useCalendar(options: UseCalendarOptions = {}) {
+  const { departmentId, enabled = true, onScheduleChanged } = options;
+
   // ── Reference data (rooms / shifts / doctors) ──────────────────────────────
   const [rooms, setRooms] = useState<Room[]>([]);
   const [shifts, setShifts] = useState<ShiftOption[]>([]);
@@ -81,11 +93,15 @@ export function useCalendar() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isNewScheduleOpen, setIsNewScheduleOpen] = useState(false);
 
-  // Load rooms + form options once.
+  // Load rooms + form options when enabled / department scope resolves.
   useEffect(() => {
+    if (!enabled) return;
+
     let cancelled = false;
 
     const loadReferenceData = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
       setReferenceLoading(true);
       setReferenceError(null);
       try {
@@ -100,15 +116,31 @@ export function useCalendar() {
         if (cancelled) return;
 
         const activeRooms = (roomsData ?? []).filter(
-          (room) => room.status === "ACTIVE"
+          (room) =>
+            room.status === "ACTIVE" &&
+            (!departmentId || room.departmentId === departmentId)
         );
+        const scopedDoctors = (doctorsData ?? []).filter(
+          (doctor) => !departmentId || doctor.departmentId === departmentId
+        );
+
         setRooms(activeRooms);
         setShifts((shiftsData ?? []).filter((shift) => shift.active));
-        setDoctors(doctorsData ?? []);
+        setDoctors(scopedDoctors);
 
-        if (activeRooms.length > 0) {
-          setSelectedRoomId((prev) => prev || activeRooms[0].roomId);
-        }
+        setSelectedRoomId((prev) => {
+          if (prev === HOSPITAL_DUTY_VIEW_ID) {
+            return HOSPITAL_DUTY_VIEW_ID;
+          }
+          if (prev && activeRooms.some((room) => room.roomId === prev)) {
+            return prev;
+          }
+          if (activeRooms.length > 0) {
+            return activeRooms[0].roomId;
+          }
+          // Fall back to Hospital Duty view if the department has no active clinic rooms
+          return departmentId === "__UNASSIGNED__" ? "" : HOSPITAL_DUTY_VIEW_ID;
+        });
       } catch (error) {
         if (cancelled) return;
         console.error("Failed to load calendar reference data:", error);
@@ -123,11 +155,11 @@ export function useCalendar() {
       }
     };
 
-    loadReferenceData();
+    void loadReferenceData();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [departmentId, enabled]);
 
   const weekDays = useMemo(() => {
     const days: Date[] = [];
@@ -144,16 +176,18 @@ export function useCalendar() {
   const rangeStart = viewMode === "day" ? selectedDayDate : startDate;
   const rangeEnd = viewMode === "day" ? selectedDayDate : weekEndDate;
 
+  const isHospitalDutyView = selectedRoomId === HOSPITAL_DUTY_VIEW_ID;
+
   useEffect(() => {
+    if (!enabled) return;
+
     let cancelled = false;
 
     const loadSchedules = async () => {
-      // Defer the first state update so the effect itself does not trigger
-      // a synchronous cascading render.
       await Promise.resolve();
       if (cancelled) return;
 
-      if (!selectedRoomId) {
+      if (!selectedRoomId || departmentId === "__UNASSIGNED__") {
         setSchedules([]);
         return;
       }
@@ -161,20 +195,29 @@ export function useCalendar() {
       setSchedulesLoading(true);
       setSchedulesError(null);
       try {
-        const data = await scheduleService.getRoomSchedules(
-          selectedRoomId,
-          rangeStart,
-          rangeEnd
-        );
+        const data =
+          selectedRoomId === HOSPITAL_DUTY_VIEW_ID
+            ? await scheduleService.getHospitalDutySchedules(
+                rangeStart,
+                rangeEnd,
+                departmentId
+              )
+            : await scheduleService.getRoomSchedules(
+                selectedRoomId,
+                rangeStart,
+                rangeEnd
+              );
         if (!cancelled) setSchedules(data.map(toScheduleItem));
       } catch (error) {
         if (cancelled) return;
-        console.error("Failed to load room schedules:", error);
+        console.error("Failed to load schedules:", error);
         setSchedules([]);
         setSchedulesError(
           getErrorMessage(
             error,
-            "Failed to load schedules for this room. Please try again."
+            selectedRoomId === HOSPITAL_DUTY_VIEW_ID
+              ? "Failed to load hospital duty schedules. Please try again."
+              : "Failed to load schedules for this room. Please try again."
           )
         );
       } finally {
@@ -182,14 +225,13 @@ export function useCalendar() {
       }
     };
 
-    // reloadKey is only an invalidation trigger for create/cancel.
     void reloadKey;
     void loadSchedules();
 
     return () => {
       cancelled = true;
     };
-  }, [selectedRoomId, rangeStart, rangeEnd, reloadKey]);
+  }, [enabled, departmentId, selectedRoomId, rangeStart, rangeEnd, reloadKey]);
 
   const selectedRoom = useMemo(
     () => rooms.find((room) => room.roomId === selectedRoomId),
@@ -268,15 +310,25 @@ export function useCalendar() {
     input: NewScheduleInput
   ): Promise<boolean> => {
     try {
+      const resolvedRoomId =
+        !input.roomId || input.roomId === HOSPITAL_DUTY_VIEW_ID
+          ? null
+          : input.roomId;
+
       await scheduleService.createSchedule({
-        roomId: input.roomId || null,
+        roomId: resolvedRoomId,
         doctorId: input.doctorId,
         shiftId: input.shiftId,
         workDate: input.workDate,
       });
-      toast.success("Schedule created successfully.");
+      toast.success(
+        resolvedRoomId
+          ? "Room schedule created successfully."
+          : "Hospital duty schedule created successfully."
+      );
       setIsNewScheduleOpen(false);
       setReloadKey((key) => key + 1);
+      onScheduleChanged?.();
       return true;
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to create schedule."));
@@ -304,6 +356,7 @@ export function useCalendar() {
       }
 
       setReloadKey((key) => key + 1);
+      onScheduleChanged?.();
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to cancel schedule."));
     } finally {
@@ -325,6 +378,7 @@ export function useCalendar() {
     selectedRoomId,
     setSelectedRoomId,
     selectedRoom,
+    isHospitalDutyView,
     currentWeekStart: currentWeek,
     weekDays,
     viewMode,
@@ -336,7 +390,7 @@ export function useCalendar() {
     weekTotalSlots,
     monSlotCount,
     selectedDaySlots,
-    loading: referenceLoading || schedulesLoading,
+    loading: !enabled || referenceLoading || schedulesLoading,
     error: referenceError || schedulesError,
     cancellingId,
     refresh,

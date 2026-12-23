@@ -10,6 +10,9 @@ export type ScheduleStatus =
 
 export type ScheduleType = "ROOM_ASSIGNED" | "HOSPITAL_DUTY";
 
+/** Virtual room selector key representing Hospital Duty (no clinic room assigned). */
+export const HOSPITAL_DUTY_VIEW_ID = "__HOSPITAL_DUTY__";
+
 /** One doctor working inside a room schedule. */
 export interface ScheduleDoctorAssignment {
   scheduleAssignmentId: string;

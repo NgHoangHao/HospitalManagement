@@ -385,6 +385,21 @@ class ScheduleGenerationDepartmentScopeTest {
 
         // Wire in-memory persistence behavior for ScheduleAssigmentRepository, Summary, Violation
         when(scheduleRepository.findByWorkDateBetween(any(), any())).thenAnswer(inv -> new ArrayList<>(savedAssignments));
+        when(scheduleRepository.findActiveHospitalDutyBetween(any(), any(), any())).thenAnswer(inv -> {
+            UUID deptId = inv.getArgument(0);
+            java.time.LocalDate start = inv.getArgument(1);
+            java.time.LocalDate end = inv.getArgument(2);
+            return savedAssignments.stream()
+                    .filter(a -> a.getStatus() != com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.CANCELLED)
+                    .filter(a -> a.getRoom() == null
+                            || a.getAssignmentType() == com.example.HospitalBE.schedule.generation.enums.AssignmentType.HOSPITAL_DUTY)
+                    .filter(a -> deptId == null
+                            || (a.getDepartment() != null && deptId.equals(a.getDepartment().getDepartmentId())))
+                    .filter(a -> a.getWorkDate() != null
+                            && !a.getWorkDate().isBefore(start)
+                            && !a.getWorkDate().isAfter(end))
+                    .toList();
+        });
         when(scheduleRepository.findActiveByDepartmentOrDoctorsAndWorkDateBetween(any(UUID.class), any(), any(), any()))
                 .thenAnswer(inv -> {
                     UUID deptId = inv.getArgument(0);
@@ -705,5 +720,96 @@ class ScheduleGenerationDepartmentScopeTest {
                 "Only MORNING and AFTERNOON shifts should be scheduled for doctors");
         assertTrue(savedAssignments.stream().noneMatch(a -> a.getShift().getType() == ShiftType.NIGHT),
                 "NIGHT/evening shifts must never be scheduled");
+    }
+
+    @Test
+    @DisplayName("Single-shift room conflict does not strip doctor of their room for the entire month")
+    void singleShiftRoomConflictPreservesRoomForOtherShifts() throws Exception {
+        // Another doctor manually occupies Cardiology Room 101 on just ONE shift (2026-12-07 Morning)
+        User guestUser = User.builder()
+                .userId(UUID.randomUUID())
+                .fullName("Dr. Guest")
+                .email("doc.guest@hospital.com")
+                .status(UserStatus.ACTIVE)
+                .build();
+        Doctor guestDoc = Doctor.builder()
+                .userId(guestUser.getUserId())
+                .user(guestUser)
+                .department(deptCardio)
+                .monthlyTargetHours(0)
+                .build();
+
+        savedAssignments.add(ScheduleAssignment.builder()
+                .id(UUID.randomUUID())
+                .doctor(guestDoc)
+                .department(deptCardio)
+                .shift(morningShift)
+                .room(roomCardio)
+                .workDate(java.time.LocalDate.of(2026, 12, 7))
+                .workingMinutes(240)
+                .overtime(false)
+                .assignmentType(com.example.HospitalBE.schedule.generation.enums.AssignmentType.ROOM_ASSIGNED)
+                .status(com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.PUBLISHED)
+                .build());
+
+        doctorCardio.setMonthlyTargetHours(80); // 20 shifts across the month
+
+        mockMvc.perform(post("/api/v1/schedule-generation")
+                        .with(asManager(CARDIO_MANAGER_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"year": 2026, "month": 12}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(201));
+
+        List<ScheduleAssignment> cardioGenerated = savedAssignments.stream()
+                .filter(a -> a.getGeneration() != null && doctorCardio.getUserId().equals(a.getDoctor().getUserId()))
+                .toList();
+        assertEquals(20, cardioGenerated.size());
+
+        long roomAssignedCount = cardioGenerated.stream()
+                .filter(a -> a.getRoom() != null && roomCardio.getRoomId().equals(a.getRoom().getRoomId()))
+                .count();
+        assertTrue(roomAssignedCount >= 19,
+                "Doctor should keep Cardiology Room 101 for non-conflicting shifts instead of losing it all month, got " + roomAssignedCount);
+    }
+
+    @Test
+    @DisplayName("Department manager fetches ONLY own department HOSPITAL_DUTY schedules")
+    void departmentManagerFetchesOnlyOwnDepartmentHospitalDutySchedules() throws Exception {
+        savedAssignments.add(ScheduleAssignment.builder()
+                .id(UUID.randomUUID())
+                .doctor(doctorCardio)
+                .department(deptCardio)
+                .shift(morningShift)
+                .room(null)
+                .workDate(java.time.LocalDate.of(2026, 12, 8))
+                .workingMinutes(240)
+                .overtime(false)
+                .assignmentType(com.example.HospitalBE.schedule.generation.enums.AssignmentType.HOSPITAL_DUTY)
+                .status(com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.PUBLISHED)
+                .build());
+        savedAssignments.add(ScheduleAssignment.builder()
+                .id(UUID.randomUUID())
+                .doctor(doctorPedia)
+                .department(deptPedia)
+                .shift(morningShift)
+                .room(null)
+                .workDate(java.time.LocalDate.of(2026, 12, 8))
+                .workingMinutes(240)
+                .overtime(false)
+                .assignmentType(com.example.HospitalBE.schedule.generation.enums.AssignmentType.HOSPITAL_DUTY)
+                .status(com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.PUBLISHED)
+                .build());
+
+        mockMvc.perform(get("/api/v1/schedule-assignment/hospital-duty")
+                        .with(asManager(CARDIO_MANAGER_EMAIL))
+                        .param("startDate", "2026-12-07")
+                        .param("endDate", "2026-12-13"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].departmentName").value("Cardiology"))
+                .andExpect(jsonPath("$.data[0].type").value("HOSPITAL_DUTY"));
     }
 }

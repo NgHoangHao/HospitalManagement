@@ -12,6 +12,9 @@ public record ScheduleSolverInput(
         List<ExistingAssignment> existingAssignments
 ) {
     public ScheduleSolverInput {
+        rooms = rooms == null
+                ? List.of()
+                : List.copyOf(rooms);
         existingAssignments = existingAssignments == null
                 ? List.of()
                 : List.copyOf(existingAssignments);
