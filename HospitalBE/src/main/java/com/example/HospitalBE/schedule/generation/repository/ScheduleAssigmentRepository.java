@@ -147,4 +147,27 @@ public interface ScheduleAssigmentRepository extends JpaRepository<ScheduleAssig
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate
     );
+
+    /**
+     * Active HOSPITAL_DUTY (no clinic room) schedules within an inclusive date range,
+     * optionally scoped to a specific department.
+     */
+    @Query("""
+        select s from ScheduleAssignment s
+        join fetch s.shift
+        join fetch s.doctor d
+        join fetch d.user
+        join fetch s.department dep
+        left join fetch s.room
+        where (s.room is null or s.assignmentType = com.example.HospitalBE.schedule.generation.enums.AssignmentType.HOSPITAL_DUTY)
+          and (:departmentId is null or dep.departmentId = :departmentId)
+          and s.workDate between :startDate and :endDate
+          and s.status <> com.example.HospitalBE.schedule.generation.enums.AssignmentStatus.CANCELLED
+        order by s.workDate asc, s.shift.startTime asc
+    """)
+    List<ScheduleAssignment> findActiveHospitalDutyBetween(
+            @Param("departmentId") UUID departmentId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
 }

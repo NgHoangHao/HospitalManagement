@@ -362,4 +362,24 @@ public class ScheduleDoctorServiceImpl implements ScheduleDoctorService {
 
         return scheduleAssignmentMapper.toScheduleAssignmentResponseList(schedules);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ScheduleAssignmentResponse> getHospitalDutySchedules(
+            LocalDate startDate,
+            LocalDate endDate,
+            UUID departmentId
+    ) {
+        if (startDate == null || endDate == null) {
+            throw new AppException("Start date and end date are required");
+        }
+        if (startDate.isAfter(endDate)) {
+            throw new AppException("Start date must be before or equal to end date");
+        }
+
+        List<ScheduleAssignment> schedules =
+                scheduleRepository.findActiveHospitalDutyBetween(departmentId, startDate, endDate);
+
+        return scheduleAssignmentMapper.toScheduleAssignmentResponseList(schedules);
+    }
 }

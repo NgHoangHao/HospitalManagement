@@ -19,13 +19,13 @@ import java.util.UUID;
 public class ShiftController {
     private final ShiftService shiftService;
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEPARTMENT_MANAGER', 'DOCTOR')")
     @GetMapping("/get-all")
     public ResponseEntity<ApiResponse<List<ShiftResponse>>> getAllShifts(){
         return ResponseEntity.ok(shiftService.getAllShifts());
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEPARTMENT_MANAGER', 'DOCTOR')")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ShiftResponse>> getShiftById(@PathVariable("id") UUID shiftId){
         return ResponseEntity.ok(shiftService.getShiftById(shiftId));

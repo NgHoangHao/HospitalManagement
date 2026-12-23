@@ -66,6 +66,26 @@ public class ScheduleAssignmentController {
         );
     }
 
+    /**
+     * Returns HOSPITAL_DUTY (unassigned room) schedules between two dates (inclusive).
+     * Department managers are automatically restricted to their own department.
+     */
+    @GetMapping("/hospital-duty")
+    @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
+    public ApiResponse<List<ScheduleAssignmentResponse>> getHospitalDutySchedules(
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(value = "departmentId", required = false) UUID departmentId
+    ) {
+        UUID scopeDepartmentId = currentDepartmentManagerService.findScopeDepartmentId();
+        UUID effectiveDepartmentId = scopeDepartmentId != null ? scopeDepartmentId : departmentId;
+        return ApiResponse.success(
+                HttpStatus.OK.value(),
+                "Get hospital duty schedules successfully",
+                scheduleDoctorService.getHospitalDutySchedules(startDate, endDate, effectiveDepartmentId)
+        );
+    }
+
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','DEPARTMENT_MANAGER')")
     public ApiResponse<ScheduleAssignmentResponse> createDoctorSchedule(@Valid @RequestBody CreateDoctorScheduleRequest request){

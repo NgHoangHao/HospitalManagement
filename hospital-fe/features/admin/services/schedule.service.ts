@@ -26,6 +26,23 @@ export const scheduleService = {
     return response.data.data ?? [];
   },
 
+  /** GET /api/v1/schedule-assignment/hospital-duty?startDate=&endDate=&departmentId= */
+  getHospitalDutySchedules: async (
+    startDate: string,
+    endDate: string,
+    departmentId?: string | null
+  ): Promise<ScheduleAssignmentResponse[]> => {
+    const params: Record<string, string> = { startDate, endDate };
+    if (departmentId && departmentId !== "__UNASSIGNED__") {
+      params.departmentId = departmentId;
+    }
+    const response = await api.get<ApiResponse<ScheduleAssignmentResponse[]>>(
+      "/schedule-assignment/hospital-duty",
+      { params }
+    );
+    return response.data.data ?? [];
+  },
+
   /** POST /api/v1/schedule-assignment */
   createSchedule: async (
     data: CreateScheduleRequest

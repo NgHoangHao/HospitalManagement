@@ -30,4 +30,6 @@ public interface ScheduleDoctorService {
     List<ScheduleAssignmentResponse> getRoomSchedules(UUID roomId, LocalDate startDate, LocalDate endDate);
 
     List<ScheduleAssignmentResponse> getDepartmentSchedules(UUID departmentId, LocalDate startDate, LocalDate endDate);
+
+    List<ScheduleAssignmentResponse> getHospitalDutySchedules(LocalDate startDate, LocalDate endDate, UUID departmentId);
 }
