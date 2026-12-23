@@ -10,15 +10,19 @@ import com.example.HospitalBE.invoice.dto.response.InvoiceDetailViewResponse;
 import com.example.HospitalBE.invoice.dto.response.InvoiceResponse;
 import com.example.HospitalBE.invoice.dto.response.InvoiceStatsResponse;
 import com.example.HospitalBE.invoice.dto.response.InvoiceSummaryResponse;
+import com.example.HospitalBE.invoice.enums.InvoiceStatus;
+import com.example.HospitalBE.invoice.service.InvoicePaymentService;
 import com.example.HospitalBE.invoice.service.InvoiceQueryService;
 import com.example.HospitalBE.invoice.service.InvoiceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.UUID;
 
@@ -29,6 +33,7 @@ public class InvoiceController {
 
     private final InvoiceService invoiceService;
     private final InvoiceQueryService invoiceQueryService;
+    private final InvoicePaymentService invoicePaymentService;
 
     @PreAuthorize("hasAnyRole('CASHIER','ADMIN')")
     @PostMapping
@@ -132,5 +137,18 @@ public class InvoiceController {
     public ApiResponse<String> getInvoiceQRCode(@PathVariable UUID invoiceId) {
         String qrDataUrl = invoiceService.generateInvoiceQRCode(invoiceId);
         return ApiResponse.success(HttpStatus.OK.value(), "Invoice QR code generated successfully", qrDataUrl);
+    }
+
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN','PATIENT')")
+    @GetMapping(value = "/{invoiceId}/payment-stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamInvoicePaymentStatus(@PathVariable UUID invoiceId) {
+        return invoicePaymentService.subscribePaymentStatus(invoiceId);
+    }
+
+    @PreAuthorize("hasAnyRole('CASHIER','ADMIN','PATIENT')")
+    @PostMapping("/{invoiceId}/confirm-payment")
+    public ApiResponse<String> confirmInvoicePayment(@PathVariable UUID invoiceId) {
+        InvoiceStatus status = invoicePaymentService.confirmPayment(invoiceId);
+        return ApiResponse.success(HttpStatus.OK.value(), "Invoice payment status checked successfully", status.name());
     }
 }

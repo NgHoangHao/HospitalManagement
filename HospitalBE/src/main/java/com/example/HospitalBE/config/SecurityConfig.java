@@ -1,5 +1,6 @@
 package com.example.HospitalBE.config;
 
+import jakarta.servlet.DispatcherType;
 import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -50,6 +51,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -66,7 +68,9 @@ public class SecurityConfig {
                                 "/api/v1/patients",
                                 "/api/v1/patients/register",
                                 "/api/v1/patients/verify-citizen",
-                                "/api/v1/patients/verify-otp")
+                                "/api/v1/patients/verify-otp",
+                                "/api/v1/appointments/payos/webhook",
+                                "/api/v1/invoices/payos/webhook")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/appointments/slots",

@@ -9,11 +9,14 @@ export default function InvoiceQRCodePaymentPage() {
     qrCodeUrl,
     loading,
     cancelling,
+    confirming,
+    confirmError,
     error,
     isPaid,
     displayCode,
     displayAmount,
     transferContent,
+    handleConfirmPayment,
     handleCancelInvoice,
   } = useInvoiceQRPayment();
 
@@ -25,8 +28,11 @@ export default function InvoiceQRCodePaymentPage() {
       qrCodeUrl={qrCodeUrl}
       loading={loading}
       cancelling={cancelling}
+      confirming={confirming}
+      confirmError={confirmError}
       error={error}
       isPaid={isPaid}
+      onConfirmPayment={handleConfirmPayment}
       onCancelInvoice={handleCancelInvoice}
     />
   );

@@ -20,12 +20,13 @@ import com.example.HospitalBE.doctor.repository.DoctorRepository;
 import com.example.HospitalBE.patient.entity.Patient;
 import com.example.HospitalBE.patient.repository.PatientRepository;
 import com.example.HospitalBE.schedule.generation.entity.ScheduleAssignment;
-import com.example.HospitalBE.utils.dto.mbbank.MBTransaction;
-import com.example.HospitalBE.utils.MBBankService;
+import com.example.HospitalBE.utils.PayOSService;
+import com.example.HospitalBE.utils.dto.payos.PayOSPaymentInfo;
+import com.example.HospitalBE.utils.dto.payos.PayOSPaymentLink;
+import com.example.HospitalBE.utils.dto.payos.PayOSWebhookData;
 import com.example.HospitalBE.schedule.generation.enums.AssignmentType;
 import com.example.HospitalBE.schedule.generation.repository.ScheduleAssigmentRepository;
 import com.example.HospitalBE.shift.entity.Shift;
-import com.example.HospitalBE.utils.QRCodeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
@@ -38,12 +39,16 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -63,8 +68,14 @@ public class AppointmentService {
     private static final String LOCKED_SLOTS_ZSET = "appointment:slots:locked"; // ZSET: member=slotId, score=lockExpiresAtMillis
     private static final String LOCK_SLOT_PREFIX = "lock:slot:";                // Redisson lock key
 
-    private static final String PROCESSED_BANK_REFS_KEY = "appointment:bank:processed_refs";
-    private static final String UNDERPAID_BANK_REFS_KEY = "appointment:bank:underpaid_refs";
+    private static final String PAYOS_ORDER_PREFIX = "appointment:payos:order:";           // HASH: orderCode -> slotId, patientId, amount, reason
+    private static final String PAYOS_PROCESSED_ORDERS_KEY = "appointment:payos:processed_orders"; // SET of handled orderCodes
+    private static final long PAYOS_ORDER_TTL_HOURS = 48;
+    private static final Object[] SLOT_PAYMENT_FIELDS = {
+            "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason", "qrCodeUrl",
+            "checkoutUrl", "transferContent", "amount", "payosOrderCode"
+    };
+    private static final String PAYOS_DESCRIPTION = "DATLICHKHAM";                           // PayOS: max 25 chars, keep it short for all banks
 
     private static final long PAYMENT_TIMEOUT_MINUTES = 7;                      // Online payment waiting time: 7 minutes
     private static final long DISTRIBUTED_LOCK_WAIT_SECONDS = 3;               // Distributed lock wait timeout
@@ -75,15 +86,21 @@ public class AppointmentService {
     private final PatientRepository patientRepository;
     private final StringRedisTemplate redis;
     private final RedissonClient redissonClient;
-    private final QRCodeService qrCodeService;
-    private final MBBankService mbBankService;
+    private final PayOSService payOSService;
     private final AppointmentMapper appointmentMapper;
     private final DoctorRepository doctorRepository;
     private final DoctorMapper doctorMapper;
     private final AppointmentReminderService appointmentReminderService;
+    private final AppointmentPaymentEventService appointmentPaymentEventService;
 
-    @Value("${mbbank.default-amount:2000}")
+    @Value("${payos.booking-amount:2000}")
     private Long defaultAmount;
+
+    @Value("${payos.return-url:http://localhost:3000/patient/appointments/booking/payment}")
+    private String payosReturnUrl;
+
+    @Value("${payos.cancel-url:http://localhost:3000/patient/appointments/booking/payment}")
+    private String payosCancelUrl;
 
     @Transactional(readOnly = true)
     public void generateSlots() {
@@ -173,7 +190,7 @@ public class AppointmentService {
                     if (matchedAppointment.getPatient() != null && matchedAppointment.getPatient().getUserId() != null) {
                         redis.opsForHash().put(slotKey, "lockedByPatientId", matchedAppointment.getPatient().getUserId().toString());
                     }
-                    redis.opsForHash().delete(slotKey, "lockedAt", "lockExpiresAt", "qrCodeUrl");
+                    redis.opsForHash().delete(slotKey, "lockedAt", "lockExpiresAt", "qrCodeUrl", "checkoutUrl");
                     redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
                     touched.computeIfAbsent(roomId, k -> new HashSet<>()).add(start.toLocalDate());
                 }
@@ -263,19 +280,43 @@ public class AppointmentService {
             LocalDateTime startTime = LocalDateTime.parse((String) slotData.get("startTime"));
             LocalDateTime endTime = LocalDateTime.parse((String) slotData.get("endTime"));
             Integer queueNumber = Integer.valueOf((String) slotData.get("queueNumber"));
-            String qrCodeUrl = null;
+            long amount = defaultAmount != null ? defaultAmount : 2000L;
+            long orderCode = generateOrderCode();
+            PayOSPaymentLink link;
             try {
-                qrCodeUrl = qrCodeService.generateQRCodeDataUrl(2000L, "Booking" + slotId);
-                if (qrCodeUrl != null) {
-                    redis.opsForHash().put(slotKey, "qrCodeUrl", qrCodeUrl);
-                }
+                link = payOSService.createPaymentLink(
+                        orderCode, amount, PAYOS_DESCRIPTION, payosReturnUrl, payosCancelUrl,
+                        lockExpiresAtMillis / 1000);
             } catch (Exception e) {
-                log.error("Failed to generate QR code for slot {}: {}", slotId, e.getMessage());
+                log.error("Failed to create PayOS payment link for slot {}: {}", slotId, e.getMessage());
+                releaseSlotLock(slotId, slotKey);
+                throw new AppException(ErrorCode.QR_CODE_GENERATION_FAILED);
             }
+            String transferContent = link.getDescription() != null ? link.getDescription() : PAYOS_DESCRIPTION;
+            String qrCodeUrl = buildQrImageUrl(link, amount, transferContent);
 
-            log.info("Slot {} successfully locked by patient {}. Payment expected within {} mins.",
-                    slotId, patientId, PAYMENT_TIMEOUT_MINUTES);
-            return appointmentMapper.toBookSlotResponse(
+            Map<String, String> paymentFields = new HashMap<>();
+            paymentFields.put("payosOrderCode", String.valueOf(orderCode));
+            paymentFields.put("amount", String.valueOf(amount));
+            paymentFields.put("transferContent", transferContent);
+            if (qrCodeUrl != null) paymentFields.put("qrCodeUrl", qrCodeUrl);
+            if (link.getCheckoutUrl() != null) paymentFields.put("checkoutUrl", link.getCheckoutUrl());
+            redis.opsForHash().putAll(slotKey, paymentFields);
+
+            String orderKey = PAYOS_ORDER_PREFIX + orderCode;
+            Map<String, String> order = new HashMap<>();
+            order.put("slotId", slotId);
+            order.put("patientId", patientId.toString());
+            order.put("amount", String.valueOf(amount));
+            if (request.getReason() != null && !request.getReason().isBlank()) {
+                order.put("reason", request.getReason());
+            }
+            redis.opsForHash().putAll(orderKey, order);
+            redis.expire(orderKey, PAYOS_ORDER_TTL_HOURS, TimeUnit.HOURS);
+
+            log.info("Slot {} successfully locked by patient {}. PayOS orderCode={}. Payment expected within {} mins.",
+                    slotId, patientId, orderCode, PAYMENT_TIMEOUT_MINUTES);
+            BookSlotResponse response = appointmentMapper.toBookSlotResponse(
                     slotId,
                     AppointmentStatus.LOCKED,
                     patientId,
@@ -287,6 +328,12 @@ public class AppointmentService {
                     "Slot locked successfully. Please complete online payment within 7 minutes!",
                     qrCodeUrl
             );
+            response.setTransferContent(transferContent);
+            response.setAmount(amount);
+            response.setOrderCode(orderCode);
+            response.setCheckoutUrl(link.getCheckoutUrl());
+            response.setPaymentQrCode(link.getQrCode());
+            return response;
         } finally {
             if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -294,44 +341,175 @@ public class AppointmentService {
         }
     }
 
-    public String normalizeString(String input) {
-        if (input == null) return "";
-        return input.toUpperCase().replaceAll("[^A-Z0-9]", "");
-    }
-
-    public boolean matchTransaction(MBTransaction tx, String transferContent, long requiredAmount, String slotId, String patientId) {
-        if (tx == null || tx.getRefNo() == null || tx.getDescription() == null) {
-            return false;
-        }
-        String refNo = tx.getRefNo().trim();
-        Boolean alreadyProcessed = redis.opsForSet().isMember(PROCESSED_BANK_REFS_KEY, refNo);
-        if (Boolean.TRUE.equals(alreadyProcessed)) {
-            return false;
-        }
-        String descNormalized = normalizeString(tx.getDescription());
-        String tcNormalized = normalizeString(transferContent);
-        if (tcNormalized.isBlank() || !descNormalized.contains(tcNormalized)) {
-            return false;
-        }
-        long creditAmount = tx.getCreditAmountAsLong();
-        if (creditAmount < requiredAmount) {
-            log.warn("WARNING: Transaction refNo={} contains transfer code for slot {} (patient {}) but amount is insufficient! Required: {}, Received: {}. Marked as failed to PREVENT assigning to another user.",
-                    refNo, slotId, patientId, requiredAmount, creditAmount);
-            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
-            redis.opsForSet().add(UNDERPAID_BANK_REFS_KEY, refNo);
-            return false;
-        }
-        return true;
-    }
-
+    /**
+     * Patient-side confirmation. The appointment is created by the PayOS webhook
+     * ({@link #handlePayOSWebhook(String)}); this method simply returns it once it exists.
+     * If the webhook has not arrived yet (e.g. local dev without a public URL), the payment link
+     * status is checked once on PayOS as a fallback. There is no transaction polling anymore.
+     */
     @Transactional
     public AppointmentResponse confirmPaymentAndCreateAppointment(ConfirmPaymentRequest request, UUID patientId) {
         String slotId = request.getSlotId();
-        String lockKey = LOCK_SLOT_PREFIX + slotId;
-        RLock lock = redissonClient.getLock(lockKey);
+        String slotKey = SLOT_HASH + slotId;
+        long orderCode;
+        RLock lock = acquireSlotLock(slotId, DISTRIBUTED_LOCK_WAIT_SECONDS);
+        try {
+            Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
+            if (slotData == null || slotData.isEmpty()) {
+                throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+            }
+            AppointmentStatus currentStatus = resolveSlotStatus(slotData);
+            if (currentStatus == AppointmentStatus.BOOKED) {
+                return toExistingAppointmentResponse(slotData);
+            }
+            if (currentStatus != AppointmentStatus.LOCKED) {
+                throw new AppException(ErrorCode.SLOT_PAYMENT_TIMEOUT);
+            }
+            String lockedByPatientId = (String) slotData.get("lockedByPatientId");
+            if (lockedByPatientId != null && !lockedByPatientId.equals(patientId.toString())) {
+                throw new BusinessException("Patient does not match the one who locked the slot!");
+            }
+            String orderCodeStr = (String) slotData.get("payosOrderCode");
+            if (orderCodeStr == null || orderCodeStr.isBlank()) {
+                throw new BusinessException("No PayOS payment found for this slot. Please book the slot again!");
+            }
+            orderCode = Long.parseLong(orderCodeStr);
+            if (request.getReason() != null && !request.getReason().isBlank()) {
+                redis.opsForHash().put(PAYOS_ORDER_PREFIX + orderCode, "reason", request.getReason());
+            }
+        } finally {
+            if (lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+
+        PayOSPaymentInfo info = payOSService.getPaymentLinkInfo(orderCode);
+        if (info != null && info.isPaid()) {
+            long paid = info.getAmountPaid() != null && info.getAmountPaid() > 0
+                    ? info.getAmountPaid()
+                    : (info.getAmount() != null ? info.getAmount() : 0L);
+            AppointmentResponse response = processPaidOrder(orderCode, paid, info.getReference());
+            if (response != null) {
+                return response;
+            }
+        }
+        throw new BusinessException("Payment has not been received from PayOS yet. Please try again in a few seconds!");
+    }
+
+    /**
+     * Entry point of the PayOS webhook. Verifies the signature, then books the slot that belongs
+     * to the paid order.
+     *
+     * @throws BusinessException when the payload or its signature is invalid
+     */
+    public void handlePayOSWebhook(String rawBody) {
+        PayOSWebhookData data = payOSService.verifyWebhook(rawBody);
+        if (!data.isSuccess()) {
+            log.info("PayOS webhook for orderCode={} is not successful (code={}, desc={}). Ignored.",
+                    data.getOrderCode(), data.getCode(), data.getDesc());
+            return;
+        }
+        long amount = data.getAmount() != null ? data.getAmount() : 0L;
+        processPaidOrder(data.getOrderCode(), amount, data.getReference());
+    }
+
+    /**
+     * Books the slot of a paid PayOS order. Idempotent: replaying the same order returns the
+     * existing appointment.
+     *
+     * @return the appointment, or {@code null} when the order cannot (or must not) be booked
+     */
+    public AppointmentResponse processPaidOrder(long orderCode, long paidAmount, String reference) {
+        String orderCodeStr = String.valueOf(orderCode);
+        Map<Object, Object> order = redis.opsForHash().entries(PAYOS_ORDER_PREFIX + orderCode);
+        if (order == null || order.isEmpty()) {
+            log.warn("PayOS payment for unknown orderCode={} (amount={}, ref={}). Ignored.", orderCode, paidAmount, reference);
+            return null;
+        }
+        String slotId = (String) order.get("slotId");
+        String patientIdStr = (String) order.get("patientId");
+        if (slotId == null || patientIdStr == null) {
+            log.warn("PayOS orderCode={} has incomplete mapping {}. Ignored.", orderCode, order);
+            return null;
+        }
+        String amountStr = (String) order.get("amount");
+        long requiredAmount = (amountStr != null && !amountStr.isBlank())
+                ? Long.parseLong(amountStr)
+                : (defaultAmount != null ? defaultAmount : 2000L);
+
+        String slotKey = SLOT_HASH + slotId;
+        RLock lock = acquireSlotLock(slotId, 10);
+        try {
+            Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
+            if (slotData == null || slotData.isEmpty()) {
+                log.error("PayOS orderCode={} was paid but slot {} no longer exists. Manual refund required.", orderCode, slotId);
+                redis.opsForSet().add(PAYOS_PROCESSED_ORDERS_KEY, orderCodeStr);
+                return null;
+            }
+            AppointmentStatus status = resolveSlotStatus(slotData);
+            if (status == AppointmentStatus.BOOKED) {
+                if (orderCodeStr.equals(slotData.get("payosOrderCode"))) {
+                    return toExistingAppointmentResponse(slotData);
+                }
+                log.error("PayOS orderCode={} was paid but slot {} is already booked by another order. Manual refund required.",
+                        orderCode, slotId);
+                redis.opsForSet().add(PAYOS_PROCESSED_ORDERS_KEY, orderCodeStr);
+                return null;
+            }
+            if (Boolean.TRUE.equals(redis.opsForSet().isMember(PAYOS_PROCESSED_ORDERS_KEY, orderCodeStr))) {
+                log.info("PayOS orderCode={} was already processed. Ignored.", orderCode);
+                return null;
+            }
+            if (paidAmount < requiredAmount) {
+                log.warn("PayOS orderCode={} for slot {} is underpaid. Required: {}, received: {}.",
+                        orderCode, slotId, requiredAmount, paidAmount);
+                redis.opsForSet().add(PAYOS_PROCESSED_ORDERS_KEY, orderCodeStr);
+                return null;
+            }
+            String lockedBy = (String) slotData.get("lockedByPatientId");
+            if (status == AppointmentStatus.LOCKED && lockedBy != null && !lockedBy.equals(patientIdStr)) {
+                log.error("PayOS orderCode={} was paid but slot {} is now locked by another patient. Manual refund required.",
+                        orderCode, slotId);
+                redis.opsForSet().add(PAYOS_PROCESSED_ORDERS_KEY, orderCodeStr);
+                return null;
+            }
+
+            // LOCKED by this patient, or released after the timeout but still free: the patient paid, book it.
+            redis.opsForHash().put(slotKey, "lockedByPatientId", patientIdStr);
+            redis.opsForHash().put(slotKey, "payosOrderCode", orderCodeStr);
+            String reason = (String) order.get("reason");
+            if (reason == null || reason.isBlank()) {
+                reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
+            }
+            String refNo = reference != null && !reference.isBlank() ? reference : "PAYOS-" + orderCode;
+            AppointmentResponse response = executeConfirmAndCreateAppointment(
+                    slotId, slotKey, slotData, UUID.fromString(patientIdStr), reason, refNo);
+            redis.opsForSet().add(PAYOS_PROCESSED_ORDERS_KEY, orderCodeStr);
+            log.info("PayOS: confirmed slotId={}, patientId={}, orderCode={}, ref={}", slotId, patientIdStr, orderCode, refNo);
+            appointmentPaymentEventService.notifyPaid(slotId, response);
+            return response;
+        } finally {
+            if (lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+
+    private AppointmentResponse toExistingAppointmentResponse(Map<Object, Object> slotData) {
+        String existingAppointmentId = (String) slotData.get("appointmentId");
+        if (existingAppointmentId == null) {
+            throw new AppException(ErrorCode.SLOT_ALREADY_BOOKED);
+        }
+        Appointment app = appointmentRepository.findByIdWithDetails(UUID.fromString(existingAppointmentId))
+                .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
+        return appointmentMapper.toAppointmentResponse(app);
+    }
+
+    private RLock acquireSlotLock(String slotId, long waitSeconds) {
+        RLock lock = redissonClient.getLock(LOCK_SLOT_PREFIX + slotId);
         boolean acquired;
         try {
-            acquired = lock.tryLock(DISTRIBUTED_LOCK_WAIT_SECONDS, DISTRIBUTED_LOCK_LEASE_SECONDS, TimeUnit.SECONDS);
+            acquired = lock.tryLock(waitSeconds, DISTRIBUTED_LOCK_LEASE_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR);
@@ -339,145 +517,34 @@ public class AppointmentService {
         if (!acquired) {
             throw new AppException(ErrorCode.SLOT_ALREADY_LOCKED);
         }
-        try {
-            String slotKey = SLOT_HASH + slotId;
-            Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
-            if (slotData == null || slotData.isEmpty()) {
-                throw new AppException(ErrorCode.SLOT_NOT_FOUND);
-            }
-            String currentStatusStr = (String) slotData.get("status");
-            AppointmentStatus currentStatus = currentStatusStr != null ? AppointmentStatus.valueOf(currentStatusStr) : AppointmentStatus.AVAILABLE;
-            if (currentStatus == AppointmentStatus.BOOKED) {
-                String existingAppointmentId = (String) slotData.get("appointmentId");
-                if (existingAppointmentId != null) {
-                    Appointment app = appointmentRepository.findByIdWithDetails(UUID.fromString(existingAppointmentId))
-                            .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
-                    return appointmentMapper.toAppointmentResponse(app);
-                }
-                throw new AppException(ErrorCode.SLOT_ALREADY_BOOKED);
-            }
-            if (currentStatus != AppointmentStatus.LOCKED) {
-                throw new AppException(ErrorCode.SLOT_PAYMENT_TIMEOUT);
-            }
-            String lockExpiresAtStr = (String) slotData.get("lockExpiresAt");
-            if (lockExpiresAtStr != null && System.currentTimeMillis() > Long.parseLong(lockExpiresAtStr)) {
-                redis.opsForHash().put(slotKey, "status", AppointmentStatus.AVAILABLE.name());
-                redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason", "qrCodeUrl", "transferContent", "amount");
-                redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
-                throw new AppException(ErrorCode.SLOT_PAYMENT_TIMEOUT);
-            }
-            String lockedByPatientId = (String) slotData.get("lockedByPatientId");
-            if (lockedByPatientId != null && !lockedByPatientId.equals(patientId.toString())) {
-                throw new BusinessException("Patient does not match the one who locked the slot!");
-            }
-            String transferContent = (String) slotData.getOrDefault("transferContent", "Booking" + slotId);
-            String amountStr = (String) slotData.get("amount");
-            long requiredAmount = (amountStr != null && !amountStr.isBlank()) ? Long.parseLong(amountStr) : (defaultAmount != null ? defaultAmount : 2000L);
-            List<MBTransaction> transactions = mbBankService.fetchTodayTransactions();
-            MBTransaction matchedTx = null;
-            for (MBTransaction tx : transactions) {
-                if (matchTransaction(tx, transferContent, requiredAmount, slotId, patientId.toString())) {
-                    matchedTx = tx;
-                    break;
-                }
-            }
-            if (matchedTx == null) {
-                // Check if there is an underpaid transaction for this user to return a clear message
-                String tcNorm = normalizeString(transferContent);
-                boolean wasUnderpaid = transactions.stream().anyMatch(t ->
-                        normalizeString(t.getDescription()).contains(tcNorm) && t.getCreditAmountAsLong() < requiredAmount
-                );
-                if (wasUnderpaid) {
-                    throw new BusinessException("Payment failed: Transferred amount is insufficient (" + requiredAmount + " VND required)!");
-                }
-                throw new BusinessException("No valid transfer transaction found from MBBank for code '" + transferContent + "'. Please try again in a few seconds!");
-            }
-            String refNo = matchedTx.getRefNo();
-            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
-            String reason = request.getReason();
-            if (reason == null || reason.isBlank()) {
-                reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
-            }
-            return executeConfirmAndCreateAppointment(slotId, slotKey, slotData, patientId, reason, refNo);
-        } finally {
-            if (lock.isHeldByCurrentThread()) {
-                lock.unlock();
-            }
-        }
+        return lock;
     }
 
-    public List<AppointmentResponse> checkPendingPaymentsAndConfirm() {
-        Set<String> lockedSlotIds = redis.opsForZSet().range(LOCKED_SLOTS_ZSET, 0, -1);
-        if (lockedSlotIds == null || lockedSlotIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<MBTransaction> transactions = mbBankService.fetchTodayTransactions();
-        if (transactions == null || transactions.isEmpty()) {
-            log.info("Polling round: No MBBank transactions returned for today.");
-            return Collections.emptyList();
-        }
-        List<AppointmentResponse> confirmedList = new ArrayList<>();
-        for (String slotId : lockedSlotIds) {
-            String lockKey = LOCK_SLOT_PREFIX + slotId;
-            RLock lock = redissonClient.getLock(lockKey);
-            try {
-                if (lock.tryLock(DISTRIBUTED_LOCK_WAIT_SECONDS, DISTRIBUTED_LOCK_LEASE_SECONDS, TimeUnit.SECONDS)) {
-                    try {
-                        String slotKey = SLOT_HASH + slotId;
-                        Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
-                        if (slotData == null || slotData.isEmpty()) {
-                            redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
-                            continue;
-                        }
-                        String statusStr = (String) slotData.get("status");
-                        if (!AppointmentStatus.LOCKED.name().equals(statusStr)) {
-                            continue;
-                        }
-                        String lockExpiresAtStr = (String) slotData.get("lockExpiresAt");
-                        if (lockExpiresAtStr != null && System.currentTimeMillis() > Long.parseLong(lockExpiresAtStr)) {
-                            continue;
-                        }
-                        String transferContent = (String) slotData.getOrDefault("transferContent", "Booking" + slotId);
-                        String amountStr = (String) slotData.get("amount");
-                        long requiredAmount = (amountStr != null && !amountStr.isBlank()) ? Long.parseLong(amountStr) : (defaultAmount != null ? defaultAmount : 2000L);
-                        String patientIdStr = (String) slotData.get("lockedByPatientId");
-                        if (patientIdStr == null) {
-                            continue;
-                        }
-                        UUID patientId = UUID.fromString(patientIdStr);
-                        MBTransaction matchedTx = null;
-                        for (MBTransaction tx : transactions) {
-                            if (matchTransaction(tx, transferContent, requiredAmount, slotId, patientIdStr)) {
-                                matchedTx = tx;
-                                break;
-                            }
-                        }
-                        if (matchedTx != null) {
-                            String refNo = matchedTx.getRefNo();
-                            redis.opsForSet().add(PROCESSED_BANK_REFS_KEY, refNo);
-                            String reason = (String) slotData.getOrDefault("reason", "Appointment booked via system");
-                            AppointmentResponse resp = executeConfirmAndCreateAppointment(slotId, slotKey, slotData, patientId, reason, refNo);
-                            confirmedList.add(resp);
-                            log.info("Smart Polling: Successfully confirmed slotId={}, patientId={}, refNo={}",
-                                    slotId, patientId, refNo);
-                        }
-                    } finally {
-                        lock.unlock();
-                    }
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            } catch (Exception e) {
-                log.error("Error while processing automatic payment confirmation for slot {}: {}", slotId, e.getMessage(), e);
-            }
-        }
-
-        return confirmedList;
+    /** Reverts a LOCKED slot to AVAILABLE (caller must hold the slot lock). */
+    private void releaseSlotLock(String slotId, String slotKey) {
+        redis.opsForHash().put(slotKey, "status", AppointmentStatus.AVAILABLE.name());
+        redis.opsForHash().delete(slotKey, SLOT_PAYMENT_FIELDS);
+        redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
     }
 
-    public long countLockedSlots() {
-        Long count = redis.opsForZSet().zCard(LOCKED_SLOTS_ZSET);
-        return count != null ? count : 0L;
+    /** Unique PayOS orderCode (must stay below 9007199254740991). */
+    private static long generateOrderCode() {
+        return System.currentTimeMillis() * 1000 + ThreadLocalRandom.current().nextInt(1000);
+    }
+
+    /** VietQR image of the PayOS payment account, so the FE can keep rendering an {@code <img>}. */
+    private static String buildQrImageUrl(PayOSPaymentLink link, long amount, String description) {
+        if (link.getBin() == null || link.getAccountNumber() == null) {
+            return null;
+        }
+        StringBuilder url = new StringBuilder("https://img.vietqr.io/image/")
+                .append(link.getBin()).append('-').append(link.getAccountNumber()).append("-compact2.png")
+                .append("?amount=").append(amount)
+                .append("&addInfo=").append(URLEncoder.encode(description, StandardCharsets.UTF_8));
+        if (link.getAccountName() != null) {
+            url.append("&accountName=").append(URLEncoder.encode(link.getAccountName(), StandardCharsets.UTF_8));
+        }
+        return url.toString();
     }
 
     /**
@@ -590,7 +657,7 @@ public class AppointmentService {
         if (refNo != null) {
             redis.opsForHash().put(slotKey, "paymentRefNo", refNo);
         }
-        redis.opsForHash().delete(slotKey, "lockedAt", "lockExpiresAt", "qrCodeUrl");
+        redis.opsForHash().delete(slotKey, "lockedAt", "lockExpiresAt", "qrCodeUrl", "checkoutUrl");
         redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
         log.info("Payment confirmed for slot {}. Created Appointment {} with BOOKED status in DB. Kept slot on Redis. RefNo: {}",
                 slotId, savedAppointment.getAppointmentId(), refNo);
@@ -600,6 +667,7 @@ public class AppointmentService {
     public void cancelSlot(UUID slotId, UUID patientId) {
         String lockKey = LOCK_SLOT_PREFIX + slotId;
         RLock lock = redissonClient.getLock(lockKey);
+        String cancelledOrderCode = null;
         try {
             if (lock.tryLock(DISTRIBUTED_LOCK_WAIT_SECONDS, DISTRIBUTED_LOCK_LEASE_SECONDS, TimeUnit.SECONDS)) {
                 try {
@@ -608,8 +676,9 @@ public class AppointmentService {
                     if (AppointmentStatus.LOCKED.name().equals(statusStr)) {
                         String lockedBy = (String) redis.opsForHash().get(slotKey, "lockedByPatientId");
                         if (lockedBy == null || lockedBy.equals(patientId.toString())) {
+                            cancelledOrderCode = (String) redis.opsForHash().get(slotKey, "payosOrderCode");
                             redis.opsForHash().put(slotKey, "status", AppointmentStatus.AVAILABLE.name());
-                            redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason", "qrCodeUrl", "transferContent", "amount");
+                            redis.opsForHash().delete(slotKey, SLOT_PAYMENT_FIELDS);
                             redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
                             log.info("Slot {} manually released back to AVAILABLE by patient {}", slotId, patientId);
                         }
@@ -620,6 +689,10 @@ public class AppointmentService {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+        if (cancelledOrderCode != null && !cancelledOrderCode.isBlank()) {
+            // Prevent a late transfer on a slot the patient already released.
+            payOSService.cancelPaymentLinkQuietly(Long.parseLong(cancelledOrderCode), "Patient cancelled the booking");
         }
     }
 
@@ -649,7 +722,7 @@ public class AppointmentService {
                                 continue;
                             }
                             redis.opsForHash().put(slotKey, "status", AppointmentStatus.AVAILABLE.name());
-                            redis.opsForHash().delete(slotKey, "lockedByPatientId", "lockedAt", "lockExpiresAt", "reason", "qrCodeUrl", "transferContent", "amount");
+                            redis.opsForHash().delete(slotKey, SLOT_PAYMENT_FIELDS);
                             log.info("Slot {} payment timed out after {} mins. Reverted status to AVAILABLE", slotId, PAYMENT_TIMEOUT_MINUTES);
                         }
                         redis.opsForZSet().remove(LOCKED_SLOTS_ZSET, slotId);
@@ -1118,6 +1191,27 @@ public class AppointmentService {
                     .orElse(false);
         }
         return AppointmentStatus.BOOKED.equals(resolveSlotStatus(slotData));
+    }
+
+    public SseEmitter subscribePaymentStatus(String slotId) {
+        if (slotId == null || slotId.isBlank()) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+        String slotKey = SLOT_HASH + slotId;
+        Map<Object, Object> slotData = redis.opsForHash().entries(slotKey);
+        if (slotData == null || slotData.isEmpty()) {
+            throw new AppException(ErrorCode.SLOT_NOT_FOUND);
+        }
+        boolean booked = isBooked(slotId);
+        if (booked) {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("slotId", slotId);
+            payload.put("status", "BOOKED");
+            payload.put("appointmentId", slotData.get("appointmentId"));
+            payload.put("queueNumber", slotData.get("queueNumber"));
+            return appointmentPaymentEventService.subscribe(slotId, payload);
+        }
+        return appointmentPaymentEventService.subscribe(slotId, null);
     }
 
     /**
